@@ -22,34 +22,6 @@
 #include "uECC.h"
 #include "uECC_vli.h"
 
-/**
- * @name    For access to mmod_fast for the unit tests, we sadly need to
- *          copy-paste an internal struct definition.
- * @{
- */
-#define uECC_MAX_WORDS (32 / sizeof(uECC_word_t))
-struct uECC_Curve_t {
-    wordcount_t num_words;
-    wordcount_t num_bytes;
-    bitcount_t num_n_bits;
-    uECC_word_t p[uECC_MAX_WORDS];
-    uECC_word_t n[uECC_MAX_WORDS];
-    uECC_word_t G[uECC_MAX_WORDS * 2];
-    uECC_word_t b[uECC_MAX_WORDS];
-    void (*double_jacobian)(uECC_word_t * X1,
-                            uECC_word_t * Y1,
-                            uECC_word_t * Z1,
-                            uECC_Curve curve);
-#if uECC_SUPPORT_COMPRESSED_POINT
-    void (*mod_sqrt)(uECC_word_t *a, uECC_Curve curve);
-#endif
-    void (*x_side)(uECC_word_t *result, const uECC_word_t *x, uECC_Curve curve);
-#if (uECC_OPTIMIZATION_LEVEL > 0)
-    void (*mmod_fast)(uECC_word_t *result, uECC_word_t *product);
-#endif
-};
-/** @} */
-
 #define TESTROUNDS              (4)
 #define MAX_PUBLIC_KEY_SIZE     (64)
 #define MAX_CURVE_SIZE          (32)
@@ -361,8 +333,6 @@ static int _unit_tests(uECC_Curve curve)
 
 int main(void)
 {
-    printf("micro-ecc compiled!\n");
-
     const struct uECC_Curve_t *curve = uECC_secp256r1();
 
     expect(uECC_curve_private_key_size(curve) <= MAX_CURVE_SIZE);
