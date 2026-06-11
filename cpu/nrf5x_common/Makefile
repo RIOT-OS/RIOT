@@ -2,8 +2,7 @@ MODULE = cpu_common
 DIRS = periph
 
 # The clock handling of the nRF54L family differs too much from the older
-# families and is not supported yet (it is only needed by the rtt, radio and
-# usb drivers, which are not supported either)
+# families, it is in cpu/nrf54l/clock.c
 ifeq (nrf54l,$(CPU_FAM))
   SRC = $(filter-out clock.c,$(wildcard *.c))
   # an empty SRC would be auto-filled with *.c again

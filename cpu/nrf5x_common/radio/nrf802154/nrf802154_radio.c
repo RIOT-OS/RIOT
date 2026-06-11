@@ -31,8 +31,32 @@
 #define ED_RSSISCALE        (4U)    /**< RSSI scale for internal HW value */
 #define ED_RSSIOFFS         (-92)   /**< RSSI offset for internal HW value */
 
-#define TX_POWER_MIN        (-40)                               /* in dBm */
-#define TX_POWER_MAX        ((int)RADIO_TXPOWER_TXPOWER_Max)    /* in dBm */
+#ifdef CPU_FAM_NRF54L
+/* Compatibility wrapper for the nRF54L family: the radio peripheral has two
+ * interrupt lines (the application core uses line 0), the MODECNF0 register
+ * was renamed to TIMING, MHRMATCHMAS to MHRMATCHMASK and the POWER register
+ * was removed. The END event only tells that the memory access is completed,
+ * 18 us before the end of a transmission: the PHYEND event is used instead */
+#  define RADIO_IRQn                    RADIO_0_IRQn
+#  define isr_radio                     isr_radio_0
+#  define INTENSET                      INTENSET00
+#  define MODECNF0                      TIMING
+#  define MHRMATCHMAS                   MHRMATCHMASK
+#  define EVENTS_END                    EVENTS_PHYEND
+#  define RADIO_MODECNF0_RU_Msk         RADIO_TIMING_RU_Msk
+#  define RADIO_INTENSET_END_Msk        RADIO_INTENSET00_PHYEND_Msk
+#  define RADIO_INTENSET_FRAMESTART_Msk RADIO_INTENSET00_FRAMESTART_Msk
+#  define RADIO_INTENSET_CCAIDLE_Msk    RADIO_INTENSET00_CCAIDLE_Msk
+#  define RADIO_INTENSET_CCABUSY_Msk    RADIO_INTENSET00_CCABUSY_Msk
+#endif
+
+#ifdef CPU_FAM_NRF54L
+#  define TX_POWER_MIN      (-46)                               /* in dBm */
+#  define TX_POWER_MAX      (8)                                 /* in dBm */
+#else
+#  define TX_POWER_MIN      (-40)                               /* in dBm */
+#  define TX_POWER_MAX      ((int)RADIO_TXPOWER_TXPOWER_Max)    /* in dBm */
+#endif
 
 /**
  * @brief Default nrf802154 radio shortcuts
@@ -86,6 +110,31 @@ static struct {
 static const ieee802154_radio_ops_t nrf802154_ops;
 static ieee802154_dev_t *nrf802154_hal_dev;
 
+#ifdef CPU_FAM_NRF54L
+/* the nRF54L radio has no POWER register, so only the requests of the HFXO and
+ * of the constant latency mode are tracked here */
+static bool _powered;
+
+static void _power_on(void)
+{
+    if (!_powered) {
+        clock_hfxo_request();
+        /* erratum 20: only the preamble is transmitted if the CPU sleeps in
+         * low-power mode when the transmission starts */
+        NRF_POWER->TASKS_CONSTLAT = 1;
+        _powered = true;
+    }
+}
+
+static void _power_off(void)
+{
+    if (_powered) {
+        _powered = false;
+        NRF_POWER->TASKS_LOWPWR = 1;
+        clock_hfxo_release();
+    }
+}
+#else
 static void _power_on(void)
 {
     if (NRF_RADIO->POWER == 0) {
@@ -101,6 +150,7 @@ static void _power_off(void)
         clock_hfxo_release();
     }
 }
+#endif
 
 static bool _l2filter(uint8_t *mhr)
 {
@@ -177,6 +227,10 @@ static void _disable(void)
 {
     /* set device into DISABLED state */
     if (NRF_RADIO->STATE != RADIO_STATE_STATE_Disabled) {
+#ifdef CPU_FAM_NRF54L
+        /* a shortcut must not start the radio again after the DISABLE task */
+        NRF_RADIO->SHORTS = 0;
+#endif
         NRF_RADIO->EVENTS_DISABLED = 0;
         NRF_RADIO->TASKS_DISABLE = 1;
         DEBUG("[nrf802154] Device state: DISABLED\n");
@@ -362,6 +416,57 @@ static int set_cca_threshold(ieee802154_dev_t *dev, int8_t threshold)
     return 0;
 }
 
+#ifdef CPU_FAM_NRF54L
+/* on the nRF54L the TXPOWER register holds an encoded value instead of the
+ * raw dBm value, so the highest level up to the requested one is looked up */
+static void _set_txpower(int16_t txpower)
+{
+    static const struct {
+        int16_t dbm;
+        uint32_t val;
+    } _txpower_lut[] = {
+        { 8, RADIO_TXPOWER_TXPOWER_Pos8dBm },
+        { 7, RADIO_TXPOWER_TXPOWER_Pos7dBm },
+        { 6, RADIO_TXPOWER_TXPOWER_Pos6dBm },
+        { 5, RADIO_TXPOWER_TXPOWER_Pos5dBm },
+        { 4, RADIO_TXPOWER_TXPOWER_Pos4dBm },
+        { 3, RADIO_TXPOWER_TXPOWER_Pos3dBm },
+        { 2, RADIO_TXPOWER_TXPOWER_Pos2dBm },
+        { 1, RADIO_TXPOWER_TXPOWER_Pos1dBm },
+        { 0, RADIO_TXPOWER_TXPOWER_0dBm },
+        { -1, RADIO_TXPOWER_TXPOWER_Neg1dBm },
+        { -2, RADIO_TXPOWER_TXPOWER_Neg2dBm },
+        { -3, RADIO_TXPOWER_TXPOWER_Neg3dBm },
+        { -4, RADIO_TXPOWER_TXPOWER_Neg4dBm },
+        { -5, RADIO_TXPOWER_TXPOWER_Neg5dBm },
+        { -6, RADIO_TXPOWER_TXPOWER_Neg6dBm },
+        { -7, RADIO_TXPOWER_TXPOWER_Neg7dBm },
+        { -8, RADIO_TXPOWER_TXPOWER_Neg8dBm },
+        { -9, RADIO_TXPOWER_TXPOWER_Neg9dBm },
+        { -10, RADIO_TXPOWER_TXPOWER_Neg10dBm },
+        { -12, RADIO_TXPOWER_TXPOWER_Neg12dBm },
+        { -14, RADIO_TXPOWER_TXPOWER_Neg14dBm },
+        { -16, RADIO_TXPOWER_TXPOWER_Neg16dBm },
+        { -18, RADIO_TXPOWER_TXPOWER_Neg18dBm },
+        { -20, RADIO_TXPOWER_TXPOWER_Neg20dBm },
+        { -22, RADIO_TXPOWER_TXPOWER_Neg22dBm },
+        { -28, RADIO_TXPOWER_TXPOWER_Neg28dBm },
+        { -40, RADIO_TXPOWER_TXPOWER_Neg40dBm },
+        { -46, RADIO_TXPOWER_TXPOWER_Neg46dBm },
+    };
+
+    DEBUG("[nrf802154]: Setting TX power to %i\n", txpower);
+
+    for (unsigned i = 0; i < ARRAY_SIZE(_txpower_lut); i++) {
+        if (txpower >= _txpower_lut[i].dbm) {
+            DEBUG("[nrf802154]: TX power set to %i\n", _txpower_lut[i].dbm);
+            NRF_RADIO->TXPOWER = _txpower_lut[i].val;
+            return;
+        }
+    }
+    NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Neg46dBm;
+}
+#else
 static void _set_txpower(int16_t txpower)
 {
     DEBUG("[nrf802154]: Setting TX power to %i\n", txpower);
@@ -393,6 +498,7 @@ static void _set_txpower(int16_t txpower)
         NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Neg40dBm;
     }
 }
+#endif
 
 /**
  * @brief   Set radio into DISABLED state
@@ -406,7 +512,9 @@ int nrf802154_init(void)
 
     /* power off peripheral (but do not release the HFXO as we never requested
      * it so far) */
+#ifndef CPU_FAM_NRF54L
     NRF_RADIO->POWER = 0;
+#endif
 
     return 0;
 }
@@ -515,6 +623,11 @@ static int _request_on(ieee802154_dev_t *dev)
     _disable();
     /* we configure it to run in IEEE802.15.4 mode */
     NRF_RADIO->MODE = RADIO_MODE_MODE_Ieee802154_250Kbit;
+#ifdef CPU_FAM_NRF54L
+    /* erratum 6: the spectrum of the transmitted signal is not optimal, this
+     * undocumented register must be written right after the mode */
+    *(volatile uint32_t *)((uintptr_t)NRF_RADIO + 0x810) = 2;
+#endif
     /* and set some fitting configuration */
     NRF_RADIO->PCNF0 = ((8 << RADIO_PCNF0_LFLEN_Pos) |
                         (RADIO_PCNF0_PLEN_32bitZero << RADIO_PCNF0_PLEN_Pos) |
@@ -575,6 +688,10 @@ static int _off(ieee802154_dev_t *dev)
 {
     (void)dev;
     DEBUG("[nrf802154] Turning off the radio\n");
+#ifdef CPU_FAM_NRF54L
+    /* without POWER register, the radio would stay in its current state */
+    _disable_blocking();
+#endif
     _power_off();
     return 0;
 }

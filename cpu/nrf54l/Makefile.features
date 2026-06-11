@@ -16,4 +16,11 @@ FEATURES_PROVIDED += periph_uart_modecfg
 # periph_uart_nonblocking is not provided: the nRF54L UARTE has no TXSTARTED
 # event, which the non-blocking implementation in nrf5x_common relies on
 
+# Radio related features
+FEATURES_PROVIDED += netif
+FEATURES_PROVIDED += radio_nrf802154
+
+FEATURES_CONFLICT += radio_nrf802154:radio_nrfble
+FEATURES_CONFLICT_MSG_radio_nrf802154_radio_nrfble := "Multiplexing the nRF radio between different radio modes is not supported."
+
 include $(RIOTCPU)/cortexm_common/Makefile.features
