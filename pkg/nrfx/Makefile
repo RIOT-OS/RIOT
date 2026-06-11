@@ -52,9 +52,15 @@ NRFX_HEADERS_nrf9160 += mdk/nrf9160.h
 NRFX_HEADERS_nrf9160 += mdk/nrf9160_bitfields.h
 NRFX_HEADERS_nrf9160 += mdk/nrf9160_peripherals.h
 
+NRFX_HEADERS_nrf54l  = mdk/nrf54l15_types.h
+NRFX_HEADERS_nrf54l += mdk/nrf54l15_global.h
+NRFX_HEADERS_nrf54l += mdk/nrf54l15_application.h
+NRFX_HEADERS_nrf54l += mdk/nrf54l15_application_peripherals.h
+
 # The sparse checkout always contains the headers of all CPU families, so that
 # switching between CPU families does not require fetching the package again.
-NRFX_SPARSE_PATHS = $(NRFX_HEADERS_nrf51) $(NRFX_HEADERS_nrf52) $(NRFX_HEADERS_nrf53) $(NRFX_HEADERS_nrf9160)
+NRFX_SPARSE_PATHS = $(NRFX_HEADERS_nrf51) $(NRFX_HEADERS_nrf52) $(NRFX_HEADERS_nrf53) \
+                    $(NRFX_HEADERS_nrf9160) $(NRFX_HEADERS_nrf54l)
 
 # A full checkout contains the vendor headers as well. If one is already
 # present, keep it instead of replacing it with a sparse checkout.
