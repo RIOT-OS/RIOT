@@ -8,7 +8,7 @@ USEMODULE += test_utils_netdev_ieee802154_minimal
 # select the driver to test
 USEMODULE += nrf802154
 
-FEATURES_REQUIRED += cpu_nrf52
+FEATURES_REQUIRED += radio_nrf802154
 
 CFLAGS += -DEVENT_THREAD_STACKSIZE_DEFAULT=1024
 
