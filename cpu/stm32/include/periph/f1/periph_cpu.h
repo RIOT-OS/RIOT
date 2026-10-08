@@ -54,6 +54,8 @@ extern "C" {
 #define RTT_MIN_FREQUENCY   (1U)                      /* in Hz */
 /* RTC frequency of 32kHz is not recommended, see RM0008 Rev 20, p490 */
 #define RTT_MAX_FREQUENCY   (RTT_CLOCK_FREQUENCY / 2) /* in Hz */
+/* determined with tests/periph/rtt_min */
+#define RTT_MIN_OFFSET (2U)
 /** @} */
 
 /**
