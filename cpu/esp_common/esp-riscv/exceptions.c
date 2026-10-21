@@ -62,9 +62,15 @@ extern void heap_stats(void);
 void panic_arch(void)
 {
     if (_frame) {
-        /* TODO */
-        ets_printf("Exception @0x%08"PRIx32", cause %s\n",
-                   _frame->mepc, exceptions[_frame->mcause]);
+        /* mcause is the interrupt number if the panic is caused by an interrupt */
+        uint32_t mcause = _frame->mcause;
+        const char *cause = (mcause < ARRAY_SIZE(exceptions)) ? exceptions[mcause]
+                                                              : "unknown";
+
+        ets_printf("Exception @0x%08"PRIx32", cause %s (mcause 0x%"PRIx32")"
+                   ", mtval 0x%08"PRIx32", ra 0x%08"PRIx32", sp 0x%08"PRIx32"\n",
+                   _frame->mepc, cause, mcause, _frame->mtval,
+                   _frame->ra, _frame->sp);
     }
 #if defined(DEVELHELP)
     heap_stats();
