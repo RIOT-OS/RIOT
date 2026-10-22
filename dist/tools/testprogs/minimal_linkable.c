@@ -3,12 +3,23 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
-#include <reent.h>
+#include <stdlib.h>
+
+/* Not `__has_include(<reent.h>)`: with picolibc and newlib both installed,
+ * that finds newlib's reent.h, which does not compile against picolibc. */
+#if defined(_NEWLIB_VERSION) && !defined(__PICOLIBC__)
+#  define NEEDS_NEWLIB_SYSCALLS 1
+#else
+#  define NEEDS_NEWLIB_SYSCALLS 0
+#endif
 
 int main(void)
 {
     return 0;
 }
+
+#if NEEDS_NEWLIB_SYSCALLS
+#  include <reent.h>
 
 void _exit(int n)
 {
@@ -58,3 +69,4 @@ _ssize_t _write_r(struct _reent *r, int fd, const void *data, size_t count)
 
     return 0;
 }
+#endif
