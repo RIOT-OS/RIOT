@@ -128,7 +128,7 @@
  *
  * ```makefile
  * cd <path-to>/RIOT/tests/pkg/wolfssl
- * make
+ * BOARD=native64 make
  * ./bin/native64/tests_wolfssl.elf # execute native port
  * ```
  *
@@ -139,8 +139,8 @@
  *
  * ```makefile
  * cd <path-to>/RIOT/tests/pkg/wolfcrypt-ed25519-verify
- * make
- * ./bin/native/wolfcrypt-ed25519-verify.elf # execute native port
+ * BOARD=native64 make
+ * ./bin/native64/tests_wolfcrypt-ed25519-verify.elf # execute native port
  * ```
  *
  *
