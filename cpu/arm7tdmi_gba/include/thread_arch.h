@@ -25,6 +25,22 @@ extern "C" {
 
 #ifndef DOXYGEN /* Doxygen is in core/include/thread.h */
 
+static __attribute__((target("arm"))) __attribute__((noinline)) void _actual_yield(void)
+{
+    if (irq_is_in()) {
+        sched_context_switch_request = 1;
+    }
+    else {
+        /* The GBA cpu has a bug where SWIs don't cause it to disable IRQs.
+         * So we are doing that instead. */
+        unsigned irq_state = irq_disable();
+        /* Abusing an "illegal" BIOS syscall */
+        __asm__(".arm\n svc 0xd40000\n");
+        /* restore irq */
+        irq_restore(irq_state);
+    }
+}
+
 /*
  * Thanks to Martin Korth for providing this info in his GBATEK.
  * The GBA has a BIOS that implements syscall functions.
@@ -55,19 +71,10 @@ extern "C" {
  */
 static inline __attribute__((always_inline)) void thread_yield_higher(void)
 {
-    if (irq_is_in()) {
-        sched_context_switch_request = 1;
-    }
-    else {
-        /* The GBA cpu has a bug where SWIs don't cause it to disable IRQs.
-         * So we are doing that instead. */
-        unsigned irq_state = irq_disable();
-        /* Abusing an "illegal" BIOS syscall */
-        __asm__("svc 0xd40000\n");
-        /* restore irq */
-        irq_restore(irq_state);
-    }
+    _actual_yield();
 }
+
+
 
 #endif /* DOXYGEN */
 
