@@ -13,7 +13,12 @@
  extern "C" {
 #endif
 
-#define NEW_TASK_CPSR 0x1F
+#ifdef CPU_ARM7TDMI_GBA
+#  define NEW_TASK_CPSR 0x3F
+#else
+#  define NEW_TASK_CPSR 0x1F
+#endif
+
 #define WORDSIZE 32
 
 uint32_t get_system_speed(void);

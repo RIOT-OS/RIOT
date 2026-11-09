@@ -1,4 +1,8 @@
 # micro-ecc is not 16 bit compatible
 FEATURES_BLACKLIST += arch_16bit
+# The package uses inline assembly that is not compatible with old ARM7
+# when using ARM and Thumb mode intermixed
+FEATURES_BLACKLIST += arch_arm7
+
 
 USEMODULE += random

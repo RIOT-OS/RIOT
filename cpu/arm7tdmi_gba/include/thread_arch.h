@@ -63,7 +63,7 @@ static inline __attribute__((always_inline)) void thread_yield_higher(void)
          * So we are doing that instead. */
         unsigned irq_state = irq_disable();
         /* Abusing an "illegal" BIOS syscall */
-        __asm__("svc 0xd40000\n");
+        __asm__("svc 0xd4\n");
         /* restore irq */
         irq_restore(irq_state);
     }
