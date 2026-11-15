@@ -14,9 +14,12 @@ FEATURES_PROVIDED += picolibc
 FEATURES_PROVIDED += puf_sram
 FEATURES_PROVIDED += ssp
 
-# cortex-m33, cortex-m4f and cortex-m7 provide FPU support
+# cortex-m33, cortex-m4f and cortex-m7 provide FPU support, unless the CPU
+# sets CPU_CORE_HAS_FPU to 0: the FPU is optional on the Cortex-M33
 ifneq (,$(filter $(CPU_CORE),cortex-m33 cortex-m4f cortex-m7))
-  FEATURES_PROVIDED += cortexm_fpu
+  ifneq (0,$(CPU_CORE_HAS_FPU))
+    FEATURES_PROVIDED += cortexm_fpu
+  endif
 endif
 
 # Set CPU_ARCH depending on the CPU_CORE
