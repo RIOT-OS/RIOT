@@ -30,6 +30,9 @@ ifneq (,$(filter nrfx_full,$(USEMODULE)))
   INCLUDES += -I$(PKGDIRBASE)/nrfx/mdk
   INCLUDES += -I$(RIOTPKG)/nrfx/include
 endif
+ifneq (,$(filter nrf5340_net,$(CPU_MODEL)))
+  CFLAGS += -DNRF5340_XXAA_NETWORK
+endif
 
 PSEUDOMODULES += nrfx_full
 PSEUDOMODULES += nrfx_headers_only

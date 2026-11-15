@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alexandre Abadie <alexandre.abadie@inria.fr>
+Date: Sun, 15 Nov 2026 17:16:53 +0100
+Subject: [PATCH] porting: support the nRF5340 network core on RIOT
+
+The hal_timer uses RTC0, which only has its non-secure name on the
+network core, and needs the HFXO helpers of the RIOT port.
+---
+ porting/nimble/src/hal_timer.c                  | 5 +++++
+ porting/npl/riot/include/nimble/nimble_npl_os.h | 4 ++--
+ 2 files changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/porting/nimble/src/hal_timer.c b/porting/nimble/src/hal_timer.c
+index 2325dd15e..7db915ccc 100644
+--- a/porting/nimble/src/hal_timer.c
++++ b/porting/nimble/src/hal_timer.c
+@@ -26,6 +26,11 @@
+ #include "hal/hal_timer.h"
+ #include "os/os_trace_api.h"
+ 
++#if defined(NRF5340_XXAA_NETWORK)
++/* the peripherals of the nRF5340 network core only have non-secure names */
++#define NRF_RTC0    NRF_RTC0_NS
++#endif
++
+ /* IRQ prototype */
+ typedef void (*hal_timer_irq_handler_t)(void);
+ 
+diff --git a/porting/npl/riot/include/nimble/nimble_npl_os.h b/porting/npl/riot/include/nimble/nimble_npl_os.h
+index 4633cbd1a..27ac5374f 100644
+--- a/porting/npl/riot/include/nimble/nimble_npl_os.h
++++ b/porting/npl/riot/include/nimble/nimble_npl_os.h
+@@ -27,7 +27,7 @@
+ #include "sema.h"
+ #include "ztimer.h"
+ 
+-#if defined(CPU_FAM_NRF51) || defined(CPU_FAM_NRF52)
++#if defined(CPU_FAM_NRF51) || defined(CPU_FAM_NRF52) || defined(CPU_FAM_NRF53)
+ #include "nrf_clock.h"
+ #endif
+ 
+@@ -276,7 +276,7 @@ ble_npl_hw_is_in_critical(void)
+ 
+ /* XXX: these functions are required to build hal_timer.c, however with the
+ *       default configuration they are never used... */
+-#if defined(CPU_FAM_NRF51) || defined(CPU_FAM_NRF52)
++#if defined(CPU_FAM_NRF51) || defined(CPU_FAM_NRF52) || defined(CPU_FAM_NRF53)
+ static inline void
+ nrf52_clock_hfxo_request(void)
+ {

@@ -8,6 +8,11 @@ INCLUDES += -I$(RIOTBOARD)/nrf5340dk-app/include
 # network core stays off and NETCORE_APP is ignored. Alone, NETCORE_APP is an
 # application like the others:
 # `make -C $(NETCORE_APP) BOARD=nrf5340dk-net flash`.
+# NimBLE runs its controller on the network core: use the one of RIOT by default
+ifneq (,$(filter nimble_transport_nrf53_ipc,$(USEMODULE)))
+  NETCORE_APP ?= $(RIOTBASE)/examples/networking/ble/nimble/nimble_netcore
+endif
+
 ifneq (,$(filter nrf53_netcore,$(USEMODULE)))
   ifneq (,$(NETCORE_APP))
     FLASHDEPS += flash-netcore

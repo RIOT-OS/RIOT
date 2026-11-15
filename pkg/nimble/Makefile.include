@@ -16,6 +16,14 @@ else
 endif
 INCLUDES += $(NIMIBASE)/porting/nimble/include
 
+# the directory of the NimBLE driver of the radio
+ifeq (nrf53,$(CPU_FAM))
+  NIMBLE_DRIVER_DIR = nrf5340
+else
+  NIMBLE_DRIVER_DIR = $(CPU_FAM)
+endif
+export NIMBLE_DRIVER_DIR
+
 # include nimble controller headers
 ifneq (,$(filter nimble_controller,$(USEMODULE)))
   INCLUDES += $(NIMIBASE)/nimble/controller/include
@@ -25,7 +33,7 @@ ifneq (,$(filter nimble_controller,$(USEMODULE)))
     CFLAGS += -DMYNEWT_VAL_OS_CPUTIME_FREQ=32768
   endif
   ifneq (,$(filter nimble_drivers_nrf5x,$(USEMODULE)))
-    INCLUDES += $(NIMIBASE)/nimble/drivers/$(CPU_FAM)/include
+    INCLUDES += $(NIMIBASE)/nimble/drivers/$(NIMBLE_DRIVER_DIR)/include
   endif
 
   # Enable additional PHY modes if requested by the build
@@ -37,10 +45,9 @@ ifneq (,$(filter nimble_controller,$(USEMODULE)))
   endif
 endif
 
-# include nimble host headers
-ifneq (,$(filter nimble_host,$(USEMODULE)))
-  INCLUDES += $(NIMIBASE)/nimble/host/include
-endif
+# include nimble host headers, also without the host: nimble_port.c includes
+# them in all builds
+INCLUDES += $(NIMIBASE)/nimble/host/include
 ifneq (,$(filter nimble_host_store_ram,$(USEMODULE)))
   INCLUDES += $(NIMIBASE)/nimble/host/store/ram/include
 endif
@@ -53,6 +60,17 @@ INCLUDES += $(NIMIBASE)/nimble/transport/include
 
 ifneq (,$(filter nimble_transport_hci_h4,$(USEMODULE)))
   INCLUDES += $(NIMIBASE)/nimble/transport/common/hci_h4/include
+endif
+
+# the other side of the HCI is on the other core of the nRF5340
+ifneq (,$(filter nimble_transport_nrf53_ipc,$(USEMODULE)))
+  ifneq (,$(filter nimble_controller,$(USEMODULE)))
+    CFLAGS += -DMYNEWT_VAL_BLE_TRANSPORT_HS__native=0
+    CFLAGS += -DMYNEWT_VAL_BLE_TRANSPORT_HS__custom=1
+  else
+    CFLAGS += -DMYNEWT_VAL_BLE_TRANSPORT_LL__native=0
+    CFLAGS += -DMYNEWT_VAL_BLE_TRANSPORT_LL__custom=1
+  endif
 endif
 
 # include services
