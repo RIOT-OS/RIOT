@@ -1,2 +1,25 @@
 # include this module into the build
 INCLUDES += -I$(RIOTBOARD)/nrf5340dk-app/include
+
+# NETCORE_APP: directory of an application for the network core. When the
+# application uses the network core (module nrf53_netcore, pulled in by the
+# modules that need it), `make flash` builds NETCORE_APP for the
+# nrf5340dk-net board and flashes it before this application. Otherwise the
+# network core stays off and NETCORE_APP is ignored. Alone, NETCORE_APP is an
+# application like the others:
+# `make -C $(NETCORE_APP) BOARD=nrf5340dk-net flash`.
+ifneq (,$(filter nrf53_netcore,$(USEMODULE)))
+  ifneq (,$(NETCORE_APP))
+    FLASHDEPS += flash-netcore
+  endif
+endif
+
+.PHONY: flash-netcore
+flash-netcore:
+	$(Q)/usr/bin/env -i \
+		QUIET=$(QUIET) PATH="$(PATH)" USER="$(USER)" HOME="$(HOME)" \
+		BUILD_DIR="$(BUILD_DIR)" \
+		EXTERNAL_BOARD_DIRS="$(EXTERNAL_BOARD_DIRS)" BOARD=nrf5340dk-net \
+		DEBUG_ADAPTER_ID=$(DEBUG_ADAPTER_ID) \
+		PROGRAMMER=$(PROGRAMMER) PROGRAMMER_QUIET=$(PROGRAMMER_QUIET) \
+			$(MAKE) --no-print-directory -C $(NETCORE_APP) flash
