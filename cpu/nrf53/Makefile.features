@@ -7,4 +7,7 @@ CPU_FAM  = nrf53
 
 FEATURES_PROVIDED += periph_spi_gpio_mode
 
+# NimBLE: the controller on the network core, the host on the application core
+FEATURES_PROVIDED += ble_nimble
+
 include $(RIOTCPU)/nrf5x_common/Makefile.features

@@ -61,3 +61,7 @@ board, e.g. to flash only the network core:
 ```shell
 make BOARD=nrf5340dk-net -C <path> flash
 ```
+
+NimBLE runs its host on the application core and its controller on the
+network core: a NimBLE application uses
+`examples/networking/ble/nimble/nimble_netcore` as `NETCORE_APP` by default.
