@@ -198,7 +198,7 @@ void SERIAL3_ISR(void)
 }
 
 #ifdef SERIAL4_ISR
-void serial4_isr(void)
+void SERIAL4_ISR(void)
 {
     _irq[4](_irq_arg[4]);
     cortexm_isr_end();
