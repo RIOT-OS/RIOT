@@ -1,0 +1,56 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alexandre Abadie <alexandre.abadie@inria.fr>
+Date: Sun, 15 Nov 2026 17:15:26 +0100
+Subject: [PATCH 6/7] drivers/nrf5340: include the mynewt headers only on
+ mynewt
+
+Like the nrf52 driver, so that the driver builds on other OSes.
+---
+ nimble/drivers/nrf5340/src/ble_hw.c  | 4 ++++
+ nimble/drivers/nrf5340/src/ble_phy.c | 7 +++++++
+ 2 files changed, 11 insertions(+)
+
+diff --git a/nimble/drivers/nrf5340/src/ble_hw.c b/nimble/drivers/nrf5340/src/ble_hw.c
+index a2ebc3977..2a852216f 100644
+--- a/nimble/drivers/nrf5340/src/ble_hw.c
++++ b/nimble/drivers/nrf5340/src/ble_hw.c
+@@ -27,7 +27,11 @@
+ #include <controller/ble_hw.h>
+ 
+ #include <ble/xcvr.h>
++#if MYNEWT
+ #include <mcu/cmsis_nvic.h>
++#else
++#include "core_cm33.h"
++#endif
+ #include <os/os_trace_api.h>
+ 
+ /* Total number of resolving list elements */
+diff --git a/nimble/drivers/nrf5340/src/ble_phy.c b/nimble/drivers/nrf5340/src/ble_phy.c
+index 9ded1ea74..89e8cb3f2 100644
+--- a/nimble/drivers/nrf5340/src/ble_phy.c
++++ b/nimble/drivers/nrf5340/src/ble_phy.c
+@@ -22,7 +22,9 @@
+ #include <assert.h>
+ #include <syscfg/syscfg.h>
+ #include <os/os.h>
++#if MYNEWT
+ #include <bsp/bsp.h>
++#endif
+ #include <nimble/ble.h>
+ #include <nimble/nimble_opt.h>
+ #include <nimble/nimble_npl.h>
+@@ -32,8 +34,13 @@
+ #include <ble/xcvr.h>
+ #include <controller/ble_phy_trace.h>
+ #include <controller/ble_ll.h>
++#if MYNEWT
+ #include <mcu/nrf5340_net_clock.h>
+ #include <mcu/cmsis_nvic.h>
++#else
++#include "core_cm33.h"
++#include "os/os_cputime.h"
++#endif
+ 
+ #define DPPI_CH_PUB(_ch)        (((DPPI_CH_ ## _ch) & 0xff) | (1 << 31))
+ #define DPPI_CH_SUB(_ch)        (((DPPI_CH_ ## _ch) & 0xff) | (1 << 31))
