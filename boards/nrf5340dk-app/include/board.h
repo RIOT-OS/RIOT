@@ -45,6 +45,13 @@ extern "C" {
 /** @} */
 
 /**
+ * @brief   Pins handed over to the network core when the application core
+ *          starts it (module `nrf53_netcore`): the UART of the
+ *          nrf5340dk-net board, on the second virtual COM port
+ */
+#define NRF53_NETCORE_PINS  { GPIO_PIN(0, 20), GPIO_PIN(0, 22) }
+
+/**
  * @name    LED pin configuration
  * @{
  */
