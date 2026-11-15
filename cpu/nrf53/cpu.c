@@ -21,6 +21,9 @@
 #include "cpu.h"
 #include "kernel_init.h"
 #include "nrf_clock.h"
+#ifdef MODULE_NRF53_IPC
+#include "nrf53_ipc_shm.h"
+#endif
 #include "periph_conf.h"
 #include "periph/gpio.h"
 #include "periph/init.h"
@@ -61,6 +64,12 @@ static void _netcore_start(void)
      * the RAM of the application core, for the IPC */
     NRF_SPU_S->EXTDOMAIN[0].PERM = SPU_EXTDOMAIN_PERM_SECATTR_Secure
                                    << SPU_EXTDOMAIN_PERM_SECATTR_Pos;
+    /* restart the network core: it may run since a previous start of this
+     * core, and it begins again with the messages of this start */
+    NRF_RESET_S->NETWORK.FORCEOFF = RESET_NETWORK_FORCEOFF_FORCEOFF_Hold;
+#ifdef MODULE_NRF53_IPC
+    nrf53_ipc_shm_init();
+#endif
     NRF_RESET_S->NETWORK.FORCEOFF = RESET_NETWORK_FORCEOFF_FORCEOFF_Release;
 }
 #endif

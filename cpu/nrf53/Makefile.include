@@ -10,7 +10,12 @@ ifeq (nrf5340_net,$(CPU_MODEL))
   FLASH_ADDR ?= $(ROM_START_ADDR)
 else
   ROM_LEN ?= 0x100000
-  RAM_LEN ?= 0x80000
+  ifneq (,$(filter nrf53_ipc,$(USEMODULE)))
+    # the end of the RAM is shared with the network core, NRF53_IPC_SHM_LEN
+    RAM_LEN ?= 0x7c000
+  else
+    RAM_LEN ?= 0x80000
+  endif
   JLINK_DEVICE = NRF5340_XXAA_APP
 endif
 
