@@ -19,9 +19,10 @@
  */
 
 #include "cpu.h"
+#include "irq.h"
 
 #if defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
-#  ifdef NRF_TRUSTZONE_NONSECURE
+#  if defined(NRF_TRUSTZONE_NONSECURE) || defined(CPU_MODEL_NRF5340_NET)
 #    define NRF_POWER NRF_POWER_NS
 #  else
 #    define NRF_POWER NRF_POWER_S
@@ -35,7 +36,10 @@
 
 void pm_off(void)
 {
-#if defined(REGULATORS_SYSTEMOFF_SYSTEMOFF_Enter)
+#if defined(CPU_MODEL_NRF5340_NET)
+    /* only the application core can turn the system off */
+    irq_disable();
+#elif defined(REGULATORS_SYSTEMOFF_SYSTEMOFF_Enter)
     NRF_REGULATORS_S->SYSTEMOFF = REGULATORS_SYSTEMOFF_SYSTEMOFF_Enter;
 #elif defined(CPU_FAM_NRF51)
     NRF_POWER->RAMON = 0;
