@@ -41,7 +41,8 @@ make BOARD=nrf5340dk-app -C examples/basic/hello-world term
 The application core keeps the network core off, unless the application
 uses the `nrf53_netcore` module: the application core then starts the
 network core, and gives it the pins of its UART (P0.20 and P0.22, the
-second virtual COM port).
+second virtual COM port). The `nrf53_ipc` module exchanges messages between
+both cores, see @ref cpu_nrf53_ipc.
 
 `NETCORE_APP` names an application for the network core: when the
 application uses the network core, `make flash` builds `NETCORE_APP` for the
@@ -50,6 +51,7 @@ application core, which starts the network core. An application that does
 not use the network core neither starts it nor flashes `NETCORE_APP`.
 
 ```shell
+make BOARD=nrf5340dk-app -C tests/cpu/nrf53_ipc flash term
 make BOARD=nrf5340dk-app USEMODULE=nrf53_netcore NETCORE_APP=<path> flash
 ```
 

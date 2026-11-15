@@ -1,6 +1,13 @@
 USEMODULE += nrf53_vectors
 USEMODULE += nrf_shared_serial_irq
 
+# the application core starts the network core and prepares the shared RAM
+ifneq (,$(filter nrf53_ipc,$(USEMODULE)))
+  ifeq (nrf5340_app,$(CPU_MODEL))
+    USEMODULE += nrf53_netcore
+  endif
+endif
+
 ifneq (,$(filter periph_spi,$(USEMODULE)))
   USEMODULE += periph_spi_gpio_mode
 endif
