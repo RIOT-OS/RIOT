@@ -44,6 +44,7 @@ BOARD_INSUFFICIENT_MEMORY := \
     msba2 \
     nrf51dk \
     nrf51dongle \
+    nrf5340dk-net \
     nucleo-c031c6 \
     nucleo-c071rb \
     nucleo-f030r8 \

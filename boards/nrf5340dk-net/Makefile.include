@@ -1,0 +1,5 @@
+# include this module into the build
+INCLUDES += -I$(RIOTBOARD)/nrf5340dk-net/include
+
+# The STDIO is on the second virtual COM port of the on-board debugger
+PORT_LINUX ?= /dev/ttyACM1
