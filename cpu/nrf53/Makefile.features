@@ -1,4 +1,8 @@
 CPU_CORE = cortex-m33
+ifeq (nrf5340_net,$(CPU_MODEL))
+  # the Cortex-M33 of the network core has no FPU
+  CPU_CORE_HAS_FPU = 0
+endif
 CPU_FAM  = nrf53
 
 FEATURES_PROVIDED += periph_spi_gpio_mode

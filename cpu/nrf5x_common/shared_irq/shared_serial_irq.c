@@ -31,6 +31,22 @@ static void *_irq_arg[SPIM_COUNT];
 static mutex_t _locks[SPIM_COUNT];
 
 /* UART, I2C and SPI share peripheral addresses */
+#ifdef CPU_MODEL_NRF5340_NET
+/* the network core has a single serial instance */
+static size_t _spi_dev2num(void *dev)
+{
+    (void)dev;
+    assert(dev == NRF_SPIM0_NS);
+    return 0;
+}
+
+static inline size_t _i2c_dev2num(void *dev)
+{
+    (void)dev;
+    assert(dev == NRF_TWIM0_NS);
+    return 0;
+}
+#else
 static size_t _spi_dev2num(void *dev)
 {
     if (dev == NRF_SPIM0_S) {
@@ -76,13 +92,20 @@ static inline size_t _i2c_dev2num(void *dev)
     }
 }
 
+#endif /* CPU_MODEL_NRF5340_NET */
+
 static inline size_t _uart_dev2num(void *dev)
 {
     /* I2C and UART have the same amount of instances */
     return _i2c_dev2num(dev);
 }
 
-#ifdef CPU_MODEL_NRF5340_APP
+#ifdef CPU_MODEL_NRF5340_NET
+static const IRQn_Type _isr[] = {
+SERIAL0_IRQn
+};
+#define SERIAL0_ISR isr_serial0
+#elif defined(CPU_MODEL_NRF5340_APP)
 static const IRQn_Type _isr[] = {
 SERIAL0_IRQn,
 SERIAL1_IRQn,
@@ -179,23 +202,29 @@ void SERIAL0_ISR(void)
     cortexm_isr_end();
 }
 
+#ifdef SERIAL1_ISR
 void SERIAL1_ISR(void)
 {
     _irq[1](_irq_arg[1]);
     cortexm_isr_end();
 }
+#endif
 
+#ifdef SERIAL2_ISR
 void SERIAL2_ISR(void)
 {
     _irq[2](_irq_arg[2]);
     cortexm_isr_end();
 }
+#endif
 
+#ifdef SERIAL3_ISR
 void SERIAL3_ISR(void)
 {
     _irq[3](_irq_arg[3]);
     cortexm_isr_end();
 }
+#endif
 
 #ifdef SERIAL4_ISR
 void SERIAL4_ISR(void)
