@@ -101,13 +101,10 @@ above for the use of markers.
 
 ---
 
-The types and constants of RIOT are translated in two forms:
-through bindgen (to be linked together), and through C2Rust (transpiled, to be inlined).
-This is necessary because neither can express the full set of useful RIOT APIs.
-
-All bindgen types are reexported in the main module and exclusively public through there. The
-C2Rust types largely reside in the [inline][__link5] module, with some pub used into the root module as
-necessary or convenient.
+The types, constants and functions of RIOT are translated through bindgen. Functions that are
+`static inline` in C (and a few function-like macros, which are available as `macro_NAME`) are
+reached through small non-inline wrapper functions that bindgen generates as a C file; RIOT's
+build system compiles and links that file (see `RIOT_SYS_STATIC_FNS_C`).
 
 
  [__cargo_doc2readme_dependencies_info]: ggGmYW0CYXZlMC43LjNhdIQb2o_SNWoR6AAb3_T-k0ODPHwbnQW7uS_D2XsbjVFFtK-lC3BhYvVhcoQbDJ0apn72FwkbSn8ECiVPkRAbH4ZFTyW6ThwbJgQkMiLSyVdhZIGDaHJpb3Qtc3lzZTAuOC4waHJpb3Rfc3lz
@@ -116,4 +113,3 @@ necessary or convenient.
  [__link2]: https://doc.riot-os.org/rust_tutorials/rust_in_riot/
  [__link3]: https://crates.io/crates/riot-wrappers
  [__link4]: https://github.com/RIOT-OS/RIOT/pull/17957
- [__link5]: https://docs.rs/riot-sys/0.8.0/riot_sys/inline/index.html
