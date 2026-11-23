@@ -131,7 +131,7 @@ $(SUPPORT_FILES):
 	@mkdir -p $(BINDIRBASE)/
 	@touch $@
 
-.board-result-%:
+.board-result-%: | $(SUPPORT_FILES)
 	@$(MAKE) BOARD=$* INFO_OVERRIDE=1 info-boards-collect --no-print-directory
 
 info-boards-supported: $(BINDIRBASE)/.INFO_BOARDS_SUPPORTED $(BOARD_CANDIDATES)
