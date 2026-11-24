@@ -14,6 +14,10 @@ PROGRAMMERS_SUPPORTED += openocd uniflash
 TTY_BOARD_FILTER := --model XDS110 --iface-num 0
 
 UNIFLASH_CONFIG ?= $(RIOTBOARD)/common/cc26xx_cc13xx/dist
+# End the flash with a pin reset to leave Halt In Boot (SWCU185G 6.4 and 6.6,
+# SWCU117I 5.4 and 5.6); set UNIFLASH_POST_FLASH_CMD=none to leave the boot to
+# the debugger instead.
+UNIFLASH_POST_FLASH_CMD ?= PinReset
 
 OPENOCD_DEBUG_ADAPTER ?= xds110
 # Work around a bug in the CC26xx / CC13xx that is triggered by 'reset halt'.
