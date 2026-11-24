@@ -1,41 +1,41 @@
 /*
- * Copyright (C) 2020 Locha Inc
- *
- * This file is subject to the terms and conditions of the GNU Lesser
- * General Public License v2.1. See the file LICENSE in the top level
- * directory for more details.
+ * SPDX-FileCopyrightText: 2020 Locha Inc
+ * SPDX-FileCopyrightText: 2026 luisan00
+ * SPDX-License-Identifier: LGPL-2.1-only
  */
 
 /**
- * @ingroup         cpu_cc26x2_cc13x2
+ * @ingroup         cpu_cc26x2_cc13x2_rf
  * @{
  *
  * @file
- * @brief           CC13x2 IEEE 802.15.4 netdev driver
+ * @brief           CC13x2 sub-GHz IEEE 802.15.4g radio: operation of the RF Core
+ *
+ * Power, reception, transmission, CCA and channel of the radio, with the
+ * command structures of cc26x2_cc13x2_rf_settings.c. The documents referred
+ * to as [TRM], [SDK] and [RFCFG] are listed there.
  *
  * @author          Jean Pierre Dudey <jeandudey@hotmail.com>
+ * @author          Luis A. Ruiz <luisan00@hotmail.com>
  * @}
  */
 
 #include <errno.h>
+#include <inttypes.h>
 #include <string.h>
 
 #include "cc26x2_cc13x2_rf_internal.h"
 #include "cc26x2_cc13x2_rfc.h"
 #include "vendor/rf_patch_cpe_prop.h"
-#include "rf_conf.h"
 
 #include "net/ieee802154.h"
 
 #include "byteorder.h"
+#include "irq.h"
+#include "log.h"
 
 #define ENABLE_DEBUG 0
 #include "debug.h"
-
-#define PREAMBLE_LEN        (4U)    /**< Preamble length in bytes */
-
-#define RX_BANDWIDTH_310KHZ (0x59)  /**< RX bandwidth */
-#define RX_BANDWIDTH_190KHZ (0x56)  /**< RX bandwidth */
 
 /**
  * @brief   Transmit buffer length.
@@ -69,446 +69,164 @@
                                       CC26X2_CC13X2_RF_RX_STATUS_LEN)
 
 static uint8_t _tx_buf[TX_BUF_LEN]  __attribute__ ((aligned(4))); /**< Transmit buffer */
+/** PHR and PSDU of the frame in the transmit buffer */
+static uint16_t _tx_pkt_len;
+
+/** Transmit buffer of the ACK frames. It is not the one of the frames of the
+ *  upper layer: that frame has to stay where it is, for its retransmissions,
+ *  when a frame is received and acknowledged between two attempts. */
+static uint8_t _tx_ack_buf[ALIGN_TO_4(IEEE802154_PHY_MR_FSK_PHR_LEN +
+                                      IEEE802154_ACK_FRAME_LEN)]
+    __attribute__ ((aligned(4)));
+/** PHR and PSDU of the frame in the ACK buffer */
+static uint16_t _tx_ack_pkt_len;
 static rfc_data_queue_t _rx_queue __attribute__ ((aligned(4)));  /**< Receive data queue */
 /** Receive buffer configured as a circular buffer, e.g.: the last one points
  * to the first, each buffer contains @ref rfc_data_entry_t which is used
  * by the RF Core to mark the buffers that have available data when a packet
  * is received, each buffer represents a different packet. */
-static uint8_t _rx_buf[CONFIG_CC26x2_CC13X2_RF_RX_BUF_NUMOF][RX_BUF_LEN] __attribute__ ((aligned(4)));
+typedef union {
+    rfc_data_entry_t entry;
+    uint8_t raw[RX_BUF_LEN];
+} rx_buf_t;
 
-static rfc_ratmr_t _rat_offset;     /**< Radio timer offset */
+static rx_buf_t _rx_buf[CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF]
+    __attribute__ ((aligned(4)));
 
-static int16_t _tx_pwr;             /**< Transmit power used */
-static uint16_t _channel;           /**< Current channel */
+/**
+ * Most frames that can wait to be read at a time. An entry that holds one
+ * stays Finished and out of the ring the RF Core writes to, see
+ * _rx_ring_build(), which needs one entry at least.
+ */
+#define RX_KEPT_MAX         (CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF - 1)
 
-static uint8_t _short_addr[IEEE802154_SHORT_ADDRESS_LEN];
-static uint8_t _long_addr[IEEE802154_LONG_ADDRESS_LEN];
+/** Entries with a frame that was accepted and waits to be read, oldest
+ *  first */
+static rfc_data_entry_general_t *_rx_kept[RX_KEPT_MAX];
+static uint8_t _rx_kept_numof;
+
+/** CMD_PROP_RX_ADV was accepted by the RF Core and not stopped since */
+static bool _rx_submitted;
+
+/** Counters and RSSI that the radio CPU updates while RX runs */
+static rfc_prop_output_t _rx_output;
+
+static network_uint16_t _short_addr;
+static eui64_t _long_addr;
 static uint16_t _pan_id;
 
 enum {
-    STATE_RFC_POWER_ON,
-    STATE_RFC_SETUP,
-    STATE_FINISHED,
+    STATE_OFF,              /**< the RF Core is off */
+    STATE_RFC_POWER_ON,     /**< waiting for the boot of the RF Core */
+    STATE_RFC_SETUP,        /**< waiting for the setup command chain */
+    STATE_FINISHED,         /**< the radio is on */
 } _poweron_state;
 
-/* override_prop_common.xml
- * DC/DC regulator: In Tx, use DCDCCTL5[3:0]=0x7 (DITHER_EN=0 and IPEAK=7).
- */
-#define OVERRIDE_DCDCCTL5_REG           ((uint32_t)0x00F788D3)
-/* override_prop_common_sub1g.xml. Set RF_FSCA.ANADIV.DIV_SEL_BIAS = 1.
- * Bits [0:16, 24, 30] are don't care..
- */
-#define OVERRIDE_RF_FSCA_0              ((uint32_t)0x4001405D)
-/* Set RF_FSCA.ANADIV.DIV_SEL_BIAS = 1. Bits [0:16, 24, 30] are don't care.. */
-#define OVERRIDE_RF_FSCA_1              ((uint32_t)0x08141131)
-/* override_tc106.xml. Tx: Configure PA ramp time, PACTL2.RC=0x3 (in ADI0, set
- * PACTL2[4:3]=0x3) */
-#define OVERRIDE_PA_RAMP_TIME \
-    RFC_ADI_2HALFREG_OVERRIDE(0, 16, 0x8, 0x8, 17, 0x1, 0x1)
-/* Rx: Set AGC reference level to 0x1A (default: 0x2E) */
-#define OVERRIDE_AGC_REFERENCE_LEVEL    RFC_HW_REG_OVERRIDE(0x609C, 0x001A)
-/* Rx: Set RSSI offset to adjust reported RSSI by -1 dB (default: -2),
- * trimmed for external bias and differential configuration
- */
-#define OVERRIDE_RSSI_OFFSET            ((uint32_t)0x000188A3)
-/* Rx: Set anti-aliasing filter bandwidth to 0xD (in ADI0, set
- * IFAMPCTL3[7:4]=0xD) */
-#define OVERRIDE_ANTI_ALIAS_BW          RFC_ADI_HALFREG_OVERRIDE(0,61,0xF,0xD)
-/* Tx: Set wait time before turning off ramp to 0x1A (default: 0x1F) */
-#define OVERRIDE_RAMP_OFF_WAIT_TIME     RFC_HW_REG_OVERRIDE(0x6028,0x001A)
-/* TX power override
- * Tx: Set PA trim to max to maximize its output power
- * (in ADI0, set PACTL0=0xF8) */
-#define OVERRIDE_PACTL                  RFC_ADI_REG_OVERRIDE(0,12,0xF8)
-
 /**
- * @brief   RF propietary mode radio register overrides.
+ * @brief   Upper bound of the polls of a command status
  *
- * These overrides are the defaults provided by Texas Instruments
- * using the SmartRF software for Sub-GHz. It's all the same on
- * the Sub-GHz family. However some custom boards may need
- * specific trims, if using external PAs for example, to adjust
- * the RSSI offset, PA, etc.
- *
- * This can be defined in the rf_conf.h file if custom overrides
- * are needed.
+ * The bound only keeps a misbehaving RF Core from blocking the caller
+ * forever.
  */
-#ifndef CC26X2_CC13X2_RF_PROP_OVERRIDE
-#define CC26X2_CC13X2_RF_PROP_OVERRIDE \
-    { \
-        OVERRIDE_DCDCCTL5_REG, \
-        OVERRIDE_RF_FSCA_0, \
-        OVERRIDE_RF_FSCA_1, \
-        OVERRIDE_PA_RAMP_TIME, \
-        OVERRIDE_AGC_REFERENCE_LEVEL, \
-        OVERRIDE_RSSI_OFFSET, \
-        OVERRIDE_ANTI_ALIAS_BW, \
-        OVERRIDE_RAMP_OFF_WAIT_TIME, \
-        OVERRIDE_PACTL, \
-        RFC_END_OVERRIDE, \
+#define CMD_POLL_MAX                    (1000000UL)
+
+/*
+ * Waits until a radio operation command has a final status. [SDK] does the
+ * same for CMD_SYNC_STOP_RAT in RF_corePowerDown(). The status field is
+ * written before COMMAND_DONE and LAST_COMMAND_DONE are raised
+ * ([TRM] 25.3.2.5), so it does not depend on a flag that an earlier aborted
+ * command may still raise.
+ */
+static int _wait_cmd(const volatile uint16_t *status)
+{
+    for (unsigned long i = 0; i < CMD_POLL_MAX; i++) {
+        if (cc26x2_cc13x2_rfc_cmd_has_ended(*status)) {
+            return 0;
+        }
     }
-#endif
 
-/** Overrides for CMD_PROP_RADIO_DIV_SETUP. */
-static uint32_t rf_prop_overrides[] = CC26X2_CC13X2_RF_PROP_OVERRIDE;
+    return -ETIMEDOUT;
+}
 
-/**
- * CMD_SYNC_START_RAT
+/*
+ * Prepares the RX data queue and the setup command chain. Nothing is sent to
+ * the RF Core here.
  *
- * This commands starts the Radio Timer, needed to run time-dependant radio
- * operations, and to chain commands. We only use the parameter `rat0` which
- * is the previous RAT offset when it was stopped using CMD_SYNC_STOP_RAT,
- * if no previous offset is present, 0 is fine.
- */
-rfc_cmd_sync_start_rat_t rf_cmd_sync_start_rat =
-{
-    .command_no = RFC_CMD_SYNC_START_RAT,
-    .status = RFC_IDLE,
-    .next_op = NULL, /* set by us */
-    .start_time = 0,
-    .start_trigger = {
-        .type = RFC_TRIG_NOW,
-        .ena_cmd = 0,
-        .trigger_no = 0,
-        .past_trig = 0,
-    },
-    .condition = {
-        .rule = RFC_COND_NEVER,
-        .skip_no = 0,
-    },
-    .__dummy0 = 0,
-    .rat0 = 0, /* set by us */
-};
-
-/**
- * CMD_PROP_RADIO_DIV_SETUP
+ * RX data queue ([TRM] 25.3.2.7, Tables 25-10 and 25-11):
  *
- * This is the "setup" command for the radio, sets the necessary parameters for
- * TX/RX and some configuration of the modulation, whitening, packet format,
- * symbol rate, preamble configuration, receiver bandwidth, intermediate
- * frequency, center frequency.
- */
-rfc_cmd_prop_radio_div_setup_t rf_cmd_prop_radio_div_setup =
-{
-    .command_no = RFC_CMD_PROP_RADIO_DIV_SETUP,
-    .status = RFC_IDLE,
-    .next_op = NULL, /* set by us */
-    .start_time = 0,
-    .start_trigger = {
-        .type = RFC_TRIG_NOW,
-        .ena_cmd = 0,
-        .trigger_no = 0,
-        .past_trig = 0
-    },
-    .condition = {
-        .rule = RFC_COND_NEVER,
-        .skip_no = 0
-    },
-    .modulation = {
-        .mod_type = RFC_MOD_TYPE_GFSK,
-        .deviation = 0x64,
-        .deviation_step_sz = RFC_DEV_STEP_SZ_250_HZ
-    },
-    .symbol_rate = {
-        .prescale = 15,
-        .rate_word = 0x8000,
-        .decim_mode = RFC_DECIM_MODE_AUTO
-    },
-    .rx_bw = RX_BANDWIDTH_190KHZ,
-    .pream_conf = {
-        .pream_bytes = PREAMBLE_LEN,
-        .pream_mode = RFC_PREAM_MODE_0_FIRST,
-    },
-    .format_conf = {
-        .sw_bits = IEEE802154_PHY_MR_FSK_2FSK_SFD_LEN * 8,
-        .bit_reversal = 0,
-        .msb_first = 1,
-        .fec_mode = 0,
-        .whiten_mode = RFC_WHITEN_MODE_IEEE802154G_CRC
-    },
-    .config = {
-        .front_end_mode = 0,
-        .bias_mode = RFC_BIAS_MODE_EXTERNAL,
-        .analog_cfg_mode = 0,
-        .no_fs_powerup = 0
-    },
-    .tx_power = 0x04C0,
-    .reg_override = rf_prop_overrides,
-    .center_freq = 0x0363,
-    .int_freq = 0x8000,
-    .lo_divider = 0x05
-};
-
-/**
- * CMD_FS
+ * - Each entry is a "general" data entry (type 0) with a 2-byte element
+ *   length (`lensz = 2`). `length` is the storage after the 8-byte entry
+ *   header.
+ * - `status` is written as Pending (0) before the entry is handed to the
+ *   radio CPU, which moves it to Active, Busy and Finished. The driver sets
+ *   it back to Pending after reading the frame.
+ * - The entries form a ring. `last_entry = NULL` with a non-NULL `curr_entry`
+ *   means that no further entry may be appended to the queue.
  *
- * The Frequency Sinthesizer command, sets the channel frequency.
- */
-rfc_cmd_fs_t rf_cmd_fs =
-{
-    .command_no = RFC_CMD_FS,
-    .status = RFC_IDLE,
-    .next_op = NULL, /* set by us */
-    .start_time = 0,
-    .start_trigger = {
-        .type = RFC_TRIG_NOW,
-        .ena_cmd = 0,
-        .trigger_no = 0,
-        .past_trig = 0
-    },
-    .condition = {
-        .rule = RFC_COND_NEVER,
-        .skip_no = 0
-    },
-    .frequency = 0, /* set by us */
-    .fract_freq = 0, /* set by us */
-    .synth_conf = {
-        .txmode = 0,
-        .ref_freq = 0
-    },
-    .__dummy0 = 0,
-    .__dummy1 = 0,
-    .__dummy2 = 0,
-    .__dummy3 = 0
-};
-
-/**
- * CMD_PROP_TX_ADV
+ * Setup chain, started by cc26x2_cc13x2_rf_confirm_on():
  *
- * Advanced proprietary transmission. Despite the "proprietary" name, it's
- * compatible with IEEE 802.15.4g. Fields set at runtime are: pkt and pkt_len.
- */
-rfc_cmd_prop_tx_adv_t rf_cmd_prop_tx_adv =
-{
-    .command_no = RFC_CMD_PROP_TX_ADV,
-    .status = RFC_IDLE,
-    .next_op = NULL, /* set by us */
-    .start_time = 0,
-    .start_trigger = {
-        .type = RFC_TRIG_NOW,
-        .ena_cmd = 0,
-        .trigger_no = 0,
-        .past_trig = 0
-    },
-    .condition = {
-        .rule = RFC_COND_NEVER,
-        .skip_no = 0
-    },
-    .pkt_conf = {
-        .fs_off = 0,
-        .use_crc = 1,
-        .crc_inc_sw = 0,
-        .crc_inc_hdr = 0
-    },
-    .num_hdr_bits = IEEE802154_PHY_MR_FSK_PHR_LEN * 8,
-    .pkt_len = 0, /*< set by us */
-    .start_conf = {
-        .ext_tx_trig = 0,
-        .input_mode = 0,
-        .source = 0
-    },
-    .pre_trigger = {
-        .type = RFC_TRIG_NOW,
-        .ena_cmd = 0,
-        .trigger_no = 0,
-        .past_trig = 0
-    },
-    .pre_time = 0,
-    .sync_word = IEEE802154_PHY_MR_FSK_2FSK_UNCODED_SFD_0,
-    .pkt = 0 /* set by us */
-};
-
-/**
- * CMD_PROP_RX_ADV
+ *     CMD_SYNC_START_RAT -> CMD_PROP_RADIO_DIV_SETUP -> CMD_FS
  *
- * Advanced proprietary RX. Sets the radio into RX mode, it keeps putting
- * the RX queue. This command does not finish unless it's aborted/stopped.
+ * [SDK] builds the same three commands in another order in
+ * RF_fsmSetupState(): setup, CMD_SYNC_START_RAT, CMD_FS. Both orders respect
+ * what [TRM] asks for: the setup before CMD_FS, and the RAT running before
+ * any RX or TX command.
  */
-rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_adv =
-{
-    .command_no = RFC_CMD_PROP_RX_ADV,
-    .status = RFC_IDLE,
-    .next_op = NULL, /* set by us */
-    .start_time = 0,
-    .start_trigger = {
-        .type = RFC_TRIG_NOW,
-        .ena_cmd = 0,
-        .trigger_no = 0,
-        .past_trig = 0
-    },
-    .condition = {
-        .rule = RFC_COND_NEVER,
-        .skip_no = 0
-    },
-    .pkt_conf = {
-        .fs_off = 0,
-        .repeat_ok = 1,
-        .repeat_nok = 1,
-        .use_crc = 1,
-        .crc_inc_sw = 0,
-        .crc_inc_hdr = 0,
-        .end_type = 0,
-        .filter_op = 1
-    },
-    .rx_conf = {
-        .auto_flush_ignored = 1,
-        .auto_flush_crc_err = 1,
-        .include_hdr = 0,
-        .include_crc = 0,
-        .append_rssi = 1,
-        .append_timestamp = 0,
-        .append_status = 0
-    },
-    .sync_word0 = IEEE802154_PHY_MR_FSK_2FSK_UNCODED_SFD_0,
-    .sync_word1 = 0 /*IEEE802154_PHY_MR_FSK_2FSK_UNCODED_SFD_1*/,
-    .max_pkt_len = IEEE802154G_FRAME_LEN_MAX,
-    .hdr_conf = {
-        .num_hdr_bits = IEEE802154_PHY_MR_FSK_PHR_LEN * 8,
-        .len_pos = 0,
-        .num_len_bits = 11
-    },
-    .addr_conf = {
-        .addr_type = 0,
-        .addr_size = 0,
-        .addr_pos = 0,
-        .num_addr = 0
-    },
-    .len_offset = -4,
-    .end_trigger = {
-        .type = RFC_TRIG_NEVER,
-        .ena_cmd = 0,
-        .trigger_no = 0,
-        .past_trig = 0
-    },
-    .end_time = 0,
-    .addr = 0, /* unused */
-    .queue = 0, /* set by us */
-    .output = 0 /* set by us */
-};
-
-/** Carrier sense command, used to perform CCA */
-rfc_cmd_prop_cs_t rf_cmd_prop_cs =
-{
-    .command_no = RFC_CMD_PROP_CS,
-    .status = RFC_IDLE,
-    .next_op = NULL,
-    .start_time = 0,
-    .start_trigger = {
-        .type = RFC_TRIG_NOW,
-        .ena_cmd = 0,
-        .trigger_no = 0,
-        .past_trig = 0
-    },
-    .condition = {
-        .rule = RFC_COND_NEVER,
-        .skip_no = 0
-    },
-    .fs_conf = {
-        /* we don't want to turn off the Frequency Synthesizer after a
-         * carrier sense command */
-        .off_idle = 0,
-        .off_busy = 0,
-    },
-    .__dummy0 = 0,
-    .conf = {
-        .ena_rssi = 1, /* use RSSI as the measurement parameter */
-        .ena_corr = 0,
-        .operation = 0,
-        /* stop either on Busy or Idle */
-        .busy_op = 1,
-        .idle_op = 1,
-        .timeout_res = 0,
-    },
-    .rssi_thr = -80, /* SHOULD be set by us, through hal or netdev */
-    .num_rssi_idle = 1, /* consecutive RSSI measurements to mark channel as
-                           Idle */
-    .num_rssi_busy = 1, /* consecutive RSSI measurements to mark channel as
-                           Busy */
-    .corr_period = 0,
-    .corr_config = {
-        .num_corr_inv = 0,
-        .num_corr_busy = 0,
-    },
-    /* end trigger is not used, as Carrier Sense will stop
-     * on an Idle/Busy channel. */
-    .end_trigger = {
-        .type = RFC_TRIG_NEVER,
-        .ena_cmd = 0,
-        .trigger_no = 0,
-        .past_trig = 0
-    },
-    .end_time = 0,
-};
-
-/** Command to clear the RX queue */
-rfc_cmd_clear_rx_t rf_cmd_clear_rx =
-{
-    .command_no = RFC_CMD_CLEAR_RX,
-    .__dummy0 = 0,
-    .queue = NULL /* set by us */
-};
-
-/** Set TX power */
-rfc_cmd_set_tx_power_t rf_cmd_set_tx_power =
-{
-    .command_no = RFC_CMD_SET_TX_POWER,
-    .tx_power = 0,
-};
-
 void cc26x2_cc13x2_rf_internal_init(void)
 {
+    cc26x2_cc13x2_rf_settings_init();
+
     /* Initialize data entries as general, with a length field of 2 bytes
      * (uint16_t) and the correct RX buffer size */
-    for (unsigned i = 0; i < CONFIG_CC26x2_CC13X2_RF_RX_BUF_NUMOF; i++) {
-        /* verify that the compiler put our RX buffers on aligned memory */
-        assert(((uintptr_t)_rx_buf[i] & 0x3) == 0);
+    for (unsigned i = 0; i < CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF; i++) {
+        /* the RF Core needs the RX buffers on 4-byte boundaries */
+        assert(((uintptr_t)&_rx_buf[i] & 0x3) == 0);
 
-        /* the initial bytes of an RX buffer is the rfc_data_entry_t structure */
-        rfc_data_entry_t *entry = (rfc_data_entry_t *)_rx_buf[i];
+        /* an RX buffer starts with its rfc_data_entry_t structure */
+        rfc_data_entry_t *entry = &_rx_buf[i].entry;
 
         entry->status = RFC_DATA_ENTRY_PENDING;
         entry->config.type = RFC_DATA_ENTRY_TYPE_GEN;
         entry->config.lensz = sizeof(uint16_t);
         entry->length = RX_BUF_LEN - sizeof(rfc_data_entry_t);
 
-        if ((i + 1) == CONFIG_CC26x2_CC13X2_RF_RX_BUF_NUMOF) {
+        if ((i + 1) == CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF) {
             /* Point to the first entry if this is the last */
-            entry->next_entry = _rx_buf[0];
+            entry->next_entry = &_rx_buf[0].entry;
         }
         else {
-            entry->next_entry = _rx_buf[i + 1];
+            entry->next_entry = &_rx_buf[i + 1].entry;
         }
     }
 
     /* Put a pointer to the receive buffers on the received queue, last entry is
      * null, this to make a circular buffer */
-    _rx_queue.curr_entry = _rx_buf[0];
+    _rx_queue.curr_entry = &_rx_buf[0].entry;
     _rx_queue.last_entry = NULL;
 
     rf_cmd_prop_rx_adv.queue = &_rx_queue;
-    rf_cmd_clear_rx.queue = &_rx_queue;
+    rf_cmd_prop_rx_adv.output = &_rx_output;
+    rf_cmd_prop_rx_ack.queue = &_rx_queue;
+    rf_cmd_prop_rx_ack.output = &_rx_output;
 
-    _channel = CC26X2_CC13X2_RF_CHAN_MIN;
-    uint64_t default_freq = cc26x2_cc13x2_rf_chan_freq(_channel);
+    uint64_t default_freq = cc26x2_cc13x2_rf_chan_freq(CC26X2_CC13X2_RF_CHAN_MIN);
     cc26x2_cc13x2_rf_freq_convert(default_freq,
                                   &rf_cmd_fs.frequency,
                                   &rf_cmd_fs.fract_freq);
 
-    cc26x2_cc13x2_rf_pa_t *pa_val = &cc26x2_cc13x2_rf_patable[0];
-    _tx_pwr = pa_val->dbm;
-
     rf_cmd_prop_radio_div_setup.condition.rule = RFC_COND_ALWAYS;
     rf_cmd_prop_radio_div_setup.condition.skip_no = 0;
     rf_cmd_prop_radio_div_setup.next_op = (rfc_op_t *)&rf_cmd_fs;
-    rf_cmd_prop_radio_div_setup.tx_power = pa_val->val;
 
     rf_cmd_sync_start_rat.next_op = &rf_cmd_prop_radio_div_setup;
     rf_cmd_sync_start_rat.condition.rule = RFC_COND_ALWAYS;
-    rf_cmd_sync_start_rat.rat0 = _rat_offset;
+    /* the RAT starts from 0 the first time, cc26x2_cc13x2_rf_off() stores
+     * the offset to resume from */
+    rf_cmd_sync_start_rat.rat0 = 0;
 
-    memset(_short_addr, 0, IEEE802154_SHORT_ADDRESS_LEN);
-    memset(_long_addr, 0, IEEE802154_LONG_ADDRESS_LEN);
-    memset(&_pan_id, 0, sizeof(uint16_t));
+    memset(&_short_addr, 0, sizeof(_short_addr));
+    memset(&_long_addr, 0, sizeof(_long_addr));
+    _pan_id = 0;
     DEBUG("[cc26x2_cc13x2_rf]: radio initialised\n");
 }
 
@@ -518,10 +236,23 @@ void cc26x2_cc13x2_rf_request_on(void)
     _poweron_state = STATE_RFC_POWER_ON;
 }
 
+/*
+ * Power-on state machine, polled by the HAL:
+ *
+ * - STATE_RFC_POWER_ON: wait for the CPE boot. Then switch to XOSC_HF, patch
+ *   the CPE and submit the setup chain. CMDSTA Done only tells that the chain
+ *   was accepted ([TRM] Table 25-2).
+ * - STATE_RFC_SETUP: wait for LAST_COMMAND_DONE, raised after the last
+ *   command of the chain ([TRM] 25.3.2.5).
+ *
+ * If a command of the chain ends with an error its result is ABORT, the rest
+ * of the chain is not run and LAST_COMMAND_DONE is raised all the same
+ * ([TRM] 25.3.2.5.2). So the status field of each command is checked before
+ * the radio is reported as on.
+ */
 int cc26x2_cc13x2_rf_confirm_on(void)
 {
     uint32_t cmdsta;
-    (void)cmdsta;
 
     switch (_poweron_state) {
         case STATE_RFC_POWER_ON:
@@ -529,14 +260,34 @@ int cc26x2_cc13x2_rf_confirm_on(void)
                 return -EAGAIN;
             }
             cc26x2_cc13x2_rfc_finish_on(rf_patch_cpe_prop);
+
+            /* a command should be submitted with its status set to IDLE
+             * ([TRM] 25.3.2.2) */
+            rf_cmd_sync_start_rat.status = RFC_IDLE;
+            rf_cmd_prop_radio_div_setup.status = RFC_IDLE;
+            rf_cmd_fs.status = RFC_IDLE;
+            _rx_submitted = false;
+
             cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_sync_start_rat);
-            assert((cmdsta & 0xFF) == RFC_CMDSTA_DONE);
+            if ((cmdsta & 0xFF) != RFC_CMDSTA_DONE) {
+                DEBUG("[cc26x2_cc13x2_rf]: setup chain rejected, cmdsta=%08" PRIx32 "\n",
+                      cmdsta);
+                return -EIO;
+            }
             _poweron_state = STATE_RFC_SETUP;
             return -EAGAIN;
 
         case STATE_RFC_SETUP:
             if (cc26x2_cc13x2_rfc_confirm_execute() != 0) {
                 return -EAGAIN;
+            }
+            if ((rf_cmd_sync_start_rat.status != RFC_DONE_OK) ||
+                (rf_cmd_prop_radio_div_setup.status != RFC_PROP_DONE_OK) ||
+                (rf_cmd_fs.status != RFC_DONE_OK)) {
+                DEBUG("[cc26x2_cc13x2_rf]: setup chain failed, status: RAT=%04x "
+                      "setup=%04x FS=%04x\n", rf_cmd_sync_start_rat.status,
+                      rf_cmd_prop_radio_div_setup.status, rf_cmd_fs.status);
+                return -EIO;
             }
             _poweron_state = STATE_FINISHED;
             return 0;
@@ -545,20 +296,72 @@ int cc26x2_cc13x2_rf_confirm_on(void)
             break;
 
         default:
-            assert(0);
+            /* off: cc26x2_cc13x2_rf_request_on() was not called */
+            return -EIO;
     }
 
     return 0;
 }
 
+/*
+ * Switches the radio off. Mode, channel and TX power stay in the command
+ * structures, so the next cc26x2_cc13x2_rf_request_on() brings the radio
+ * back as it was.
+ *
+ * 1. End the receive command, if it runs.
+ * 2. CMD_FS_POWERDOWN, then CMD_SYNC_STOP_RAT, see their structures. The
+ *    returned `rat0` is stored for the next CMD_SYNC_START_RAT.
+ * 3. Power the RF Core off, see cc26x2_cc13x2_rfc_power_off().
+ *
+ * If the two commands fail the RF Core is powered off all the same, and the
+ * RAT starts from the previous offset next time.
+ */
+void cc26x2_cc13x2_rf_off(void)
+{
+    if (_poweron_state == STATE_FINISHED) {
+        uint32_t cmdsta;
+
+        cc26x2_cc13x2_rf_rx_stop();
+
+        rf_cmd_fs_powerdown.status = RFC_IDLE;
+        rf_cmd_sync_stop_rat.status = RFC_IDLE;
+        cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_fs_powerdown);
+        if (((cmdsta & 0xFF) == RFC_CMDSTA_DONE) &&
+            (_wait_cmd(&rf_cmd_fs_powerdown.status) == 0) &&
+            (rf_cmd_fs_powerdown.status == RFC_DONE_OK) &&
+            (_wait_cmd(&rf_cmd_sync_stop_rat.status) == 0) &&
+            (rf_cmd_sync_stop_rat.status == RFC_DONE_OK)) {
+            rf_cmd_sync_start_rat.rat0 = rf_cmd_sync_stop_rat.rat0;
+        }
+        else {
+            DEBUG("[cc26x2_cc13x2_rf]: power-down commands failed, cmdsta=%08" PRIx32 " "
+                  "FS=%04x RAT=%04x\n", cmdsta, rf_cmd_fs_powerdown.status,
+                  rf_cmd_sync_stop_rat.status);
+        }
+    }
+
+    cc26x2_cc13x2_rfc_power_off();
+    _rx_submitted = false;
+    _poweron_state = STATE_OFF;
+}
+
+/*
+ * Starts CMD_PROP_CS. The result is not available when this function
+ * returns: the command ends later with LAST_COMMAND_DONE and
+ * PROP_DONE_IDLE (0x3407) or PROP_DONE_BUSY (0x3408) in its status field
+ * ([TRM] Table 25-188). The caller must have stopped RX before, as only one
+ * radio operation command can run at a time ([TRM] 25.3.2.5).
+ */
 int cc26x2_cc13x2_rf_request_cca(void)
 {
     uint32_t cmdsta;
 
     rf_cmd_prop_cs.status = RFC_IDLE;
+    rf_cmd_prop_cs.next_op = NULL;
+    rf_cmd_prop_cs.condition.rule = RFC_COND_NEVER;
     cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_prop_cs);
     if ((cmdsta & 0xFF) != RFC_CMDSTA_DONE) {
-        DEBUG("[cc26x2_cc13x2_rf]: CMD_PROP_CS failed with cmdsta=%08lx",
+        DEBUG("[cc26x2_cc13x2_rf]: CMD_PROP_CS failed with cmdsta=%08" PRIx32,
               cmdsta);
         return -EIO;
     }
@@ -566,120 +369,492 @@ int cc26x2_cc13x2_rf_request_cca(void)
     return 0;
 }
 
-bool cc26x2_cc13x2_rf_rx_is_on(void)
+/*
+ * RX is on from the moment CMD_PROP_RX_ADV is accepted until its status
+ * field gets a final value. The status alone is not enough: right after the
+ * command is accepted it still reads IDLE, until the radio CPU starts the
+ * command and writes PENDING or ACTIVE ([TRM] 25.3.2.2).
+ */
+static bool _rx_is_on(void)
 {
-    return rf_cmd_prop_rx_adv.status == RFC_ACTIVE;
+    return _rx_submitted &&
+           !cc26x2_cc13x2_rfc_cmd_has_ended(rf_cmd_prop_rx_adv.status);
 }
 
-int cc26x2_cc13x2_rf_rx_start(void)
+/*
+ * Links the entries of the RX queue that are free into the ring the RF Core
+ * writes to, and makes the first of them the current one. No receive command
+ * may be running.
+ *
+ * An entry that is Finished is left out: it holds a frame that waits to be
+ * read, or one the interrupt handler has not looked at yet. The RF Core
+ * therefore never comes across one of them, which would end the receive
+ * command with PROP_ERROR_RXBUF ([TRM] Table 25-186). Any other entry is
+ * free, whatever state a command that was stopped or aborted left it in.
+ */
+static int _rx_ring_build(void)
 {
-    uint32_t cmdsta;
+    rfc_data_entry_t *first = NULL;
+    rfc_data_entry_t *prev = NULL;
 
-    DEBUG_PUTS("rx");
+    for (unsigned i = 0; i < CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF; i++) {
+        rfc_data_entry_t *entry = &_rx_buf[i].entry;
 
-    /* if netdev or IEEE 802.15.4g HAL don't clear up the buffers by calling
-     * recv/indication_rx the buffer might fill up, this is the case for
-     * netdev as when receiving packets too fast gnrc_netif might not handle
-     * them as fast as we want, so in either case if these packets aren't handled
-     * just drop them.
-     *
-     * TODO: what about re-generating the ISR event and return -EBUSY here to
-     * avoid the loss of these packets? */
-    if (rf_cmd_prop_rx_adv.status == RFC_PROP_ERROR_RXBUF) {
-        DEBUG("[cc26x2_cc13x2_rf]: clearing RX queue\n");
-        cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_clear_rx);
-        assert((cmdsta & 0xFF) == RFC_CMDSTA_DONE);
-        rf_cmd_prop_rx_adv.status = RFC_IDLE;
+        if (((volatile rfc_data_entry_t *)entry)->status == RFC_DATA_ENTRY_FINISHED) {
+            continue;
+        }
+        entry->status = RFC_DATA_ENTRY_PENDING;
+        if (first == NULL) {
+            first = entry;
+        }
+        else {
+            prev->next_entry = entry;
+        }
+        prev = entry;
     }
-
-    rf_cmd_prop_rx_adv.queue = &_rx_queue;
-    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_prop_rx_adv);
-    if ((cmdsta & 0xFF) == RFC_CMDSTA_SCHEDULINGERROR) {
-        DEBUG("[cc26x2_cc13x2_rf]: scheduling error");
-        cc26x2_cc13x2_rfc_abort_cmd();
-
-        /* this time should work */
-        cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_prop_rx_adv);
+    if (first == NULL) {
+        return -ENOBUFS;
     }
-
-    if ((cmdsta & 0xFF) != RFC_CMDSTA_DONE) {
-        rf_cmd_prop_rx_adv.status = RFC_IDLE;
-        return -EIO;
-    }
+    prev->next_entry = first;
+    _rx_queue.curr_entry = first;
 
     return 0;
 }
 
+/*
+ * Starts CMD_PROP_RX_ADV:
+ *
+ * 1. Build the ring of free entries, see _rx_ring_build(). Without a free
+ *    entry RX is not started and this function returns -ENOBUFS.
+ * 2. Submit the RX command. CMDSTA SchedulingError (0x86) means that another
+ *    radio operation command is still running; it is not affected by the
+ *    rejected command ([TRM] Table 25-2). This function then returns -EBUSY
+ *    and leaves the running command alone.
+ *
+ * The synthesizer must already be programmed: this command needs a previous
+ * CMD_FS ([TRM] 25.10.5.4), from the setup chain or from
+ * cc26x2_cc13x2_rf_change_chan().
+ */
+static int _rx_start(void)
+{
+    uint32_t cmdsta;
+
+    if (_rx_is_on()) {
+        return 0;
+    }
+    _rx_submitted = false;
+
+    if (_rx_ring_build() != 0) {
+        DEBUG("[cc26x2_cc13x2_rf]: no free RX entry\n");
+        return -ENOBUFS;
+    }
+
+    /* RX is not running, so the command structure may be written */
+    rf_cmd_prop_rx_adv.status = RFC_IDLE;
+    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_prop_rx_adv);
+    if ((cmdsta & 0xFF) == RFC_CMDSTA_SCHEDULINGERROR) {
+        DEBUG("[cc26x2_cc13x2_rf]: RX rejected, another command is running\n");
+        return -EBUSY;
+    }
+    if ((cmdsta & 0xFF) != RFC_CMDSTA_DONE) {
+        DEBUG("[cc26x2_cc13x2_rf]: RX rejected, cmdsta=%08" PRIx32 "\n", cmdsta);
+        return -EIO;
+    }
+
+    _rx_submitted = true;
+
+    return 0;
+}
+
+int cc26x2_cc13x2_rf_rx_start(void)
+{
+    /* RX is started and stopped from threads and from interrupts: the check,
+     * the submission and the update of _rx_submitted must not be split */
+    unsigned key = irq_disable();
+    int res = _rx_start();
+    irq_restore(key);
+
+    return res;
+}
+
+/*
+ * Ends CMD_PROP_RX_ADV with CMD_ABORT and waits until the command has ended,
+ * with PROP_DONE_ABORT (0x3405, [TRM] Table 25-186). A frame being received
+ * at that moment is dropped: an aborted reception is removed from the RX
+ * queue right away ([TRM] 25.10.4.1).
+ *
+ * After this function returns the radio CPU is idle, so a new radio operation
+ * command can be submitted.
+ */
 void cc26x2_cc13x2_rf_rx_stop(void)
 {
-    DEBUG_PUTS("stop");
-    assert(cc26x2_cc13x2_rf_rx_is_on());
-    cc26x2_cc13x2_rfc_abort_cmd();
-    rf_cmd_prop_rx_adv.status = RFC_IDLE;
+    unsigned key = irq_disable();
+
+    if (_rx_submitted) {
+        int res = cc26x2_cc13x2_rfc_abort_cmd(&rf_cmd_prop_rx_adv.status);
+        if (res == 0) {
+            _rx_submitted = false;
+        }
+        else {
+            /* RX is still running and stays marked as such */
+            LOG_WARNING("[cc26x2_cc13x2_rf]: could not stop RX (%d)\n", res);
+        }
+    }
+
+    irq_restore(key);
+}
+
+/*
+ * Whether the RF Core is storing a frame: its current RX entry is Busy
+ * ([TRM] 25.3.2.7.2) from a few bytes after the PHR until the end of the
+ * frame. Measured on CC1352P1 LaunchPads: about 4.7 byte times after the
+ * sync word, 215 us at 200 ksym/s and 774 us at 50 ksym/s. With every entry
+ * in use there is no current entry.
+ */
+static bool _rx_entry_busy(void)
+{
+    const volatile rfc_data_entry_t *entry =
+        ((volatile rfc_data_queue_t *)&_rx_queue)->curr_entry;
+
+    return (entry != NULL) && (entry->status == RFC_DATA_ENTRY_BUSY);
+}
+
+/*
+ * Ends CMD_PROP_RX_ADV unless a frame is being received. With a Busy RX
+ * entry RX stays as it is. Otherwise CMD_STOP is sent, see
+ * cc26x2_cc13x2_rfc_stop_cmd(). If the sync word of a frame was found before
+ * the entry became Busy, the receive command goes on until the end of the
+ * frame and ends with PROP_DONE_STOPPED (0x3404): -EBUSY. The frame is
+ * handled as any other, and cc26x2_cc13x2_rf_rx_start() starts RX again.
+ */
+int cc26x2_cc13x2_rf_rx_stop_unless_receiving(void)
+{
+    int res = 0;
+    unsigned key = irq_disable();
+
+    if (_rx_submitted) {
+        if (_rx_entry_busy()) {
+            res = 1;
+        }
+        else {
+            res = cc26x2_cc13x2_rfc_stop_cmd(&rf_cmd_prop_rx_adv.status);
+            if (res == 0) {
+                _rx_submitted = false;
+            }
+        }
+    }
+
+    irq_restore(key);
+
+    return res;
+}
+
+bool cc26x2_cc13x2_rf_rx_has_ended(void)
+{
+    return !_rx_is_on();
+}
+
+/**
+ * @brief   Longest wait for the first RSSI value of a receiver that has just
+ *          started, in microseconds
+ */
+#define CCA_RSSI_WAIT_US                (400U)
+
+/*
+ * CCA from the receiver that is running, as the RF Core does it itself in
+ * its IEEE 802.15.4 mode, where "while the receiver is running, the radio CPU
+ * monitors some signals for use in clear-channel assessment" and the CSMA-CA
+ * operation "checks the CCA state from the background-level operation"
+ * ([TRM] 25.5.4.1.5 and 25.5.4.3). The proprietary mode has no such state,
+ * but the same source: the direct command CMD_GET_RSSI returns the RSSI of
+ * the running receiver, in dBm in byte 2 of CMDSTA, or -128 if there is none
+ * yet ([TRM] 25.3.3.2.3). Measured on a CC1312R with CMD_PROP_RX_ADV:
+ *
+ * - The command takes 10 us and does not disturb a reception.
+ * - The first value is there 94 to 205 us after RX started, from 300 down to
+ *   50 ksym/s, and a new one about every 3.5 symbol periods after that.
+ * - On a free channel it reads -122 to -96 dBm. When a frame starts it is at
+ *   the level of the frame within one or two values, at the very start of
+ *   the preamble, long before the sync word.
+ *
+ * The channel is busy at the first value at or above the threshold, CCA mode
+ * 1 of the standard, and clear when the values stayed below it for
+ * phyCcaDuration. RX is not touched: with the carrier sense command instead,
+ * RX has to be stopped first, and a frame whose preamble is on the air at
+ * that moment is lost.
+ */
+int cc26x2_cc13x2_rf_rx_cca(void)
+{
+    uint32_t start = RFC_RAT->RATCNT;
+    uint32_t first = 0;
+    bool valid = false;
+
+    while (_rx_is_on()) {
+        uint32_t cmdsta =
+            cc26x2_cc13x2_rfc_request_execute(RFC_CMDR_DIR_CMD(RFC_CMD_GET_RSSI));
+        uint32_t now = RFC_RAT->RATCNT;
+        int8_t rssi = (int8_t)(cmdsta >> 16);
+
+        if ((cmdsta & 0xFF) != RFC_CMDSTA_DONE) {
+            break;
+        }
+        if (rssi == -128) {
+            /* the RAT counts 250 ns */
+            if ((now - start) > (CCA_RSSI_WAIT_US * 4)) {
+                break;
+            }
+        }
+        else if (rssi >= rf_cmd_prop_cs.rssi_thr) {
+            return 1;
+        }
+        else if (!valid) {
+            valid = true;
+            first = now;
+        }
+        else if ((now - first) >= (CC26X2_CC13X2_RF_CCA_DURATION_US * 4)) {
+            return 0;
+        }
+    }
+
+    return -ENODEV;
+}
+
+/*
+ * [TRM] 25.10.5.2.1, note: "The IEEE 802.15.4g PHY header must be presented
+ * MSB first to the RF Core. In IEEE 802.15.4g specification, the payload part
+ * is LSb first, however the payload length info in physical layer header
+ * (PHR) is MSb first. This means that the payload needs to be flipped in the
+ * System CPU. This can be achieved with the System CPU assembly instruction
+ * RBIT."
+ *
+ * Checked against an AT86RF215: without the reversal its frames arrive with
+ * a correct CRC, which is computed over the bit stream, and every byte
+ * bit-reversed.
+ */
+void cc26x2_cc13x2_rf_copy_psdu(uint8_t *dst, const uint8_t *src, size_t len)
+{
+    for (size_t i = 0; i < len; i++) {
+        /* RBIT reverses the 32 bits of a register */
+        dst[i] = (uint8_t)(__RBIT(src[i]) >> 24);
+    }
+}
+
+static bool _rx_is_kept(const rfc_data_entry_general_t *entry)
+{
+    for (unsigned i = 0; i < _rx_kept_numof; i++) {
+        if (_rx_kept[i] == entry) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+rfc_data_entry_general_t *cc26x2_cc13x2_rf_rx_next(void)
+{
+    rfc_data_entry_general_t *res = NULL;
+    unsigned key = irq_disable();
+
+    for (unsigned i = 0; (i < CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF) && (res == NULL); i++) {
+        rfc_data_entry_general_t *entry = (rfc_data_entry_general_t *)&_rx_buf[i].entry;
+
+        if ((((volatile rfc_data_entry_general_t *)entry)->status == RFC_DATA_ENTRY_FINISHED) &&
+            !_rx_is_kept(entry)) {
+            res = entry;
+        }
+    }
+    irq_restore(key);
+
+    return res;
+}
+
+bool cc26x2_cc13x2_rf_rx_keep(rfc_data_entry_general_t *entry)
+{
+    bool res = false;
+    unsigned key = irq_disable();
+
+    if (_rx_kept_numof < RX_KEPT_MAX) {
+        _rx_kept[_rx_kept_numof++] = entry;
+        res = true;
+    }
+    irq_restore(key);
+
+    return res;
 }
 
 rfc_data_entry_general_t *cc26x2_cc13x2_rf_recv(void)
 {
-    return (rfc_data_entry_general_t *)cc26x2_cc13x2_rfc_queue_recv(&_rx_queue);
+    rfc_data_entry_general_t *res;
+    unsigned key = irq_disable();
+
+    res = _rx_kept_numof ? _rx_kept[0] : NULL;
+    irq_restore(key);
+
+    return res;
 }
 
-int cc26x2_cc13x2_rf_write(const iolist_t *iolist)
+void cc26x2_cc13x2_rf_rx_release(void)
 {
-    DEBUG_PUTS("write");
-    const size_t max_psdu_len = TX_BUF_LEN - IEEE802154_PHY_MR_FSK_PHR_LEN;
+    unsigned key = irq_disable();
+
+    if (_rx_kept_numof) {
+        _rx_kept[0]->status = RFC_DATA_ENTRY_PENDING;
+        _rx_kept_numof--;
+        for (unsigned i = 0; i < _rx_kept_numof; i++) {
+            _rx_kept[i] = _rx_kept[i + 1];
+        }
+    }
+    irq_restore(key);
+}
+
+void cc26x2_cc13x2_rf_rx_release_last(void)
+{
+    unsigned key = irq_disable();
+
+    if (_rx_kept_numof) {
+        _rx_kept[--_rx_kept_numof]->status = RFC_DATA_ENTRY_PENDING;
+    }
+    irq_restore(key);
+}
+
+void cc26x2_cc13x2_rf_rx_release_all(void)
+{
+    unsigned key = irq_disable();
+
+    while (_rx_kept_numof) {
+        _rx_kept[--_rx_kept_numof]->status = RFC_DATA_ENTRY_PENDING;
+    }
+    irq_restore(key);
+}
+
+/* Writes the PHR and the PSDU of a frame into a transmit buffer. Returns
+ * their length, which is what CMD_PROP_TX_ADV takes as packet length. */
+static int _frame_write(uint8_t *tx_buf, size_t tx_buf_len, const iolist_t *iolist)
+{
+    const size_t max_psdu_len = tx_buf_len - IEEE802154_PHY_MR_FSK_PHR_LEN;
     const size_t fcs_len = sizeof(uint16_t);
     size_t total_len;
     size_t psdu_len = 0;
 
-    /* PHY header size reserved (two bytes), after the PHR the
-     * PSDU starts */
-    uint8_t *buf_pos = _tx_buf + IEEE802154_PHY_MR_FSK_PHR_LEN;
+    /* the first two bytes are for the PHR, the PSDU comes after them */
+    uint8_t *buf_pos = tx_buf + IEEE802154_PHY_MR_FSK_PHR_LEN;
     for (const iolist_t *iol = iolist; iol; iol = iol->iol_next) {
         psdu_len += iol->iol_len;
         if (psdu_len > max_psdu_len) {
             return -EOVERFLOW;
         }
 
-        memcpy(buf_pos, iol->iol_base, iol->iol_len);
+        cc26x2_cc13x2_rf_copy_psdu(buf_pos, iol->iol_base, iol->iol_len);
         buf_pos += iol->iol_len;
     }
 
-    /* Length in MR-FSK PHR. Includes the PSDU + FCS */
+    /* the length in the PHR counts the PSDU and the FCS */
     total_len = psdu_len + fcs_len;
     if (total_len > IEEE802154G_FRAME_LEN_MAX) {
         return -EOVERFLOW;
     }
 
-    /* Prepare the MR-FSK PHR
-     * - No mode switching.
-     * - Total length: PSDU + FCS length
-     * - FCS type (CRC-16)
+    /* The PHR of an MR-FSK frame: no mode switch, a 16-bit FCS, data
+     * whitening and the length of the PSDU with its FCS.
      *
-     * Total length = len (payload) + CRC length
+     * This is the example of [TRM] 25.10.5.2.1 with the CRC-16 bit added.
+     * The radio reads the 16-bit header from the buffer in little-endian
+     * order and sends it MSB first ([TRM] 25.10.5.3.2), so tx_buf[1] goes
+     * out before tx_buf[0]. With `whiten_mode = 7` the radio CPU reads
+     * these header bits, counted from the LSB of the 16-bit header:
      *
-     * The Radio will flip the bits around, so _tx_buf[0] must have the
-     * length LSBs (PHR[15:8] and _tx_buf[1] will have PHR[7:0]
-     */
-    _tx_buf[0] = (((total_len) >> 0) & 0xFF);
-    _tx_buf[1] = (((total_len) >> 8) & 0xFF) + 0x08 + 0x10;
+     * - bit 11, 0x08 in tx_buf[1]: whitening enabled,
+     * - bit 12, 0x10 in tx_buf[1]: 16-bit CRC instead of the 32-bit one,
+     * - bit 15: header-only frame, never set here.
+     *
+     * Only the PHR is given in this form. The PSDU bytes were bit-reversed
+     * when they were copied into the buffer, see
+     * cc26x2_cc13x2_rf_copy_psdu(). */
+    tx_buf[0] = (((total_len) >> 0) & 0xFF);
+    tx_buf[1] = (((total_len) >> 8) & 0xFF) + 0x08 + 0x10;
 
-    /* The length of the buffer used to transmit is the PHR + PSDU,
-     * it does not include the FCS size as the radio writes it on
-     * it's own depending on the configured FCS, which is CRC-16 in
-     * our case */
-    rf_cmd_prop_tx_adv.pkt_len = IEEE802154_PHY_MR_FSK_PHR_LEN + psdu_len;
-    rf_cmd_prop_tx_adv.pkt = _tx_buf;
-    rf_cmd_prop_tx_adv.status = RFC_IDLE;
+    /* the packet length of the command is the PHR and the PSDU, without
+     * the FCS: the RF Core computes and appends it */
+    return IEEE802154_PHY_MR_FSK_PHR_LEN + psdu_len;
+}
+
+int cc26x2_cc13x2_rf_write(const iolist_t *iolist)
+{
+    int res = _frame_write(_tx_buf, sizeof(_tx_buf), iolist);
+
+    if (res < 0) {
+        return res;
+    }
+    _tx_pkt_len = res;
 
     return 0;
 }
 
-int cc26x2_cc13x2_rf_request_transmit(void)
+int cc26x2_cc13x2_rf_write_ack(const iolist_t *iolist)
 {
-    DEBUG_PUTS("tx");
-    uint32_t cmdsta;
+    int res = _frame_write(_tx_ack_buf, sizeof(_tx_ack_buf), iolist);
 
-    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_prop_tx_adv);
+    if (res < 0) {
+        return res;
+    }
+    _tx_ack_pkt_len = res;
+
+    return 0;
+}
+
+/*
+ * Starts CMD_PROP_TX_ADV with the frame prepared by cc26x2_cc13x2_rf_write().
+ * CMDSTA Done means that the command was accepted. The frame has been sent
+ * when LAST_COMMAND_DONE is raised and the status field is PROP_DONE_OK
+ * (0x3400, [TRM] Table 25-184).
+ *
+ * With `cca` the RF Core runs CMD_PROP_CS first and only goes on to
+ * CMD_PROP_TX_ADV if the channel is clear, see rf_cmd_prop_cs. On a busy
+ * channel LAST_COMMAND_DONE is raised when the carrier sense ends, and the
+ * transmit command keeps the status IDLE: cc26x2_cc13x2_rf_tx_chain_state()
+ * tells the cases apart.
+ *
+ * With `wait_ack` the RF Core goes on from CMD_PROP_TX_ADV, if the frame was
+ * sent, to the receive command of the ACK, see rf_cmd_prop_rx_ack.
+ * LAST_COMMAND_DONE is then raised when that one ends.
+ *
+ * With `ack` the frame is the one prepared by cc26x2_cc13x2_rf_write_ack(),
+ * sent at once and alone.
+ *
+ * SchedulingError means that another radio operation command is still
+ * running. The caller must stop RX with cc26x2_cc13x2_rf_rx_stop() before:
+ * the ring of the RX queue is also rebuilt here for the wait.
+ */
+static int _request_transmit(bool ack, bool cca, bool wait_ack)
+{
+    uint32_t cmdsta;
+    uintptr_t cmd = (uintptr_t)&rf_cmd_prop_tx_adv;
+
+    rf_cmd_prop_tx_adv.pkt = ack ? _tx_ack_buf : _tx_buf;
+    rf_cmd_prop_tx_adv.pkt_len = ack ? _tx_ack_pkt_len : _tx_pkt_len;
+    rf_cmd_prop_tx_adv.status = RFC_IDLE;
+    rf_cmd_prop_cs.status = RFC_IDLE;
+    rf_cmd_prop_rx_ack.status = RFC_IDLE;
+    if (wait_ack) {
+        /* the receive command needs a free entry for the ACK; if a frame
+         * is still to be looked at, the interrupt handler frees one */
+        if (_rx_ring_build() != 0) {
+            return -EBUSY;
+        }
+        rf_cmd_prop_tx_adv.next_op = (rfc_op_t *)&rf_cmd_prop_rx_ack;
+        rf_cmd_prop_tx_adv.condition.rule = RFC_COND_STOP_ON_FALSE;
+    }
+    else {
+        rf_cmd_prop_tx_adv.next_op = NULL;
+        rf_cmd_prop_tx_adv.condition.rule = RFC_COND_NEVER;
+    }
+    if (cca) {
+        rf_cmd_prop_cs.next_op = (rfc_op_t *)&rf_cmd_prop_tx_adv;
+        rf_cmd_prop_cs.condition.rule = RFC_COND_STOP_ON_TRUE;
+        cmd = (uintptr_t)&rf_cmd_prop_cs;
+    }
+
+    cmdsta = cc26x2_cc13x2_rfc_request_execute(cmd);
     switch (cmdsta & 0xFF) {
         case RFC_CMDSTA_DONE:
             break;
@@ -687,7 +862,7 @@ int cc26x2_cc13x2_rf_request_transmit(void)
         case RFC_CMDSTA_SCHEDULINGERROR:
             return -EBUSY;
         default:
-            DEBUG("[cc26x2_cc13x2_rf]: couldn't send TX command, cmdsta=%08lx\n",
+            DEBUG("[cc26x2_cc13x2_rf]: couldn't send TX command, cmdsta=%08" PRIx32 "\n",
                   cmdsta);
             return -EIO;
     }
@@ -695,25 +870,94 @@ int cc26x2_cc13x2_rf_request_transmit(void)
     return 0;
 }
 
-size_t cc26x2_cc13x2_rf_tx_psdu_len(void)
+int cc26x2_cc13x2_rf_request_transmit(bool cca, bool wait_ack)
 {
-    return rf_cmd_prop_tx_adv.pkt_len - IEEE802154_PHY_MR_FSK_PHR_LEN;
+    return _request_transmit(false, cca, wait_ack);
+}
+
+int cc26x2_cc13x2_rf_request_transmit_ack(void)
+{
+    return _request_transmit(true, false, false);
+}
+
+int cc26x2_cc13x2_rf_tx_chain_state(bool cca, bool wait_ack)
+{
+    uint16_t cs = rf_cmd_prop_cs.status;
+    uint16_t tx = rf_cmd_prop_tx_adv.status;
+
+    if (cc26x2_cc13x2_rfc_cmd_has_ended(tx)) {
+        if (tx != RFC_PROP_DONE_OK) {
+            return -EIO;
+        }
+        /* however the wait for the ACK ended, the frame was sent: what
+         * was received tells whether the ACK came */
+        if (wait_ack &&
+            !cc26x2_cc13x2_rfc_cmd_has_ended(rf_cmd_prop_rx_ack.status)) {
+            return -EAGAIN;
+        }
+        return 0;
+    }
+    if (cca && cc26x2_cc13x2_rfc_cmd_has_ended(cs) && (cs != RFC_PROP_DONE_IDLE)) {
+        /* the chain stopped at the carrier sense */
+        return ((cs == RFC_PROP_DONE_BUSY) || (cs == RFC_PROP_DONE_BUSYTIMEOUT))
+               ? -EBUSY : -EIO;
+    }
+
+    return -EAGAIN;
 }
 
 void cc26x2_cc13x2_rf_set_cca_threshold(int8_t threshold)
 {
-    (void)threshold;
     rf_cmd_prop_cs.rssi_thr = threshold;
 }
 
-int cc26x2_cc13x2_rf_change_chan(uint16_t channel)
+/*
+ * Runs CMD_PROP_RADIO_DIV_SETUP chained with CMD_FS, with what
+ * cc26x2_cc13x2_rf_set_fsk_mode() and cc26x2_cc13x2_rf_set_tx_pwr() left in
+ * the commands. The radio must be idle.
+ */
+int cc26x2_cc13x2_rf_run_setup(void)
 {
-    const uint16_t min_chan = CC26X2_CC13X2_RF_CHAN_MIN;
-    const uint16_t max_chan = CC26X2_CC13X2_RF_CHAN_MAX;
     uint32_t cmdsta;
 
-    if (!(channel >= min_chan &&
-          channel <= max_chan)) {
+    rf_cmd_prop_radio_div_setup.status = RFC_IDLE;
+    rf_cmd_fs.status = RFC_IDLE;
+
+    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_prop_radio_div_setup);
+    if ((cmdsta & 0xFF) != RFC_CMDSTA_DONE) {
+        DEBUG("[cc26x2_cc13x2_rf]: setup rejected, cmdsta=%08" PRIx32 "\n", cmdsta);
+        return -EIO;
+    }
+    /* if the setup command fails, the chain ends there and CMD_FS keeps its
+     * IDLE status ([TRM] 25.3.2.5.2) */
+    if ((_wait_cmd(&rf_cmd_prop_radio_div_setup.status) != 0) ||
+        (rf_cmd_prop_radio_div_setup.status != RFC_PROP_DONE_OK) ||
+        (_wait_cmd(&rf_cmd_fs.status) != 0) ||
+        (rf_cmd_fs.status != RFC_DONE_OK)) {
+        DEBUG("[cc26x2_cc13x2_rf]: setup failed, status: setup=%04x FS=%04x\n",
+              rf_cmd_prop_radio_div_setup.status, rf_cmd_fs.status);
+        return -EIO;
+    }
+
+    return 0;
+}
+
+/*
+ * Changes the channel with a single CMD_FS and waits for it to end.
+ *
+ * - CMD_FS is a radio operation command ([TRM] 25.3.3.1.5). If RX is running
+ *   it is rejected with SchedulingError and this function returns -EIO, so
+ *   the radio must be idle.
+ * - The end of the command is taken from its status field, see _wait_cmd().
+ *
+ * The frequency is CHAN_CENTER_FREQ0 + channel * CHAN_SPACING. The setup
+ * command keeps the `center_freq` it was given at power-on.
+ */
+int cc26x2_cc13x2_rf_change_chan(uint16_t channel)
+{
+    uint32_t cmdsta;
+
+    if (!cc26x2_cc13x2_rf_chan_is_valid(channel)) {
         DEBUG("[cc26x2_cc13x2_rf]: invalid channel value=%u\n", channel);
         return -EINVAL;
     }
@@ -723,93 +967,30 @@ int cc26x2_cc13x2_rf_change_chan(uint16_t channel)
                                   &rf_cmd_fs.frequency,
                                   &rf_cmd_fs.fract_freq);
 
-    RFC_DBELL->RFCPEIFG = ~CPE_IRQ_LAST_COMMAND_DONE;
+    rf_cmd_fs.status = RFC_IDLE;
     cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_fs);
     if ((cmdsta & 0xFF) != RFC_CMDSTA_DONE) {
-        DEBUG("[cc26x2_cc13x2_rf]: couldn't change channel, cmdsta=%08lx",
+        DEBUG("[cc26x2_cc13x2_rf]: couldn't change channel, cmdsta=%08" PRIx32 "\n",
               cmdsta);
         return -EIO;
     }
-    while (cc26x2_cc13x2_rfc_confirm_execute() == -EAGAIN) {}
-
-    assert(rf_cmd_fs.status = RFC_DONE_OK);
-
-    _channel = channel;
-
-    return 0;
-}
-
-int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow)
-{
-    uint32_t cmdsta;
-    cc26x2_cc13x2_rf_pa_t *match = &cc26x2_cc13x2_rf_patable[0];
-
-    for (unsigned i = 0; i < CC26X2_CC13X2_PA_TABLE_NUMOF; i++) {
-        if (cc26x2_cc13x2_rf_patable[i].dbm >= pow) {
-            match = &cc26x2_cc13x2_rf_patable[i];
-        }
-        else {
-            break;
-        }
-    }
-
-    DEBUG("[cc26x2_cc13x2_rf]: found matching TX power %"PRIi16" dBm (for %"PRIi16" dBm)\n",
-          match->dbm, pow);
-
-    _tx_pwr = match->dbm;
-    rf_cmd_set_tx_power.tx_power = match->val;
-
-    /* execute the command, it is immediate */
-    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_set_tx_power);
-    if ((cmdsta & 0xFF) != RFC_CMDSTA_DONE) {
-        DEBUG("[cc26x2_cc13x2_rf]: couldn't set TX power to %"PRIi16" dBm",
-              match->dbm);
+    if ((_wait_cmd(&rf_cmd_fs.status) != 0) || (rf_cmd_fs.status != RFC_DONE_OK)) {
+        DEBUG("[cc26x2_cc13x2_rf]: CMD_FS failed, status=%04x\n",
+              rf_cmd_fs.status);
         return -EIO;
     }
 
     return 0;
-}
-
-int16_t cc26x2_cc13x2_rf_get_tx_pwr(void)
-{
-    return _tx_pwr;
-}
-
-eui64_t cc26x2_cc13x2_rf_get_hwaddr(void)
-{
-    eui64_t ret;
-    size_t i;
-    uint8_t *hwaddr;
-    assert(IEEE802154_LONG_ADDRESS_LEN == sizeof(uint64_t));
-
-    /* The IEEE MAC address can be stored in two places. We check the Customer
-     * Configuration to see if it has a valid HW address. */
-    hwaddr = (uint8_t *)&CCFG->IEEE_MAC_0;
-    for (i = 0; i < IEEE802154_LONG_ADDRESS_LEN; i++) {
-        if (hwaddr[i] != 0xFF) {
-            break;
-        }
-    }
-
-    if (i == IEEE802154_LONG_ADDRESS_LEN) {
-        /* The CCFG address was all 0xFF (empty), switch to the fcfg which
-         * always has a valid HW address from factory */
-        hwaddr = (uint8_t *)&FCFG->MAC_15_4_0;
-    }
-
-    /* The IEEE MAC address is stored in network byte order. */
-    memcpy(ret.uint8, hwaddr, IEEE802154_LONG_ADDRESS_LEN);
-    return ret;
 }
 
 void cc26x2_cc13x2_rf_set_short_addr(network_uint16_t short_addr)
 {
-    memcpy(_short_addr, short_addr.u8, IEEE802154_SHORT_ADDRESS_LEN);
+    _short_addr = short_addr;
 }
 
 void cc26x2_cc13x2_rf_set_long_addr(eui64_t long_addr)
 {
-    memcpy(_long_addr, long_addr.uint8, IEEE802154_LONG_ADDRESS_LEN);
+    _long_addr = long_addr;
 }
 
 void cc26x2_cc13x2_rf_set_pan_id(uint16_t pan_id)
@@ -817,32 +998,32 @@ void cc26x2_cc13x2_rf_set_pan_id(uint16_t pan_id)
     _pan_id = pan_id;
 }
 
-bool cc26x2_cc13x2_rf_l2_filter(uint8_t *mhr)
+/* IEEE Std 802.15.4-2024, 7.3.1.2: a beacon of frame version 0 or 1 has no
+ * destination address, and its source PAN ID follows the sequence number
+ * whatever the PAN ID compression bit says */
+static const uint8_t *_beacon_src_pan(const uint8_t *mhr)
 {
-    uint8_t dst_addr[IEEE802154_LONG_ADDRESS_LEN];
-    le_uint16_t dst_pan;
-    uint8_t pan_bcast[] = IEEE802154_PANID_BCAST;
+    if (((mhr[1] & IEEE802154_FCF_VERS_MASK) <= IEEE802154_FCF_VERS_V1) &&
+        ((mhr[1] & IEEE802154_FCF_DST_ADDR_MASK) == IEEE802154_FCF_DST_ADDR_VOID) &&
+        ((mhr[1] & IEEE802154_FCF_SRC_ADDR_MASK) >= IEEE802154_FCF_SRC_ADDR_SHORT)) {
+        return &mhr[3];
+    }
+    return ieee802154_get_src_pan_ptr(mhr);
+}
 
-    int addr_len = ieee802154_get_dst(mhr, dst_addr, &dst_pan);
-    if (addr_len < 0) {
-        return false;
+bool cc26x2_cc13x2_rf_l2_filter(const uint8_t *mhr)
+{
+    /* IEEE Std 802.15.4-2024, 6.6.2 e) */
+    if ((mhr[0] & IEEE802154_FCF_TYPE_MASK) == IEEE802154_FCF_TYPE_BEACON) {
+        static const uint8_t pan_bcast[] = IEEE802154_PANID_BCAST;
+        const uint8_t *src_pan = _beacon_src_pan(mhr);
+
+        if (src_pan &&
+            ((memcmp(&_pan_id, src_pan, sizeof(_pan_id)) == 0) ||
+             (memcmp(&_pan_id, pan_bcast, sizeof(_pan_id)) == 0))) {
+            return true;
+        }
     }
 
-    /* filter PAN ID */
-    /* Will only work on little endian platform (all cc26xx/cc13xx ;-) ) */
-    if ((memcmp(pan_bcast, dst_pan.u8, 2) != 0) &&
-        (memcmp(&_pan_id, dst_pan.u8, 2) != 0)) {
-        return false;
-    }
-
-    /* check destination address */
-    if (((addr_len == IEEE802154_SHORT_ADDRESS_LEN) &&
-          (memcmp(_short_addr, dst_addr, addr_len) == 0 ||
-           memcmp(ieee802154_addr_bcast, dst_addr, addr_len) == 0)) ||
-        ((addr_len == IEEE802154_LONG_ADDRESS_LEN) &&
-          (memcmp(_long_addr, dst_addr, addr_len) == 0))) {
-        return true;
-    }
-
-    return false;
+    return ieee802154_dst_filter(mhr, _pan_id, _short_addr, &_long_addr) == 0;
 }

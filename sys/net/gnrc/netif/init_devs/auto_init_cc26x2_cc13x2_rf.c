@@ -1,10 +1,7 @@
 /*
- * Copyright (C) 2020 Locha Inc
- *
- * This file is subject to the terms and conditions of the GNU Lesser
- * General Public License v2.1. See the file LICENSE in the top level
- * directory for more details.
- *
+ * SPDX-FileCopyrightText: 2020 Locha Inc
+ * SPDX-FileCopyrightText: 2026 luisan00
+ * SPDX-License-Identifier: LGPL-2.1-only
  */
 
 /*
@@ -12,9 +9,11 @@
  * @{
  *
  * @file
- * @brief   Auto initialization for the cc26x2/cc13x2 Sub-GHz network interface
+ * @brief   Auto initialization of the network interface of the CC13x2 radio
  *
  * @author  Jean Pierre Dudey <jeandudey@hotmail.com>
+ * @author  Francisco Acosta <fco.ja.ac@gmail.com>
+ * @author  Luis A. Ruiz <luisan00@hotmail.com>
  */
 
 #include "log.h"
