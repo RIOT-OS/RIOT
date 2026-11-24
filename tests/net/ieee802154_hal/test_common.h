@@ -29,7 +29,7 @@
                      IS_USED(MODULE_KW2XRF) + \
                      IS_USED(MODULE_KW41ZRF) + \
                      IS_USED(MODULE_AT86RF2XX) + \
-                     IS_USED(MODULE_ESP_IEEE802154) +\
+                     IS_USED(MODULE_ESP_IEEE802154) + \
                      IS_USED(MODULE_CC26X2_CC13X2_RF)
 
 #ifdef __cplusplus
