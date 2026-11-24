@@ -1,10 +1,10 @@
 /*
- * Copyright (C) 2020 Locha Inc
- *
- * This file is subject to the terms and conditions of the GNU Lesser
- * General Public License v2.1. See the file LICENSE in the top level
- * directory for more details.
+ * SPDX-FileCopyrightText: 2020 Locha Inc
+ * SPDX-FileCopyrightText: 2026 luisan00
+ * SPDX-License-Identifier: LGPL-2.1-only
  */
+
+#pragma once
 
 /**
  * @ingroup         cpu_cc26xx_cc13xx
@@ -13,24 +13,25 @@
  * @file
  * @brief           CC26xx/CC13xx RF Core proprietary PHY interface definitions
  *
+ * The names are those of the TRM (SWCU185G, chapter 25) with the `RFC_`
+ * prefix, e.g. `PROP_DONE_OK` is #RFC_PROP_DONE_OK.
+ *
  * @author          Jean Pierre Dudey <jeandudey@hotmail.com>
+ * @author          Luis A. Ruiz <luisan00@hotmail.com>
  */
-
-#ifndef CC26XX_CC13XX_RFC_PROP_MAILBOX_H
-#define CC26XX_CC13XX_RFC_PROP_MAILBOX_H
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /**
- * Radio operation status
+ * @name    Radio operation status
  * @{
  */
 /**
  * @brief   Operation finished normally
  */
-enum {
+typedef enum {
     RFC_PROP_DONE_OK            = 0x3400,   /**< Operation ended normally */
     RFC_PROP_DONE_RXTIMEOUT     = 0x3401,   /**< Operation stopped after end
                                                  trigger while waiting for
@@ -55,12 +56,12 @@ enum {
     RFC_PROP_DONE_BUSYTIMEOUT   = 0x340A,   /**< Carrier sense operation ended
                                                  because of timeout with
                                                  cs_conf.timeout_res = 0 */
-};
+} rfc_prop_op_status_done_t;
 
 /**
  * @brief   Operation finished with error
  */
-enum {
+typedef enum {
     RFC_PROP_ERROR_PAR      = 0x3800,   /**< Illegal parameter */
     RFC_PROP_ERROR_RXBUF    = 0x3801,   /**< No available Rx buffer at the
                                              start of a packet */
@@ -74,13 +75,11 @@ enum {
                                              operation */
     RFC_PROP_ERROR_TXUNF    = 0x3806,   /**< Tx underflow observed during
                                              operation */
-};
+} rfc_prop_op_status_error_t;
 /** @} */
 
 #ifdef __cplusplus
 } /* end of extern "C" */
 #endif
 
-#endif /* CC26XX_CC13XX_RFC_PROP_MAILBOX_H */
-
-/*@}*/
+/** @} */
