@@ -226,6 +226,7 @@ typedef struct {
  *          1h = RTC_UPD signal is toggling @16 kHz
  */
 #define AON_RTC_CTL_RTC_UPD_EN 0x00000002
+#define AON_RTC_CTL_RTC_UPD_EN_s 1 /**< RTC_UPD_EN shift */
 
 /** @ingroup cpu_specific_peripheral_memory_map
   * @{
