@@ -4805,15 +4805,6 @@ warning: Member pwm_channel_config[] (variable) of file periph_conf.h is not doc
 warning: Member PWM_CHANNELS (macro definition) of file periph_conf.h is not documented.
 warning: Member PWM_CHAN_NUMOF (macro definition) of file periph_conf.h is not documented.
 warning: Member pwm_chan[] (variable) of file periph_conf.h is not documented.
-warning: Member PWMCLKEN_CPE (macro definition) of file cc26xx_cc13xx_rfc.h is not documented.
-warning: Member PWMCLKEN_CPERAM (macro definition) of file cc26xx_cc13xx_rfc.h is not documented.
-warning: Member PWMCLKEN_FSCA (macro definition) of file cc26xx_cc13xx_rfc.h is not documented.
-warning: Member PWMCLKEN_MDM (macro definition) of file cc26xx_cc13xx_rfc.h is not documented.
-warning: Member PWMCLKEN_MDMRAM (macro definition) of file cc26xx_cc13xx_rfc.h is not documented.
-warning: Member PWMCLKEN_PHA (macro definition) of file cc26xx_cc13xx_rfc.h is not documented.
-warning: Member PWMCLKEN_RAT (macro definition) of file cc26xx_cc13xx_rfc.h is not documented.
-warning: Member PWMCLKEN_RFC (macro definition) of file cc26xx_cc13xx_rfc.h is not documented.
-warning: Member PWMCLKEN_RFERAM (macro definition) of file cc26xx_cc13xx_rfc.h is not documented.
 warning: Member PWM_DEV_NUMOF (macro definition) of file periph_conf.h is not documented.
 warning: Member PWM_FUNC (macro definition) of file periph_conf.h is not documented.
 warning: Member pwm_mode_t (enumeration) of file periph_conf.h is not documented.
@@ -5064,7 +5055,6 @@ warning: Member RF24_SWITCH_CC2538_MASK (macro definition) of file board.h is no
 warning: Member RF24_SWITCH_CC2538_OFF (macro definition) of file board.h is not documented.
 warning: Member RF24_SWITCH_CC2538_ON (macro definition) of file board.h is not documented.
 warning: Member RF24_SWITCH_CC2538_TOGGLE (macro definition) of file board.h is not documented.
-warning: Member RFACKIFG_ACKFLAG (macro definition) of file cc26xx_cc13xx_rfc.h is not documented.
 warning: Member RF_BITRATEFRAC_MASK (macro definition) of file sx127x_registers.h is not documented.
 warning: Member RF_CH_MASK (macro definition) of file nrf24l01p_settings.h is not documented.
 warning: Member RFCORE_ASSERT(expr) (macro definition) of file cc2538_rf.h is not documented.
