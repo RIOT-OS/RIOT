@@ -350,7 +350,7 @@ typedef struct {
 #define PDSTAT1_RFC_ON      0x4
 #define PDSTAT1_VIMS_ON     0x8
 
-#define RFCCLKG_CLK_EN          0x1
+#define RFCCLKG_CLK_EN          0x1 /**< RFCCLKG: RF Core clock enable */
 
 #define GPIOCLKGR_CLK_EN        0x1
 #define I2CCLKGR_CLK_EN         0x1
