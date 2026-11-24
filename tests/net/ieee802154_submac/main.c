@@ -54,7 +54,16 @@ static event_t ev_crc_error = { .handler = _ev_crc_error_handler };     /**< CRC
 static event_t ev_ack_timeout = { .handler = _ev_ack_timeout_handler }; /**< ACK TO descriptor */
 static event_t ev_set_rx = { .handler = _ev_set_rx_handler };           /**< Set RX descriptor */
 
-uint8_t buffer[IEEE802154_FRAME_LEN_MAX];   /**< buffer to store IEEE 802.15.4 frames */
+/* The SUN PHYs (ieee802154_phy_mr_* modules) have frames of up to 2047 bytes */
+#if defined(MODULE_IEEE802154_PHY_MR_OQPSK) || \
+    defined(MODULE_IEEE802154_PHY_MR_OFDM) || \
+    defined(MODULE_IEEE802154_PHY_MR_FSK)
+#  define FRAME_LEN_MAX   IEEE802154G_FRAME_LEN_MAX
+#else
+#  define FRAME_LEN_MAX   IEEE802154_FRAME_LEN_MAX
+#endif
+
+uint8_t buffer[FRAME_LEN_MAX];              /**< buffer to store IEEE 802.15.4 frames */
 uint8_t seq;                                /**< sequence number of IEEE 802.15.4 frame */
 
 struct _reg_container {

@@ -27,7 +27,7 @@
 #endif
 
 #ifdef MODULE_CC26X2_CC13X2_RF
-#include "cc26x2_cc13x2_rf.h"
+#  include "cc26x2_cc13x2_rf.h"
 #endif
 
 #ifdef MODULE_ESP_IEEE802154
@@ -102,7 +102,7 @@ void ieee802154_hal_test_init_devs(ieee802154_dev_cb_t cb, void *opaque)
 #endif
 
 #ifdef MODULE_CC26X2_CC13X2_RF
-    if ((radio = cb(IEEE802154_DEV_TYPE_CC26X2_CC13X2_RF, opaque)) ){
+    if ((radio = cb(IEEE802154_DEV_TYPE_CC26X2_CC13X2_RF, opaque))) {
         cc26x2_cc13x2_rf_hal_setup(radio);
         cc26x2_cc13x2_rf_init();
     }
