@@ -1,10 +1,10 @@
 /*
- * Copyright (C) 2020 Locha Inc
- *
- * This file is subject to the terms and conditions of the GNU Lesser
- * General Public License v2.1. See the file LICENSE in the top level
- * directory for more details.
+ * SPDX-FileCopyrightText: 2020 Locha Inc
+ * SPDX-FileCopyrightText: 2026 luisan00
+ * SPDX-License-Identifier: LGPL-2.1-only
  */
+
+#pragma once
 
 /**
  * @ingroup         cpu_cc26xx_cc13xx
@@ -14,10 +14,8 @@
  * @brief           CC26xx/CC13xx RF Core common commands definitions
  *
  * @author          Jean Pierre Dudey <jeandudey@hotmail.com>
+ * @author          Luis A. Ruiz <luisan00@hotmail.com>
  */
-
-#ifndef CC26XX_CC13XX_RFC_COMMON_CMD_H
-#define CC26XX_CC13XX_RFC_COMMON_CMD_H
 
 #include <stdint.h>
 
@@ -32,7 +30,11 @@ extern "C" {
  * @brief   Direct commands
  * @{
  */
-#define RFC_CMD_STOP (0x0402) /**< Stop a running command */
+#define RFC_CMD_ABORT (0x0401) /**< End the running command as soon as
+                                    possible */
+#define RFC_CMD_STOP  (0x0402) /**< Stop a running command gracefully */
+#define RFC_CMD_GET_RSSI (0x0403) /**< Read the RSSI of the running receiver,
+                                       returned in byte 2 of CMDSTA */
 /** @} */
 
 /**
@@ -85,13 +87,14 @@ typedef struct {
     rfc_trigger_t start_trigger; /**< Identification of the trigger that
                                       starts the operation */
     rfc_cond_t condition; /**< Condition for running next command */
-    uint16_t frequency; /**< The frequency in MHz to tune to*/
+    uint16_t frequency; /**< The frequency in MHz to tune to */
     uint16_t fract_freq; /**< Fractional part of the frequency to tune to */
     struct {
         uint8_t txmode:1; /**< 0h = Start synth in RX mode, 1h = Start synth in
                                TX mode */
-        uint8_t ref_freq:6; /**< 0h = Use default reference frequenc, others =
-                                 Use reference frequency 48 MHz */
+        uint8_t ref_freq:6; /**< 0h = Use default reference frequency,
+                                 others = Use reference frequency
+                                 48 MHz / ref_freq */
     } synth_conf; /**< Synthesizer configuration */
     uint8_t __dummy0; /**< Reserved, always write 0 */
     uint8_t __dummy1; /**< Reserved */
@@ -101,12 +104,12 @@ typedef struct {
 /** @} */
 
 /**
- * @brief   CMD_FS
+ * @brief   CMD_FS_POWERDOWN
  * @{
  */
-#define RFC_CMD_FS_POWERDOWN (0x080D) /**< CMD_FS command ID */
+#define RFC_CMD_FS_POWERDOWN (0x080D) /**< CMD_FS_POWERDOWN command ID */
 /**
- * @brief   Powerdown frequency synthesizer
+ * @brief   Power down the frequency synthesizer
  */
 typedef struct {
     uint16_t command_no; /**< The command ID number */
@@ -145,9 +148,9 @@ typedef struct {
  * @brief   CMD_SYNC_START_RAT
  * @{
  */
-#define RFC_CMD_SYNC_START_RAT (0x080A) /**< CMD_SYNC_STOP_RAT command ID */
+#define RFC_CMD_SYNC_START_RAT (0x080A) /**< CMD_SYNC_START_RAT command ID */
 /**
- * @brief   Synchrously Start Radio Timer Command
+ * @brief   Synchronously Start Radio Timer Command
  */
 typedef struct {
     uint16_t command_no; /**< The command ID number */
@@ -172,10 +175,29 @@ typedef struct {
 /**
  * @brief   Set Transmit Power
  */
-typedef struct  {
+typedef struct {
    uint16_t command_no; /**< The command ID number */
    uint16_t tx_power; /**< New TX power setting */
-} rfc_cmd_set_tx_power_t;
+} __attribute__((aligned(4))) rfc_cmd_set_tx_power_t;
+/** @} */
+
+/**
+ * @brief   CMD_SET_TX20_POWER
+ * @{
+ */
+#define RFC_CMD_SET_TX20_POWER (0x0014)
+/**
+ * @brief   Set Transmit Power of the 20 dBm PA
+ *
+ * Only allowed when the 20 dBm PA was selected by the radio setup command
+ * (SWCU185G, section 25.3.3.2.17).
+ */
+typedef struct {
+   uint16_t command_no; /**< The command ID number */
+   uint16_t __dummy0; /**< Reserved */
+   uint32_t tx20_power; /**< New TX power setting of the 20 dBm PA */
+} rfc_cmd_set_tx20_power_t;
+/** @} */
 
 /**
  * @brief   CMD_CLEAR_RX
@@ -196,6 +218,4 @@ typedef struct {
 } /* end of extern "C" */
 #endif
 
-#endif /* CC26XX_CC13XX_RFC_COMMON_CMD_H */
-
-/*@}*/
+/** @} */

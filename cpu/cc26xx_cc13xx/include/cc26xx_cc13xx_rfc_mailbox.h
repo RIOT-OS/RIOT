@@ -1,10 +1,10 @@
 /*
- * Copyright (C) 2020 Locha Inc
- *
- * This file is subject to the terms and conditions of the GNU Lesser
- * General Public License v2.1. See the file LICENSE in the top level
- * directory for more details.
+ * SPDX-FileCopyrightText: 2020 Locha Inc
+ * SPDX-FileCopyrightText: 2026 luisan00
+ * SPDX-License-Identifier: LGPL-2.1-only
  */
+
+#pragma once
 
 /**
  * @ingroup         cpu_cc26xx_cc13xx
@@ -14,10 +14,8 @@
  * @brief           CC26xx/CC13xx RF Core interface definitions
  *
  * @author          Jean Pierre Dudey <jeandudey@hotmail.com>
+ * @author          Luis A. Ruiz <luisan00@hotmail.com>
  */
-
-#ifndef CC26XX_CC13XX_RFC_MAILBOX_H
-#define CC26XX_CC13XX_RFC_MAILBOX_H
 
 #include <stdint.h>
 
@@ -135,7 +133,7 @@ enum {
 };
 
 /**
- * @brief   Radio operation status
+ * @name    Radio operation status
  * @{
  */
 /**
@@ -235,12 +233,25 @@ enum {
  * @brief   End of string for override register
  */
 #define RFC_END_OVERRIDE ((uint32_t)0xFFFFFFFF)
+
+/**
+ * @brief   TX power override of the 20 dBm PA (SWCU185G, Table 25-22)
+ *
+ * Mandatory in the override list of a radio setup command whose TX power
+ * field is #RFC_TX_POWER_USE_PA20.
+ */
+#define RFC_TX20_POWER_OVERRIDE(tx20_power) \
+    ((uint32_t)0x002B | (((uint32_t)(tx20_power)) << 10))
+
+/**
+ * @brief   Value of the TX power field of a radio setup command that selects
+ *          the 20 dBm PA, on the devices that have it
+ */
+#define RFC_TX_POWER_USE_PA20   (0xFFFF)
 /** @} */
 
 #ifdef __cplusplus
 } /* end of extern "C" */
 #endif
 
-#endif /* CC26XX_CC13XX_RFC_MAILBOX_H */
-
-/*@}*/
+/** @} */

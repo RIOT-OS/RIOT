@@ -1,10 +1,10 @@
 /*
- * Copyright (C) 2020 Locha Inc
- *
- * This file is subject to the terms and conditions of the GNU Lesser
- * General Public License v2.1. See the file LICENSE in the top level
- * directory for more details.
+ * SPDX-FileCopyrightText: 2020 Locha Inc
+ * SPDX-FileCopyrightText: 2026 luisan00
+ * SPDX-License-Identifier: LGPL-2.1-only
  */
+
+#pragma once
 
 /**
  * @ingroup         cpu_cc26xx_cc13xx
@@ -14,10 +14,8 @@
  * @brief           CC26xx/CC13xx RF Core queue management
  *
  * @author          Jean Pierre Dudey <jeandudey@hotmail.com>
+ * @author          Luis A. Ruiz <luisan00@hotmail.com>
  */
-
-#ifndef CC26XX_CC13XX_RFC_QUEUE_H
-#define CC26XX_CC13XX_RFC_QUEUE_H
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -31,9 +29,9 @@ extern "C" {
  * @brief   Data queue
  */
 typedef struct {
-    uint8_t *curr_entry; /**< Pointer to the data entry to be used */
-    uint8_t *last_entry; /**< Last entry of the queue, NULL is queue is
-                              circular */
+    void *curr_entry; /**< Pointer to the data entry to be used */
+    void *last_entry; /**< Last entry of the queue, NULL if the queue is
+                           circular */
 } rfc_data_queue_t;
 
 /**
@@ -74,7 +72,7 @@ typedef struct {
  * @brief   Data entry
  */
 typedef struct {
-   uint8_t* next_entry; /**< Pointer to next entry in the queue */
+   void *next_entry; /**< Pointer to next entry in the queue */
    uint8_t status; /**< Indicates status of entry, including whether it is free
                         for the system CPU to write to */
    rfc_data_entry_config_t config; /**< Data entry configuration */
@@ -87,7 +85,7 @@ typedef struct {
  * @brief   Data entry general
  */
 typedef struct {
-   uint8_t* next_entry; /**< Pointer to next entry in the queue */
+   void *next_entry; /**< Pointer to next entry in the queue */
    uint8_t status; /**< Indicates status of entry, including whether it is free
                         for the system CPU to write to */
    rfc_data_entry_config_t config; /**< Data entry configuration */
@@ -102,5 +100,4 @@ typedef struct {
 } /* end of extern "C" */
 #endif
 
-#endif /* CC26XX_CC13XX_RFC_QUEUE_H */
 /** @} */

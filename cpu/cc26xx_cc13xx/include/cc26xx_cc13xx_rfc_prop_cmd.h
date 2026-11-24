@@ -1,10 +1,10 @@
 /*
- * Copyright (C) 2020 Locha Inc
- *
- * This file is subject to the terms and conditions of the GNU Lesser
- * General Public License v2.1. See the file LICENSE in the top level
- * directory for more details.
+ * SPDX-FileCopyrightText: 2020 Locha Inc
+ * SPDX-FileCopyrightText: 2026 luisan00
+ * SPDX-License-Identifier: LGPL-2.1-only
  */
+
+#pragma once
 
 /**
  * @ingroup         cpu_cc26xx_cc13xx
@@ -14,10 +14,8 @@
  * @brief           CC26xx/CC13xx RF Core proprietary PHY commands definitions
  *
  * @author          Jean Pierre Dudey <jeandudey@hotmail.com>
+ * @author          Luis A. Ruiz <luisan00@hotmail.com>
  */
-
-#ifndef CC26XX_CC13XX_RFC_PROP_CMD_H
-#define CC26XX_CC13XX_RFC_PROP_CMD_H
 
 #include <stdint.h>
 
@@ -39,9 +37,8 @@ extern "C" {
 
 #define RFC_DECIM_MODE_AUTO         (0) /**< Automatic PDIF decimation */
 #define RFC_DECIM_MODE_FORCE_0      (1) /**< Force PDIF decimation to 0 */
-#define RFC_DECIM_MODE_FORCE_1      (2) /**< Force PDIF decimation to 1 */
+#define RFC_DECIM_MODE_FORCE_1      (3) /**< Force PDIF decimation to 1 */
 #define RFC_DECIM_MODE_FORCE_2      (5) /**< Force PDIF decimation to 2 */
-
 
 #define RFC_PREAM_MODE_0_FIRST      (0) /**< Send 0 as the first preamble bit */
 #define RFC_PREAM_MODE_1_FIRST      (1) /**< Send 1 as the first preamble bit */
@@ -71,7 +68,7 @@ extern "C" {
 #define RFC_BIAS_MODE_EXTERNAL  (1) /**< External bias */
 
 /**
- * @brief   CMD_PROP_RADIO_DIV_SETUP
+ * @name    CMD_PROP_RADIO_DIV_SETUP
  * @{
  */
 /**
@@ -169,8 +166,8 @@ typedef struct {
         /**
          * Select coding
          *
-         * 0h = Uncoded binary modulation
-         * 10h = Manchester coded binary modulation
+         * 0 = Uncoded binary modulation
+         * 10 = Manchester coded binary modulation
          * Others: Reserved
          */
         uint16_t fec_mode:4;
@@ -330,6 +327,27 @@ typedef struct {
 /** @} */
 
 /**
+ * @brief   Output structure of the proprietary receive commands
+ *
+ * The radio CPU updates it while a receive command runs (SWCU185G, Table
+ * 25-177).
+ */
+typedef struct {
+    uint16_t rx_ok;         /**< Number of packets received with payload, CRC
+                                 OK and not ignored */
+    uint16_t rx_nok;        /**< Number of packets received with CRC error */
+    uint8_t rx_ignored;     /**< Number of packets received with CRC OK and
+                                 ignored due to address mismatch */
+    uint8_t rx_stopped;     /**< Number of packets not received due to illegal
+                                 length or address mismatch */
+    uint8_t rx_buf_full;    /**< Number of packets received and discarded due
+                                 to lack of buffer space */
+    int8_t last_rssi;       /**< RSSI of the last received packet, captured
+                                 when the sync word is found */
+    rfc_ratmr_t timestamp;  /**< Timestamp of the last received packet */
+} rfc_prop_output_t;
+
+/**
  * @brief   CMD_PROP_RX_ADV
  * @{
  */
@@ -457,16 +475,14 @@ typedef struct {
     int8_t len_offset; /**< Signed value to add to length field */
     rfc_trigger_t end_trigger; /**< Trigger for ending the operation */
     /**
-     * Time used together with endTrigger for ending the operation
+     * Time used together with end_trigger for ending the operation
      */
     rfc_ratmr_t end_time;
     uint8_t *addr; /**< Pointer to address list */
     rfc_data_queue_t *queue; /**< Pointer to receive queue */
-    uint8_t *output; /**< Pointer to output structure */
+    rfc_prop_output_t *output; /**< Pointer to output structure */
 } rfc_cmd_prop_rx_adv_t;
 /** @} */
-
-//! @}
 
 /**
  * @brief   CMD_PROP_CS
@@ -529,7 +545,7 @@ typedef struct {
          * 1h = Timeout with channel state Invalid treated as Idle.
          */
         uint8_t timeout_res:1;
-    } conf; /**< Carrier sense configuration command */
+    } conf; /**< Carrier sense configuration */
     int8_t rssi_thr; /**< RSSI threshold */
     uint8_t num_rssi_idle; /**< Number of consecutive RSSI measurements below
                                 the threshold needed before the channel is
@@ -556,5 +572,4 @@ typedef struct {
 } /* end of extern "C" */
 #endif
 
-#endif /* CC26XX_CC13XX_RFC_PROP_CMD_H */
 /** @} */
