@@ -110,21 +110,20 @@ static void _on_lookup(const gcoap_request_memo_t *memo, coap_pkt_t *pdu,
         unsigned ct = coap_get_content_type(pdu);
         if (ct != COAP_FORMAT_LINK) {
             DEBUG("cord_lc: unsupported content format: %u\n", ct);
-            thread_flags_set(_waiter, flag);
         }
-        if (pdu->payload_len == 0) {
+        else if (pdu->payload_len == 0) {
             flag = FLAG_NORSC;
-            thread_flags_set(_waiter, flag);
         }
-        if (pdu->payload_len >= _result_buf_len) {
+        else if (pdu->payload_len >= _result_buf_len) {
             flag = FLAG_OVERFLOW;
-            thread_flags_set(_waiter, flag);
         }
-        memcpy(_result_buf, pdu->payload, pdu->payload_len);
-        memset(_result_buf + pdu->payload_len, 0,
-               _result_buf_len - pdu->payload_len);
-        _result_buf_len = pdu->payload_len;
-        flag = FLAG_SUCCESS;
+        else {
+            memcpy(_result_buf, pdu->payload, pdu->payload_len);
+            memset(_result_buf + pdu->payload_len, 0,
+                   _result_buf_len - pdu->payload_len);
+            _result_buf_len = pdu->payload_len;
+            flag = FLAG_SUCCESS;
+        }
     } else if (memo->state == GCOAP_MEMO_TIMEOUT) {
         flag = FLAG_TIMEOUT;
     }
