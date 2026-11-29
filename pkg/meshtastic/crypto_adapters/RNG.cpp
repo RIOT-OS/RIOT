@@ -4,6 +4,7 @@
 
 #if IS_USED(MODULE_PERIPH_HWRNG)
 #include "periph/hwrng.h"
+hwrng_init();
 #endif
 
 #include "RNG.h"
@@ -21,7 +22,6 @@ RNGClass::~RNGClass()
 void RNGClass::begin(const char *tag)
 {
     (void)tag;
-    hwrng_init();
 }
 
 void RNGClass::rand(uint8_t *dest, size_t sz)
