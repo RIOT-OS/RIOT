@@ -201,15 +201,18 @@ int adc_init(adc_t line)
     }
 
     /* configure sampling time for the given channel */
+    uint32_t mask = (1 << ADC_SMP_BIT_WIDTH) - 1;
+    unsigned shift;
+    volatile uint32_t *smpr;
     if (adc_config[line].chan < ADC_SMPR2_FIRST_CHAN) {
-        dev(line)->SMPR1 =  (smp_time << (adc_config[line].chan
-                                         * ADC_SMP_BIT_WIDTH));
+        smpr = &dev(line)->SMPR1;
+        shift = adc_config[line].chan * ADC_SMP_BIT_WIDTH;
     }
     else {
-        dev(line)->SMPR2 =  (smp_time << ((adc_config[line].chan
-                                         - ADC_SMPR2_FIRST_CHAN)
-                                         * ADC_SMP_BIT_WIDTH));
+        smpr = &dev(line)->SMPR2;
+        shift = (adc_config[line].chan - ADC_SMPR2_FIRST_CHAN) * ADC_SMP_BIT_WIDTH;
     }
+    *smpr = (*smpr & ~(mask << shift)) | (smp_time << shift);
 
     /* free the device again */
     done(line);
