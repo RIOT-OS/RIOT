@@ -119,9 +119,16 @@ int uart_init(uart_t uart, uint32_t baudrate, uart_rx_cb_t rx_cb, void *arg)
     /* configure line to 8N1 mode, LRCH must be written after IBRD and FBRD! */
     uart_reg->LCRH = UART_LCRH_WLEN_8;
 
-    /* enable the RX interrupt */
-    uart_reg->IMSC = UART_IMSC_RXIM;
-    NVIC_EnableIRQ(intn);
+    if (rx_cb) {
+        /* enable the RX interrupt */
+        uart_reg->IMSC = UART_IMSC_RXIM;
+        NVIC_EnableIRQ(intn);
+    }
+    else {
+        /* TX only mode */
+        uart_reg->IMSC = 0;
+        NVIC_DisableIRQ(intn);
+    }
 
     /* start the UART */
     uart_reg->CTL = ENABLE_MASK;
