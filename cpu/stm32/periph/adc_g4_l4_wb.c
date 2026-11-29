@@ -18,6 +18,8 @@
  * @}
  */
 
+#include <assert.h>
+
 #include "busy_wait.h"
 #include "compiler_hints.h"
 #include "cpu.h"
@@ -46,9 +48,15 @@
 #define ADC_CR_REG      CR
 #define ADC_ISR_REG     ISR
 #define ADC_PERIPH_CLK  AHB2
+#if defined(RCC_AHB2ENR_ADC12EN)
+/* on STM32G4xx MCUs ADC1 and ADC2 clocks are enabled by this bit,
+   further clock config is possible over CKMODE[1:0] bits in ADC_CCR reg */
+#  define ADC_CLK_EN_MASK    (RCC_AHB2ENR_ADC12EN)
+#else
 /* on STM32L4xx MCUs all ADC clocks are are enabled by this bit
    further clock config is possible over CKMODE[1:0] bits in ADC_CCR reg */
-#define ADC_CLK_EN_MASK   (RCC_AHB2ENR_ADCEN)
+#  define ADC_CLK_EN_MASK    (RCC_AHB2ENR_ADCEN)
+#endif
 /* referring to Datasheet Section 6.3.18 (ADC characteristics) the minimum
    achievable sampling rate is 4.21 Msps (12 Bit resolution on slow channel)
    we use that worst case for configuring the sampling time to be sure it
@@ -56,10 +64,14 @@
    TCONV = Sampling time + 12.5 ADC clock cycles (RM section 18.4.12)
    At 80MHz this means we need to set SMP to 001 (6.5 ADC clock cycles) to
    stay within specs. (80000000/(6.5+12.5)) = 4210526. */
-#define ADC_SMP_MIN_VAL    (0x2)
+#ifndef ADC_SMP_MIN_VAL
+#  define ADC_SMP_MIN_VAL    (0x2)
+#endif
 /* Reading the battery voltage V_BAT is much slower and requires 92.5
    ADC clock cycles. */
-#define ADC_SMP_VBAT_VAL    (0x5)
+#ifndef ADC_SMP_VBAT_VAL
+#  define ADC_SMP_VBAT_VAL   (0x5)
+#endif
 
 /* The sampling time width is 3 bit */
 #define ADC_SMP_BIT_WIDTH    (3)
@@ -68,11 +80,27 @@
    This specifies the first channel that goes to SMPR2 instead of SMPR1. */
 #define ADC_SMPR2_FIRST_CHAN (10)
 
+/* The synchronous ADC clock HCLK/1, HCLK/2 or HCLK/4 must not exceed the
+   maximum ADC clock of the family, if defined. */
+#ifndef ADC_CLK_MAX
+#  define ADC_CLK_MAX        CLOCK_AHB
+#endif
+
+static_assert((CLOCK_AHB / 4) <= ADC_CLK_MAX,
+              "ADC clock HCLK/4 exceeds the maximum ADC clock ADC_CLK_MAX");
+
 /**
  * @brief   Default VBAT undefined value
  */
 #ifndef VBAT_ADC
 #define VBAT_ADC    ADC_UNDEF
+#endif
+
+/**
+ * @brief   Default V_REFINT undefined value
+ */
+#ifndef VREFINT_ADC
+#  define VREFINT_ADC ADC_UNDEF
 #endif
 
 /**
@@ -148,13 +176,17 @@ int adc_init(adc_t line)
 
     ADC->CCR &= ~(ADC_CCR_CKMODE);
     /* Setting ADC clock to HCLK/1 is only allowed if AHB clock prescaler is 1*/
-    if (!(RCC->CFGR & RCC_CFGR_HPRE_3)) {
+    if ((CLOCK_AHB <= ADC_CLK_MAX) && !(RCC->CFGR & RCC_CFGR_HPRE_3)) {
         /* set ADC clock to HCLK/1 */
         ADC->CCR |= (ADC_CCR_CKMODE_0);
     }
-    else {
+    else if ((CLOCK_AHB / 2) <= ADC_CLK_MAX) {
         /* set ADC clock to HCLK/2 otherwise */
         ADC->CCR |= (ADC_CCR_CKMODE_1);
+    }
+    else {
+        /* set ADC clock to HCLK/4 if HCLK/2 is too high */
+        ADC->CCR |= (ADC_CCR_CKMODE_0 | ADC_CCR_CKMODE_1);
     }
 
     /* configure the pin */
@@ -202,6 +234,9 @@ int adc_init(adc_t line)
     if (IS_USED(MODULE_PERIPH_VBAT) && line == VBAT_ADC) {
         smp_time = ADC_SMP_VBAT_VAL;
     }
+    if (line == VREFINT_ADC) {
+        smp_time = ADC_SMP_VBAT_VAL;
+    }
 
     /* configure sampling time for the given channel */
     if (adc_config[line].chan < ADC_SMPR2_FIRST_CHAN) {
@@ -235,11 +270,9 @@ int32_t adc_sample(adc_t line, adc_res_t res)
     if (IS_USED(MODULE_PERIPH_VBAT) && line == VBAT_ADC) {
         vbat_enable();
     }
-#ifdef VREFINT_ADC
     if (line == VREFINT_ADC) {
         ADC->CCR |= ADC_CCR_VREFEN;
     }
-#endif
 
     /* first clear resolution */
     dev(line)->CFGR &= ~(ADC_CFGR_RES);
@@ -262,11 +295,9 @@ int32_t adc_sample(adc_t line, adc_res_t res)
     if (IS_USED(MODULE_PERIPH_VBAT) && line == VBAT_ADC) {
         vbat_disable();
     }
-#ifdef VREFINT_ADC
     if (line == VREFINT_ADC) {
         ADC->CCR &= ~ADC_CCR_VREFEN;
     }
-#endif
 
     /* free the device again */
     done(line);
