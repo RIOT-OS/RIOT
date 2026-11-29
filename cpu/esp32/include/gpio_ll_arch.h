@@ -47,7 +47,7 @@ static inline uword_t gpio_ll_read(gpio_port_t port)
     static_assert(GPIO_PORT_NUMOF < 3);
     volatile uword_t *in = (uint32_t *)GPIO_IN_REG;
     /* return 0 for unconfigured pins, the current level at the pin otherwise */
-#if GPIO_PORT_NUM > 1
+#if GPIO_PORT_NUMOF > 1
     if (gpio_port_num(port) != 0) {
         in = (uint32_t *)GPIO_IN1_REG;
     }
@@ -60,7 +60,7 @@ static inline uword_t gpio_ll_read_output(gpio_port_t port)
 {
     static_assert(GPIO_PORT_NUMOF < 3);
     volatile uword_t *out = (uint32_t *)GPIO_OUT_REG;
-#if GPIO_PORT_NUM > 1
+#if GPIO_PORT_NUMOF > 1
     if (gpio_port_num(port) != 0) {
         out = (uint32_t *)GPIO_OUT1_REG;
     }
@@ -73,11 +73,11 @@ static inline void gpio_ll_set(gpio_port_t port, uword_t mask)
 {
     static_assert(GPIO_PORT_NUMOF < 3);
     volatile uword_t *out_w1ts = (uint32_t *)GPIO_OUT_W1TS_REG;
+#if GPIO_PORT_NUMOF > 1
     if (gpio_port_num(port) != 0) {
-#if GPIO_PORT_NUM > 1
-        out_w1ts = (uint32_t)GPIO_OUT1_W1TS;
-#endif
+        out_w1ts = (uint32_t *)GPIO_OUT1_W1TS_REG;
     }
+#endif
 
     *out_w1ts = mask;
 }
@@ -86,11 +86,11 @@ static inline void gpio_ll_clear(gpio_port_t port, uword_t mask)
 {
     static_assert(GPIO_PORT_NUMOF < 3);
     volatile uword_t *out_w1tc = (uint32_t *)GPIO_OUT_W1TC_REG;
+#if GPIO_PORT_NUMOF > 1
     if (gpio_port_num(port) != 0) {
-#if GPIO_PORT_NUM > 1
-        out_w1tc = (uint32_t)GPIO_OUT1_W1TC;
-#endif
+        out_w1tc = (uint32_t *)GPIO_OUT1_W1TC_REG;
     }
+#endif
 
     *out_w1tc = mask;
 }
@@ -99,7 +99,7 @@ static inline void gpio_ll_toggle(gpio_port_t port, uword_t mask)
 {
     static_assert(GPIO_PORT_NUMOF < 3);
     volatile uword_t *out = (uint32_t *)GPIO_OUT_REG;
-#if GPIO_PORT_NUM > 1
+#if GPIO_PORT_NUMOF > 1
     if (gpio_port_num(port) != 0) {
         out = (uint32_t *)GPIO_OUT1_REG;
     }
@@ -113,7 +113,7 @@ static inline void gpio_ll_write(gpio_port_t port, uword_t value)
 {
     static_assert(GPIO_PORT_NUMOF < 3);
     volatile uword_t *out = (uint32_t *)GPIO_OUT_REG;
-#if GPIO_PORT_NUM > 1
+#if GPIO_PORT_NUMOF > 1
     if (gpio_port_num(port) != 0) {
         out = (uint32_t *)GPIO_OUT1_REG;
     }
