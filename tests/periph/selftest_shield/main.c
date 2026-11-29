@@ -495,7 +495,7 @@ static bool periph_gpio_test_open_drain_no_pull_up(void)
     /* we cannot test without pull up, but the input pin may have the pull
      * up just as well */
     if ((gpio_init(ARDUINO_PIN_3, GPIO_OD) == 0)
-            && (gpio_init(ARDUINO_PIN_4, GPIO_IN_PU))) {
+            && (gpio_init(ARDUINO_PIN_4, GPIO_IN_PU) == 0)) {
         gpio_set(ARDUINO_PIN_3);
         /* give pull resistor a little time to pull */
         brief_delay();
