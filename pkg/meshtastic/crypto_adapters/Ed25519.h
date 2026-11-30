@@ -48,31 +48,8 @@ public:
 
 protected:
     // Constructor and destructor are private - cannot instantiate this class.
-    Ed25519();
-    ~Ed25519();
-
-    // Curve point represented in extended homogeneous coordinates.
-    struct Point {
-        limb_t x[32 / sizeof(limb_t)];
-        limb_t y[32 / sizeof(limb_t)];
-        limb_t z[32 / sizeof(limb_t)];
-        limb_t t[32 / sizeof(limb_t)];
-    };
-
-    // static void reduceQFromBuffer(limb_t *result, const uint8_t buf[64], limb_t *temp);
-    // static void reduceQ(limb_t *result, limb_t *r);
-
-    // static void mul(Point &result, const limb_t *s, Point &p, bool constTime = true);
-    // static void mul(Point &result, const limb_t *s, bool constTime = true);
-
-    // static void add(Point &p, const Point &q);
-
-    // static bool equal(const Point &p, const Point &q);
-
-    // static void encodePoint(uint8_t *buf, Point &point);
-    // static bool decodePoint(Point &point, const uint8_t *buf);
-
-    // static void deriveKeys(SHA512 *hash, limb_t *a, const uint8_t privateKey[32]);
+    Ed25519() = delete;
+    ~Ed25519() = delete;
 };
 
 #endif
