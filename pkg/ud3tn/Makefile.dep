@@ -1,8 +1,11 @@
 USEMODULE += ud3tn
 #USEMODULE += ud3tn_runtime
 USEMODULE += util
-USEMODULE += aap
-USEMODULE += aap2
+ifneq (0,$(UD3TN_AAP2))
+  USEMODULE += aap2
+  USEMODULE += aap2generated
+  USEPKG += nanopb
+endif
 USEMODULE += agents
 USEMODULE += bundle6
 USEMODULE += bundle7
@@ -10,7 +13,6 @@ USEMODULE += cla
 USEMODULE += cla_riot
 USEMODULE += platform
 USEMODULE += spp
-USEMODULE += aap2generated
 
 USEMODULE += ztimer_msec
 USEMODULE += sema
@@ -23,7 +25,6 @@ USEMODULE += netstats_l2
 USEMODULE += netstats_rpl
 USEMODULE += netstats_ipv6
 
-USEPKG += nanopb
 USEPKG += tinycbor
 
 USEMODULE += auto_init_gnrc_netif
