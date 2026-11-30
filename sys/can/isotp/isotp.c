@@ -209,7 +209,6 @@ static int _isotp_rcv_fc(struct isotp *isotp, can_frame_t *frame, size_t ae)
         _isotp_notify_tx(isotp, EINVAL);
         return 1;
     }
-    }
 
     isotp->txfc.bs = frame->data[ae + 1];
     isotp->txfc.stmin = frame->data[ae + 2];
