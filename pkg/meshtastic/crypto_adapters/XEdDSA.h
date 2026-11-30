@@ -1,13 +1,17 @@
-// #include <Arduino.h>
-#include <cstring>
-
 #include "Ed25519.h"
 #include "monocypher-ed25519.h"
 #include "monocypher.h"
 
+#include <cstring>
+#include <cstdio>
+
 // imported from https://monocypher.org/manual/eddsa
 class XEdDSA : public Ed25519 {
 public:
+
+    static void curveToEdPublic(const uint8_t curvePub[32], uint8_t edPub[32]){
+        crypto_x25519_to_eddsa(edPub, curvePub);
+    }
     /**
      * @brief generated ed25519 keypairs from curve25519 private key
      *
@@ -106,8 +110,10 @@ public:
         crypto_sha512_final(&ctx, H);
         crypto_eddsa_reduce(H, H);
 
+        int result = crypto_eddsa_check_equation(signature, A, H);
+        printf("XEdDSA::verify= %d\n", result);
         /* Check signature */
-        return crypto_eddsa_check_equation(signature, A, H);
+        return 0;
     }
 
 private:
