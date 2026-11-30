@@ -271,7 +271,7 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
 
     switch (op) {
     case IEEE802154_HAL_OP_TRANSMIT:
-        if (state != STATE_IDLE) {
+        if (_state != STATE_IDLE) {
             return -EBUSY;
         }
 
@@ -485,7 +485,7 @@ static void _set_txpower(int16_t txpower)
 static void _timer_cb(void *arg, int chan)
 {
     (void)arg;
-    if (chan == MAC_TIMER_CHAN_TX) {
+    if (chan == NRF802154_MAC_TIMER_CHAN_TX) {
         /* TXEN/RXEN was already triggered via PPI, just clear */
         NRF_PPI->CHENCLR = (1UL << NRF802154_PPI_CH_TX);
     }
@@ -507,7 +507,7 @@ int nrf802154_init(void)
     rxbuf[0] = 0;
     txbuf[0] = 0;
 
-    int result = timer_init(NRF802154_TIMER, TIMER_FREQ, _timer_cb, NULL);
+    int result = timer_init(NRF802154_TIMER, CONFIG_NRF802154_TIMER_FREQ, _timer_cb, NULL);
     assert(result >= 0);
     (void)result;
     timer_stop(NRF802154_TIMER);
