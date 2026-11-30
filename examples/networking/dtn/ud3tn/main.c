@@ -256,6 +256,7 @@ static int _add_route(int argc, char **argv)
     const char *peer_eid = argv[4];
 
     add_route(sink_id, peer_ip, peer_port, peer_eid);
+    printf("Route added for sink_id %s via peer %s.\n", sink_id, peer_eid);
     return 0;
 }
 
@@ -424,7 +425,7 @@ int main(void)
     }
 #endif
 
-    char line_buf[256]; /*_add_route command woulde overflow with SHELL_DEFAULT_BUFSIZE*/
+    char line_buf[256]; /*_advertise_route command woulde overflow with SHELL_DEFAULT_BUFSIZE*/
     msg_init_queue(_main_msg_queue, MAIN_MSG_QUEUE_SIZE);
     shell_run(NULL, line_buf, sizeof(line_buf));
 
