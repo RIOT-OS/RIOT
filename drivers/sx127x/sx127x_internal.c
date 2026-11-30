@@ -234,3 +234,125 @@ bool sx127x_is_channel_free(sx127x_t *dev, uint32_t freq, int16_t rssi_threshold
 
     return (rssi <= rssi_threshold);
 }
+
+int sx1276_set_tx_power_pa_boost(const sx127x_t *dev, int8_t power)
+{
+    uint8_t pa_dac = sx127x_reg_read(dev, SX1276_REG_PADAC);
+    uint8_t power_reg;
+    uint8_t padac_20dBm;
+    if (power == SX1276_PA_BOOST_HIGH_POWER) {
+        power_reg = 0x0F;
+        padac_20dBm = SX127X_RF_PADAC_20DBM_ON;
+    }
+    else if ((power >= SX1276_PA_BOOST_MIN_POWER && power <= SX1276_PA_BOOST_MAX_POWER)) {
+        power_reg = power - 2; /* As per datasheet,
+                                  power_db = 17 - (15 - power_reg) */
+        padac_20dBm = SX127X_RF_PADAC_20DBM_OFF;
+    }
+    else {
+        return -EINVAL;
+    }
+
+    /* WARNING: SX127X masks are inverted (AND operation removes bits) */
+    uint8_t pa_config = SX127X_RF_LORA_PACONFIG_PASELECT_PABOOST |
+        ((power_reg << SX127X_RF_LORA_PACONFIG_OUTPUTPOWER_OFFSET) &
+         (~SX127X_RF_LORA_PACONFIG_OUTPUTPOWER_MASK));
+    pa_dac = (pa_dac & SX127X_RF_PADAC_20DBM_MASK) | padac_20dBm;
+
+    sx127x_reg_write(dev, SX127X_REG_PACONFIG, pa_config);
+    sx127x_reg_write(dev, SX1276_REG_PADAC, pa_dac);
+
+    return 0;
+}
+
+int sx1276_set_tx_power_rfo(const sx127x_t *dev, int8_t power)
+{
+    uint8_t max_power_reg, power_reg;
+    if ((power < SX1276_PA_RFO_MIN_POWER) || (power > SX1276_PA_RFO_MAX_POWER)) {
+        return -EINVAL;
+    }
+    uint8_t pa_dac = sx127x_reg_read(dev, SX1276_REG_PADAC);
+
+    if (power == SX1276_PA_RFO_MIN_POWER) {
+        max_power_reg = 0;
+        power_reg = 0;
+    }
+    else if (power < 0) {
+        max_power_reg = 0x02; /* Reduces maximum power by 3 dB */
+        power_reg = power + 0x03; /* Compensate the power offset */
+    }
+    else {
+        max_power_reg = 0x07; /* Sets to maximum power (15 dB) */
+        power_reg = power; /* No compensation required */
+    }
+    /* WARNING: SX127X masks are inverted (AND operation removes bits) */
+    uint8_t pa_config = (
+                (max_power_reg << SX127X_RF_LORA_PACONFIG_MAX_POWER_OFFSET) &
+                (~SX127X_RF_LORA_PACONFIG_MAX_POWER_MASK)) |
+                ((power_reg << SX127X_RF_LORA_PACONFIG_OUTPUTPOWER_OFFSET) &
+                 (~SX127X_RF_LORA_PACONFIG_OUTPUTPOWER_MASK));
+
+    /* High power PA Boost is not used here */
+    pa_dac = (pa_dac & SX127X_RF_PADAC_20DBM_MASK) | SX127X_RF_PADAC_20DBM_OFF;
+
+    sx127x_reg_write(dev, SX127X_REG_PACONFIG, pa_config);
+    sx127x_reg_write(dev, SX1276_REG_PADAC, pa_dac);
+
+    return 0;
+}
+
+int sx1272_set_tx_power_pa_boost(const sx127x_t *dev, int8_t power)
+{
+    uint8_t pa_dac = sx127x_reg_read(dev, SX1272_REG_PADAC);
+    uint8_t power_reg;
+    uint8_t padac_20dBm;
+    uint8_t ref;
+    if ((power < SX1272_PA_BOOST_MIN_POWER) || (power > SX1272_PA_BOOST_HIGH_MAX_POWER)) {
+        return -EINVAL;
+    }
+
+    if (power > SX1272_PA_BOOST_MAX_POWER) {
+        ref = SX1272_PA_BOOST_HIGH_MIN_POWER;
+        padac_20dBm = SX127X_RF_PADAC_20DBM_ON;
+    }
+    else {
+        padac_20dBm = SX127X_RF_PADAC_20DBM_OFF;
+        ref = SX1272_PA_BOOST_MIN_POWER;
+    }
+
+    power_reg = power - ref;
+
+    /* WARNING: SX127X masks are inverted (AND operation removes bits) */
+    uint8_t pa_config = SX127X_RF_LORA_PACONFIG_PASELECT_PABOOST |
+        ((power_reg << SX127X_RF_LORA_PACONFIG_OUTPUTPOWER_OFFSET) &
+         (~SX127X_RF_LORA_PACONFIG_OUTPUTPOWER_MASK));
+    pa_dac = (pa_dac & SX127X_RF_PADAC_20DBM_MASK) | padac_20dBm;
+
+    sx127x_reg_write(dev, SX127X_REG_PACONFIG, pa_config);
+    sx127x_reg_write(dev, SX1272_REG_PADAC, pa_dac);
+
+    return 0;
+}
+
+int sx1272_set_tx_power_rfo(const sx127x_t *dev, int8_t power)
+{
+    if ((power < SX1272_PA_RFO_MIN_POWER) || (power > SX1272_PA_RFO_MAX_POWER)) {
+        return -EINVAL;
+    }
+    uint8_t pa_dac = sx127x_reg_read(dev, SX1272_REG_PADAC);
+
+    uint8_t power_reg = power + 1; /* As per datasheet, reference is -1 */
+
+    /* WARNING: SX127X masks are inverted (AND operation removes bits) */
+    uint8_t pa_config = (
+                ((power_reg << SX127X_RF_LORA_PACONFIG_OUTPUTPOWER_OFFSET) &
+                 (~SX127X_RF_LORA_PACONFIG_OUTPUTPOWER_MASK)));
+
+    /* High power PA Boost is not used here */
+    pa_dac = (pa_dac & SX127X_RF_PADAC_20DBM_MASK) | SX127X_RF_PADAC_20DBM_OFF;
+
+    sx127x_reg_write(dev, SX127X_REG_PACONFIG, pa_config);
+    sx127x_reg_write(dev, SX1272_REG_PADAC, pa_dac);
+
+    return 0;
+}

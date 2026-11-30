@@ -154,10 +154,13 @@ extern "C" {
 #define SX127X_RF_LORA_PACONFIG_PASELECT_MASK                        (0x7F)
 #define SX127X_RF_LORA_PACONFIG_PASELECT_PABOOST                     (0x80)
 #define SX127X_RF_LORA_PACONFIG_PASELECT_RFO                         (0x00) /* Default */
+#define SX127X_RF_LORA_PACONFIG_PASELECT_OFFSET                      (7U)
 
 #define SX127X_RF_LORA_PACONFIG_MAX_POWER_MASK                       (0x8F)
+#define SX127X_RF_LORA_PACONFIG_MAX_POWER_OFFSET                     (4U)
 
 #define SX127X_RF_LORA_PACONFIG_OUTPUTPOWER_MASK                     (0xF0)
+#define SX127X_RF_LORA_PACONFIG_OUTPUTPOWER_OFFSET                   (0U)
 
 /* RegPaRamp */
 #define SX127X_RF_LORA_PARAMP_TXBANDFORCE_MASK                       (0xEF)

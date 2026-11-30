@@ -57,7 +57,9 @@ extern "C" {
 #endif
 
 #ifndef SX127X_PARAM_PASELECT
-#define SX127X_PARAM_PASELECT               (SX127X_PA_RFO)
+#define SX127X_PARAM_PASELECT                            \
+    ((IS_ACTIVE(SX127X_HAS_RFO_PIN)      ? SX127X_PA_RFO    : 0) | \
+     (IS_ACTIVE(SX127X_HAS_PA_BOOST_PIN) ? SX127X_PA_BOOST : 0))
 #endif
 
 #ifndef SX127X_PARAM_TX_SWITCH
@@ -65,11 +67,15 @@ extern "C" {
 #endif
 
 #ifndef SX127X_PARAM_RX_SWITCH
-#define SX127X_PARAM_RX_SWITCH              GPIO_UNDEF
+#  ifdef ARDUINO_PIN_A4
+#    define SX127X_PARAM_RX_SWITCH              ARDUINO_PIN_A4
+#  else
+#    define SX127X_PARAM_RX_SWITCH              GPIO_UNDEF
+#  endif
 #endif
 
 #ifndef SX127X_PARAMS
-#if defined(SX127X_USE_TX_SWITCH) || defined(SX127X_USE_RX_SWITCH)
+#if IS_USED(MODULE_SX127X_TX_SWITCH) || defined(MODULE_SX127X_RX_SWITCH)
 #define SX127X_PARAMS             { .spi            = SX127X_PARAM_SPI,          \
                                     .nss_pin        = SX127X_PARAM_SPI_NSS,      \
                                     .reset_pin      = SX127X_PARAM_RESET,        \

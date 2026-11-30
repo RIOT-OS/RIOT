@@ -7,3 +7,18 @@ USEMODULE += netdev_legacy_api
 USEMODULE += ztimer_msec
 
 USEMODULE += lora
+
+FEATURES_REQUIRED += sx127x_pa_config
+
+
+ifneq (,$(filter sx127x_pa_config_rfo,$(FEATURES_PROVIDED)))
+	CFLAGS += -DSX127X_HAS_RFO_PIN=1
+else
+	CFLAGS += -DSX127X_HAS_RFO_PIN=0
+endif
+
+ifneq (,$(filter sx127x_pa_config_pa_boost,$(FEATURES_PROVIDED)))
+	CFLAGS += -DSX127X_HAS_PA_BOOST_PIN=1
+else
+	CFLAGS += -DSX127X_HAS_PA_BOOST_PIN=0
+endif

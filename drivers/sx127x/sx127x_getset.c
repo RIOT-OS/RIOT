@@ -224,10 +224,10 @@ void sx127x_set_rx(sx127x_t *dev)
 {
     DEBUG("[sx127x] Set RX\n");
 
-#ifdef SX127X_USE_TX_SWITCH
+#if IS_USED(MODULE_SX127X_TX_SWITCH)
     gpio_clear(dev->params.tx_switch_pin);
 #endif
-#ifdef SX127X_USE_RX_SWITCH
+#if IS_USED(MODULE_SX127X_RX_SWITCH)
     gpio_set(dev->params.rx_switch_pin);
 #endif
 
@@ -340,10 +340,10 @@ void sx127x_set_rx(sx127x_t *dev)
 
 void sx127x_set_tx(sx127x_t *dev)
 {
-#ifdef SX127X_USE_RX_SWITCH
+#if IS_USED(MODULE_SX127X_RX_SWITCH)
     gpio_clear(dev->params.rx_switch_pin);
 #endif
-#ifdef SX127X_USE_TX_SWITCH
+#if IS_USED(MODULE_SX127X_TX_SWITCH)
     gpio_set(dev->params.tx_switch_pin);
 #endif
 
@@ -755,81 +755,67 @@ uint8_t sx127x_get_tx_power(const sx127x_t *dev)
     return dev->settings.lora.power;
 }
 
-void sx127x_set_tx_power(sx127x_t *dev, int8_t power)
+static inline bool _has_rfo(sx127x_t *dev)
+{
+    return IS_ACTIVE(SX127X_HAS_RFO_PIN) && (dev->params.paselect & SX127X_PA_RFO);
+}
+
+static inline bool _has_pa_boost(sx127x_t *dev)
+{
+    return IS_ACTIVE(SX127X_HAS_PA_BOOST_PIN) && (dev->params.paselect & SX127X_PA_BOOST);
+}
+
+static int _set_tx_power_rfo(sx127x_t *dev, int8_t power)
+{
+    if (IS_USED(MODULE_SX1276)) {
+        return sx1276_set_tx_power_rfo(dev, power);
+    }
+    else {
+        return sx1272_set_tx_power_rfo(dev, power);
+    }
+}
+
+static int _set_tx_power_pa(sx127x_t *dev, int8_t power)
+{
+    if (IS_USED(MODULE_SX1276)) {
+        return sx1276_set_tx_power_pa_boost(dev, power);
+    }
+    else {
+        return sx1272_set_tx_power_pa_boost(dev, power);
+    }
+}
+
+int sx127x_set_tx_power(sx127x_t *dev, int8_t power)
 {
     DEBUG("[sx127x] Set power: %d\n", power);
 
-    dev->settings.lora.power = power;
-
-    uint8_t pa_config = sx127x_reg_read(dev, SX127X_REG_PACONFIG);
-
-#if defined(MODULE_SX1272)
-    uint8_t pa_dac = sx127x_reg_read(dev, SX1272_REG_PADAC);
-#else /* MODULE_SX1276 */
-    uint8_t pa_dac = sx127x_reg_read(dev, SX1276_REG_PADAC);
-#endif
-
-    pa_config = ((pa_config & SX127X_RF_PACONFIG_PASELECT_MASK) |
-                 sx127x_get_pa_select(dev));
-
-#if defined(MODULE_SX1276)
-    /* max power is 14dBm */
-    pa_config = (pa_config & SX127X_RF_PACONFIG_MAX_POWER_MASK) | 0x70;
-#endif
-
-    sx127x_reg_write(dev, SX127X_REG_PARAMP, SX127X_RF_PARAMP_0050_US);
-
-    if ((pa_config & SX127X_RF_PACONFIG_PASELECT_PABOOST)
-        == SX127X_RF_PACONFIG_PASELECT_PABOOST) {
-        if (power > 17) {
-            pa_dac = ((pa_dac & SX127X_RF_PADAC_20DBM_MASK) |
-                      SX127X_RF_PADAC_20DBM_ON);
+    bool has_rfo = _has_rfo(dev);
+    bool has_pa_boost = _has_pa_boost(dev);
+    int ret_val = -EINVAL;
+    if (has_rfo && has_pa_boost) {
+        int rfo_thresh = IS_ACTIVE(SX127X_PA_FORCE_RFO) ? 15 : 2;
+        if (power < rfo_thresh) {
+            ret_val = _set_tx_power_rfo(dev, power);
         }
         else {
-            pa_dac = ((pa_dac & SX127X_RF_PADAC_20DBM_MASK) |
-                      SX127X_RF_PADAC_20DBM_OFF);
+            ret_val = _set_tx_power_pa(dev, power);
         }
-        if ((pa_dac & SX127X_RF_PADAC_20DBM_ON) == SX127X_RF_PADAC_20DBM_ON) {
-            if (power < 5) {
-                power = 5;
-            }
-            if (power > 20) {
-                power = 20;
-            }
-
-            pa_config = ((pa_config & SX127X_RF_PACONFIG_OUTPUTPOWER_MASK) |
-                         (uint8_t)((uint16_t)(power - 5) & 0x0F));
-        }
-        else {
-            if (power < 2) {
-                power = 2;
-            }
-            if (power > 17) {
-                power = 17;
-            }
-
-            pa_config = ((pa_config & SX127X_RF_PACONFIG_OUTPUTPOWER_MASK) |
-                         (uint8_t)((uint16_t)(power - 2) & 0x0F));
-        }
+    }
+    else if (has_rfo) {
+        ret_val = _set_tx_power_rfo(dev, power);
     }
     else {
-        if (power < -1) {
-            power = -1;
-        }
-        if (power > 14) {
-            power = 14;
-        }
-
-        pa_config = ((pa_config & SX127X_RF_PACONFIG_OUTPUTPOWER_MASK) |
-                     (uint8_t)((uint16_t)(power + 1) & 0x0F));
+        ret_val = _set_tx_power_pa(dev, power);
     }
 
-    sx127x_reg_write(dev, SX127X_REG_PACONFIG, pa_config);
-#if defined(MODULE_SX1272)
-    sx127x_reg_write(dev, SX1272_REG_PADAC, pa_dac);
-#else /* MODULE_SX1276 */
-    sx127x_reg_write(dev, SX1276_REG_PADAC, pa_dac);
-#endif
+    if (ret_val < 0) {
+        DEBUG("[sx127x] Power out of range\n");
+        return ret_val;
+    }
+
+    dev->settings.lora.power = power;
+
+    return 0;
 }
 
 uint16_t sx127x_get_preamble_length(const sx127x_t *dev)

@@ -103,6 +103,16 @@ extern "C" {
 #endif
 /** @} */
 
+#if !IS_ACTIVE(SX127X_HAS_RFO_PIN) && !IS_ACTIVE(SX127X_HAS_PA_BOOST_PIN)
+#error "sx127x: please add either sx127x_pa_config_rfo or sx127x_pa_config_pa_boost" \
+       "to FEATURES_REQUIRED."
+#endif
+
+#ifndef SX127X_PA_FORCE_RFO
+#define SX127X_PA_FORCE_RFO              1
+#endif
+
+
 /**
  * @brief   SX127X initialization result.
  */
@@ -152,8 +162,8 @@ enum {
  * The power amplifier mode depends on the module hardware configuration.
  */
 enum {
-    SX127X_PA_RFO = 0,                  /**< RFO HF or RFO LF */
-    SX127X_PA_BOOST,                    /**< Power amplifier boost (high power) */
+    SX127X_PA_RFO = 0x01,                  /**< RFO HF or RFO LF */
+    SX127X_PA_BOOST = 0x02,                /**< Power amplifier boost (high power) */
 };
 
 /**
@@ -217,11 +227,12 @@ typedef struct {
     gpio_t dio3_pin;                    /**< Interrupt line DIO3 (CAD done) */
     gpio_t dio4_pin;                    /**< Interrupt line DIO4 (not used) */
     gpio_t dio5_pin;                    /**< Interrupt line DIO5 (not used) */
-#if defined(SX127X_USE_TX_SWITCH) || defined(SX127X_USE_RX_SWITCH)
+#if IS_USED(MODULE_SX127X_RX_SWITCH) || IS_USED(MODULE_SX127X_TX_SWITCH)
     gpio_t rx_switch_pin;               /**< Rx antenna switch */
     gpio_t tx_switch_pin;               /**< Tx antenna switch */
 #endif
-    uint8_t paselect;                   /**< Power amplifier mode (RFO or PABOOST) */
+    uint8_t paselect;                   /**< Available power amplifier modes
+                                             (RFO or PABOOST) */
 } sx127x_params_t;
 
 /**
@@ -604,8 +615,12 @@ uint8_t sx127x_get_tx_power(const sx127x_t *dev);
  *
  * @param[in] dev                      The sx127x device descriptor
  * @param[in] power                    The TX power
+ *
+ * @return success or error
+ * @retval 0 on success
+ * @retval -EINVAL on error
  */
-void sx127x_set_tx_power(sx127x_t *dev, int8_t power);
+int sx127x_set_tx_power(sx127x_t *dev, int8_t power);
 
 /**
  * @brief   Gets the SX127X preamble length
