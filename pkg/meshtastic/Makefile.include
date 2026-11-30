@@ -8,6 +8,10 @@ INCLUDES += -I$(RIOTPKG)/meshtastic/crypto_original
 # adapter folders (source files)
 DIRS += $(RIOTPKG)/meshtastic/crypto_original
 
+# meshtastic adapters
+INCLUDES += -I$(RIOTPKG)/meshtastic/meshtastic_adapters
+DIRS += $(RIOTPKG)/meshtastic/meshtastic_adapters
+
 
 # upstream branch folders
 INCLUDES += -isystem$(PKGDIRBASE)/meshtastic/src

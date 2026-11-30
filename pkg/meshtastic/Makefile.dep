@@ -4,6 +4,7 @@ FEATURES_REQUIRED += cpp
 USEMODULE += meshtastic
 USEMODULE += meshtastic_generated
 USEMODULE += meshtastic_third_party
+USEMODULE += meshtastic_adapters
 USEMODULE += crypto_original
 USEMODULE += crypto_adapters
 USEMODULE += cpp_new_delete

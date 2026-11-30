@@ -5,7 +5,7 @@ SRCXX += MeshChannel.cpp
 SRCXX += libmeshtastic_leaf.cpp
 SRCXX += MeshPacket.cpp
 SRCXX += MeshCrypto.cpp
-SRCXX += MeshCryptoPKI.cpp
+# SRCXX += MeshCryptoPKI.cpp disable because of existing adapter
 
 # SRCXX += $(wildcard $(CURDIR)/*.cpp)
 
