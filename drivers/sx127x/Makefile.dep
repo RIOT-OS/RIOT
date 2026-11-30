@@ -10,7 +10,6 @@ USEMODULE += lora
 
 FEATURES_REQUIRED += sx127x_pa_config
 
-
 ifneq (,$(filter sx127x_pa_config_rfo,$(FEATURES_PROVIDED)))
 	CFLAGS += -DSX127X_HAS_RFO_PIN=1
 else
