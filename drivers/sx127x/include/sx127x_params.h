@@ -63,7 +63,11 @@ extern "C" {
 #endif
 
 #ifndef SX127X_PARAM_TX_SWITCH
-#define SX127X_PARAM_TX_SWITCH              GPIO_UNDEF
+#  ifdef ARDUINO_PIN_A4
+#    define SX127X_PARAM_TX_SWITCH              ARDUINO_PIN_A4
+#  else
+#    define SX127X_PARAM_TX_SWITCH              GPIO_UNDEF
+#  endif
 #endif
 
 #ifndef SX127X_PARAM_RX_SWITCH
