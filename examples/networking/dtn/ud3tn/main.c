@@ -26,6 +26,10 @@
 #define UD3TN_AUTO_START 0
 #endif
 
+#ifndef LOCAL_EID
+#define LOCAL_EID "dtn://node-a.dtn/"
+#endif
+
 // Define your generated 64-bit ULA Prefix (fd00::/64)
 #define ULA_PREFIX      "fd12:dead:beef:1::"
 #define ULA_PREFIX_LEN  64
@@ -52,61 +56,6 @@ static bool dtn_started;
 
 extern struct bundle_agent_interface bundle_agent_interface;
 
-#ifdef NODE_A
-#  define LOCAL_EID "dtn://node-a.dtn/"
-#  define PEER_EID "dtn://node-b.dtn/"
-#  define PEER_EID_C "dtn://node-c.dtn/"
-#  define LOCAL_IP "fd12:dead:beef:1:18ea:83ff:fead:1e17"
-#  define PEER_IP "fd12:dead:beef:1:f831:6fff:fe99:94cc"
-#  define PEER_PORT "4556"
-#  define PEER_IP_C "fd12:dead:beef:1:48bd:97ff:fee0:e4ec"
-#  define PEER_PORT_C "4556"
-#endif
-#ifdef NODE_B
-#  define LOCAL_EID "dtn://node-b.dtn/"
-#  define PEER_EID "dtn://node-a.dtn/"
-#  define PEER_EID_C "dtn://node-c.dtn/"
-#  define LOCAL_IP "fd12:dead:beef:1:f831:6fff:fe99:94cc"
-#  define LOCAL_PORT "4556"
-#  define PEER_IP "fd12:dead:beef:1:18ea:83ff:fead:1e17"
-#  define PEER_PORT "4556"
-#  define PEER_IP_C "fd12:dead:beef:1:f82f:3ff:fe34:de94"
-#  define PEER_PORT_C "4556"
-#endif
-#ifdef NODE_C
-#  define LOCAL_EID "dtn://node-c.dtn/"
-#  define PEER_EID "dtn://node-b.dtn/"
-#  define LOCAL_IP "fd12:dead:beef:1:f82f:3ff:fe34:de94"
-#  define PEER_IP "fd12:dead:beef:1:b073:85ff:fe41:8889"
-#  define PEER_PORT "4556"
-#endif
-#ifdef NODE_A_ESP32
-#  define LOCAL_EID "dtn://node-a.dtn/"
-#  define PEER_EID "dtn://node-b.dtn/"
-#  define PEER_EID_C "dtn://node-c.dtn/"
-#  define LOCAL_IP "fd12:dead:beef:1:7ae3:6dff:fe09:5e7c"
-#  define PEER_IP "fd12:dead:beef:1:cac9:a3ff:feca:7404"
-#  define PEER_PORT "4556"
-#endif
-#ifdef NODE_B_ESP32
-#  define LOCAL_EID "dtn://node-b.dtn/"
-#  define PEER_EID "dtn://node-a.dtn/"
-#  define PEER_EID_C "dtn://node-c.dtn/"
-#  define LOCAL_IP "fd12:dead:beef:1:cac9:a3ff:feca:7404"
-#  define LOCAL_PORT "4556"
-#  define PEER_IP "fd12:dead:beef:1:7ae3:6dff:fe09:5e7c"
-#  define PEER_PORT "4556"
-#  define PEER_IP_C "fd12:dead:beef:1:3685:18ff:fe22:4938"
-#  define PEER_PORT_C "4556"
-#endif
-#ifdef NODE_C_ESP32
-#  define LOCAL_EID "dtn://node-c.dtn/"
-#  define PEER_EID "dtn://node-b.dtn/"
-#  define LOCAL_IP "fd12:dead:beef:1:3685:18ff:fe22:4938"
-#  define LOCAL_PORT "4556"
-#  define PEER_IP "fd12:dead:beef:1:cac9:a3ff:feca:7404"
-#  define PEER_PORT "4556"
-#endif
 
 #if UD3TN_AUTO_START
 static const struct dtn_config_t default_dtn_config = {
@@ -153,18 +102,18 @@ static void dtn_chat_thread(void *arg)
     bundle_processor_perform_agent_action(bundle_agent_interface.bundle_signaling_queue,
                                           BP_SIGNAL_AGENT_REGISTER, // Register agent
                                           chat_agent, false);
-#if defined(NODE_A) || defined(NODE_A_ESP32)
-    add_route(CHAT_SINK_ID, PEER_IP, PEER_PORT, PEER_EID);
-#endif
-#if defined(NODE_B) || defined(NODE_B_ESP32)
-    add_route(CHAT_SINK_ID, PEER_IP_C, PEER_PORT_C, PEER_EID_C);
-    //add_route(CONFIG_AGENT_ID, PEER_IP, PEER_PORT, PEER_EID);
-    add_route(CHAT_SINK_ID, PEER_IP, PEER_PORT, PEER_EID);
-    advertise_route(PEER_IP, PEER_PORT, CONFIG_AGENT_ID, PEER_EID, LOCAL_IP, LOCAL_PORT,
-                    CHAT_SINK_ID, PEER_EID_C);
-    // advertise_route(PEER_IP_C, PEER_PORT_C, CONFIG_AGENT_ID, PEER_EID_C, LOCAL_IP, LOCAL_PORT,
-    //                 CHAT_SINK_ID, PEER_EID);
-#endif
+// #if defined(NODE_A) || defined(NODE_A_ESP32)
+//     add_route(CHAT_SINK_ID, PEER_IP, PEER_PORT, PEER_EID);
+// #endif
+// #if defined(NODE_B) || defined(NODE_B_ESP32)
+//     add_route(CHAT_SINK_ID, PEER_IP_C, PEER_PORT_C, PEER_EID_C);
+//     //add_route(CONFIG_AGENT_ID, PEER_IP, PEER_PORT, PEER_EID);
+//     add_route(CHAT_SINK_ID, PEER_IP, PEER_PORT, PEER_EID);
+//     advertise_route(PEER_IP, PEER_PORT, CONFIG_AGENT_ID, PEER_EID, LOCAL_IP, LOCAL_PORT,
+//                     CHAT_SINK_ID, PEER_EID_C);
+//     // advertise_route(PEER_IP_C, PEER_PORT_C, CONFIG_AGENT_ID, PEER_EID_C, LOCAL_IP, LOCAL_PORT,
+//     //                 CHAT_SINK_ID, PEER_EID);
+// #endif
 
     printf("DTN Chat Thread gestartet.\n");
 
@@ -272,7 +221,7 @@ void add_route(const char *sink_id, const char *peer_ip, const char *peer_port,
          peer_eid, peer_cla, dest_eid,
          CONTACT_START_S, CONTACT_END_S, CONTACT_RATE_BYTES_PER_S);
 
-         printf("%s", config_cmd); /*-Wformat-security*/
+        printf("%s", config_cmd); 
 
         const size_t cmd_len = strlen(config_cmd);
         const size_t payload_len = cmd_len + 1;
@@ -398,6 +347,7 @@ static int start_dtn(const struct dtn_config_t *config)
     ud3tn_argv[ud3tn_argc++] = config->eid;
     ud3tn_argv[ud3tn_argc++] = "-c";
     ud3tn_argv[ud3tn_argc++] = config->cla_options;
+    /*"-L" option for log level*/
     /*ud3tn_argv[ud3tn_argc++] = "-L";*/
     /*ud3tn_argv[ud3tn_argc++] = "3";*/
 
