@@ -25,7 +25,7 @@
 
 #include "monocypher.h"
 #include "RNG.h"
-
+#include <cstring>
 
 class Curve25519
 {
@@ -54,7 +54,7 @@ public:
      * @param f private key
      */
     static void dh1(uint8_t k[32], uint8_t f[32]){
-        libmeshtastic_leaf::fillRandom(f, 32);
+        CryptRNG.rand(f, 32);
         crypto_x25519_public_key(k,f);
     }
 
@@ -73,13 +73,9 @@ public:
         return true;
     }
 
-/**
- * TODOs:
- * 1. implement XEdDSA::priv_curve_to_ed_keys() and XEdDSA::sign()
- * 2. find out what is aes-ccm, and if RIOT offers any
- * 3. Create glue code for this Curve25519.h
- * 
- */
+    static bool isWeakPoint(const uint8_t point[32]){
+        return true; // TODO: implement this function to check for weak points
+    }
 
     // Constructor and destructor are private - cannot instantiate this class.
     Curve25519() {}

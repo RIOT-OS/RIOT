@@ -59,20 +59,20 @@ protected:
         limb_t t[32 / sizeof(limb_t)];
     };
 
-    static void reduceQFromBuffer(limb_t *result, const uint8_t buf[64], limb_t *temp);
-    static void reduceQ(limb_t *result, limb_t *r);
+    // static void reduceQFromBuffer(limb_t *result, const uint8_t buf[64], limb_t *temp);
+    // static void reduceQ(limb_t *result, limb_t *r);
 
-    static void mul(Point &result, const limb_t *s, Point &p, bool constTime = true);
-    static void mul(Point &result, const limb_t *s, bool constTime = true);
+    // static void mul(Point &result, const limb_t *s, Point &p, bool constTime = true);
+    // static void mul(Point &result, const limb_t *s, bool constTime = true);
 
-    static void add(Point &p, const Point &q);
+    // static void add(Point &p, const Point &q);
 
-    static bool equal(const Point &p, const Point &q);
+    // static bool equal(const Point &p, const Point &q);
 
-    static void encodePoint(uint8_t *buf, Point &point);
-    static bool decodePoint(Point &point, const uint8_t *buf);
+    // static void encodePoint(uint8_t *buf, Point &point);
+    // static bool decodePoint(Point &point, const uint8_t *buf);
 
-    static void deriveKeys(SHA512 *hash, limb_t *a, const uint8_t privateKey[32]);
+    // static void deriveKeys(SHA512 *hash, limb_t *a, const uint8_t privateKey[32]);
 };
 
 #endif
