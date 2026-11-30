@@ -23,10 +23,9 @@
 #ifndef CRYPTO_ED25519_h
 #define CRYPTO_ED25519_h
 
-#include <monocypher-ed25519.h>
-
-#include "BigNumberUtil.h"
-#include "SHA512.h"
+#include "monocypher-ed25519.h"
+#include "RNG.h"
+#include <cstring>
 
 class Ed25519 {
 public:
@@ -41,10 +40,15 @@ public:
         return crypto_ed25519_check(signature, publicKey, (const uint8_t *)message, len) == 0;
     }
 
-    // static void generatePrivateKey(uint8_t privateKey[32]){
-
-    // }
-    // static void derivePublicKey(uint8_t publicKey[32], const uint8_t privateKey[32]);
+    static void generatePrivateKey(uint8_t privateKey[32]){
+        CryptRNG.rand(privateKey,32);
+    }
+    static void derivePublicKey(uint8_t publicKey[32], const uint8_t privateKey[32]){
+        uint8_t seed[32];
+        memcpy(seed,privateKey,32);
+        uint8_t unused[32];
+        crypto_ed25519_key_pair(unused, publicKey, seed);
+    }
 
 protected:
     // Constructor and destructor are private - cannot instantiate this class.
