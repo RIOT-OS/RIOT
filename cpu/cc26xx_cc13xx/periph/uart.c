@@ -116,12 +116,22 @@ int uart_init(uart_t uart, uint32_t baudrate, uart_rx_cb_t rx_cb, void *arg)
     uart_reg->IBRD = (tmp >> FRAC_BITS);
     uart_reg->FBRD = (tmp & FRAC_MASK);
 
-    /* configure line to 8N1 mode, LRCH must be written after IBRD and FBRD! */
-    uart_reg->LCRH = UART_LCRH_WLEN_8;
+    /* configure line to 8N1 mode with the FIFOs enabled, LCRH must be written
+     * after IBRD and FBRD! */
+    uart_reg->LCRH = UART_LCRH_WLEN_8 | UART_LCRH_FEN;
 
-    /* enable the RX interrupt */
-    uart_reg->IMSC = UART_IMSC_RXIM;
-    NVIC_EnableIRQ(intn);
+    if (rx_cb) {
+        /* RX interrupt at 1/8 of the FIFO, and the receive time-out for the
+         * bytes that stay below that level */
+        uart_reg->IFLS = UART_IFLS_RXSEL_1_8 | UART_IFLS_TXSEL_4_8;
+        uart_reg->IMSC = UART_IMSC_RXIM | UART_IMSC_RTIM;
+        NVIC_EnableIRQ(intn);
+    }
+    else {
+        /* TX only mode */
+        uart_reg->IMSC = 0;
+        NVIC_DisableIRQ(intn);
+    }
 
     /* start the UART */
     uart_reg->CTL = ENABLE_MASK;
@@ -156,14 +166,15 @@ int uart_mode(uart_t uart, uart_data_bits_t data_bits, uart_parity_t parity,
         return UART_NOMODE;
     }
 
-    /* Disable UART and clear old settings */
-    uart_reg->CTL = 0;
-    uart_reg->LCRH = 0;
+    /* send what is queued with the old settings first, FR can only be read
+     * while the UART is clocked */
+    if (PRCM->UARTCLKGR & (1 << uart)) {
+        while (uart_reg->FR & UART_FR_BUSY) {}
+    }
 
-    /* Apply setting and enable UART */
-    /* cppcheck-suppress redundantAssignment
-     * (reason: disable-enable cycle requires writing zero first) */
-    uart_reg->LCRH = data_bits | parity | stop_bits;
+    /* FEN stays set, clearing it would empty the FIFOs */
+    uart_reg->CTL = 0;
+    uart_reg->LCRH = data_bits | parity | stop_bits | UART_LCRH_FEN;
     uart_reg->CTL = ENABLE_MASK;
 
     return UART_OK;
@@ -180,6 +191,8 @@ void uart_write(uart_t uart, const uint8_t *data, size_t len)
         while (uart_reg->FR & UART_FR_TXFF) {}
         uart_reg->DR = data[i];
     }
+    /* wait until the TX FIFO is empty */
+    while (!(uart_reg->FR & UART_FR_TXFE)) {}
 }
 
 void uart_poweron(uart_t uart)
@@ -217,9 +230,11 @@ static void isr_uart(uart_t uart)
     /* clear them */
     uart_reg->ICR = mis;
 
-    /* read received byte and pass it to the RX callback */
-    if (mis & UART_MIS_RXMIS) {
-        ctx[uart].rx_cb(ctx[uart].arg, (uint8_t)uart_reg->DR);
+    /* pass every byte of the RX FIFO to the RX callback */
+    if (mis & (UART_MIS_RXMIS | UART_MIS_RTMIS)) {
+        while (!(uart_reg->FR & UART_FR_RXFE)) {
+            ctx[uart].rx_cb(ctx[uart].arg, (uint8_t)uart_reg->DR);
+        }
     }
 
     cortexm_isr_end();
