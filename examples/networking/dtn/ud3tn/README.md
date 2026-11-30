@@ -28,8 +28,8 @@ sudo ./dist/tools/tapsetup/tapsetup -c 3
 Build and start a node:
 
 ```shell
-make BOARD=native PORT=tap0
-make BOARD=native PORT=tap0 term
+PORT=tap0 CFLAGS=' -DUD3TN_AUTO_START -DLOCAL_EID=\"dtn://node-a.dtn/\"' BINDIRBASE=/tmp/ud3tn-node-a  make BOARD=native 
+PORT=tap0 CFLAGS=' -DUD3TN_AUTO_START -DLOCAL_EID=\"dtn://node-a.dtn/\"' BINDIRBASE=/tmp/ud3tn-node-a  make BOARD=native term
 ```
 
 For multiple nodes, use a separate `PORT` and `BINDIRBASE` for each node and
