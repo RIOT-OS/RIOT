@@ -36,7 +36,7 @@ public:
     }
     // baseMul, if given, computes R = r * B; the signature is byte-identical either way.
     static void sign(uint8_t signature[64], const uint8_t secret_key[32],
-                     const uint8_t publicKey[32], const uint8_t *message, size_t message_size)
+                     const uint8_t publicKey[32], const void *message, size_t message_size)
 
     {
         (void) publicKey; //public key is unused
@@ -62,7 +62,7 @@ public:
         crypto_sha512_init(&ctx);
         crypto_sha512_update(&ctx, prefix, 32);
         crypto_sha512_update(&ctx, xeddsa_privkey, 32);
-        crypto_sha512_update(&ctx, message, message_size);
+        crypto_sha512_update(&ctx, (const uint8_t *) message, message_size);
         crypto_sha512_update(&ctx, random, 64);
         crypto_sha512_final(&ctx, r);
         crypto_eddsa_reduce(r, r);
@@ -76,7 +76,7 @@ public:
         crypto_sha512_init(&ctx);
         crypto_sha512_update(&ctx, R, 32);
         crypto_sha512_update(&ctx, xeddsa_pubkey, 32);
-        crypto_sha512_update(&ctx, message, message_size);
+        crypto_sha512_update(&ctx, (const uint8_t *) message, message_size);
         crypto_sha512_final(&ctx, H);
         crypto_eddsa_reduce(H, H);
 
@@ -90,7 +90,7 @@ public:
     }
 
     static bool verify(const uint8_t signature[64], const uint8_t public_key[32],
-                       const uint8_t *message, size_t message_size)
+                       const void *message, size_t message_size)
     {
         /* Convert X25519 key to EdDSA */
         uint8_t A[32];
@@ -102,7 +102,7 @@ public:
         crypto_sha512_init(&ctx);
         crypto_sha512_update(&ctx, signature, 32);
         crypto_sha512_update(&ctx, A, 32);
-        crypto_sha512_update(&ctx, message, message_size);
+        crypto_sha512_update(&ctx, (const uint8_t *) message, message_size);
         crypto_sha512_final(&ctx, H);
         crypto_eddsa_reduce(H, H);
 
