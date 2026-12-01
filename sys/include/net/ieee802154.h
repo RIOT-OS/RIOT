@@ -201,7 +201,6 @@ typedef enum {
     IEEE802154_FCF_SRC_ADDR_LONG  = 0xc0,  /**< source address length is 8 */
 } ieee802154_src_addr_mode_t;
 
-
 /**
  * @brief   802.15.4 PHY modes
  */
