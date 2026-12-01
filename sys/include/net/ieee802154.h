@@ -294,6 +294,21 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
 /** @} */
 
 /**
+ * @brief Flag that indicates whether the receiving device is the PAN coordinator.
+ */
+#define IEEE802154_FRAME_FILTER_IS_PAN_COORD   (0x01)
+
+/**
+ * @brief   Receiving device configuration for software frame filtering
+ */
+typedef struct {
+    eui64_t ext_addr;               /**< Extended address (network byte order) */
+    network_uint16_t short_addr;    /**< Short address (network byte order) */
+    uint16_t panid;                 /**< PAN ID (host byte order) */
+    uint8_t config_flags;           /**< see @ref IEEE802154_FRAME_FILTER_PAN_COORD */
+} ieee802154_frame_filter_conf_t;
+
+/**
  * @defgroup net_ieee802154_conf    IEEE802.15.4 compile configurations
  * @ingroup  config
  * @{
@@ -960,17 +975,13 @@ static inline uint8_t ieee802154_dbm_to_rssi(int16_t dbm)
  *
  * @note Frame Version 2 is currently not supported.
  *
- * @param[in] mhr        MAC header of the received frame.
- * @param[in] panid      PAN ID of the receiving device.
- * @param[in] short_addr Short address of the receiving device.
- * @param[in] ext_addr   Extended address of the receiving device.
- * @param[in] pan_coord  Whether the receiving device is the PAN coordinator.
+ * @param[in] conf  Frame filter configuration
+ * @param[in] mhr   MAC header of the received frame.
  *
  * @retval true   frame passes the filter
  * @retval false  frame shall be discarded
  */
-bool ieee802154_frame_filter(const uint8_t *mhr, uint16_t panid, network_uint16_t short_addr,
-                             const eui64_t *ext_addr, bool pan_coord);
+bool ieee802154_frame_filter(const ieee802154_frame_filter_conf_t *conf, const uint8_t *mhr);
 
 #ifdef __cplusplus
 }

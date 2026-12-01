@@ -351,9 +351,10 @@ int ieee802154_dst_filter(const uint8_t *mhr, uint16_t pan,
     return 1;
 }
 
-bool ieee802154_frame_filter(const uint8_t *mhr, uint16_t panid, network_uint16_t short_addr,
-                             const eui64_t *ext_addr, bool pan_coord)
+bool ieee802154_frame_filter(const ieee802154_frame_filter_conf_t *conf, const uint8_t *mhr)
 {
+    uint16_t panid = conf->panid;
+    bool is_pan_coord = conf->config_flags & IEEE802154_FRAME_FILTER_IS_PAN_COORD;
     uint8_t type = ieee802154_get_frame_type(mhr);
     uint8_t version = ieee802154_get_frame_version(mhr);
 
@@ -429,7 +430,7 @@ bool ieee802154_frame_filter(const uint8_t *mhr, uint16_t panid, network_uint16_
     /* d4) The device is the PAN coordinator, only source addressing fields are included in
      *     a Data frame or MAC command and the source PAN ID matches macPanId */
     if (!has_dst) {
-        if (pan_coord &&
+        if (is_pan_coord &&
            ((type == IEEE802154_FCF_TYPE_DATA) || (type == IEEE802154_FCF_TYPE_MACCMD))) {
             uint8_t src_addr[IEEE802154_LONG_ADDRESS_LEN];
             le_uint16_t src_pan = { 0 };
@@ -443,7 +444,7 @@ bool ieee802154_frame_filter(const uint8_t *mhr, uint16_t panid, network_uint16_
     }
 
     /* c) / d): Data, MAC command, Enh Ack and Beacon with dst fields */
-    return ieee802154_dst_filter(mhr, panid, short_addr, ext_addr) == 0;
+    return ieee802154_dst_filter(mhr, panid, conf->short_addr, &conf->ext_addr) == 0;
 }
 
 /** @} */
