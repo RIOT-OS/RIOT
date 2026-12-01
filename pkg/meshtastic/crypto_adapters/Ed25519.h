@@ -24,6 +24,7 @@
 #define CRYPTO_ED25519_h
 
 #include <cstring>
+#include <cstdint>
 
 class Ed25519 {
 public:
