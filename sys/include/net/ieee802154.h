@@ -291,112 +291,112 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @{
  */
 #if IS_ACTIVE(CONFIG_IEEE802154_DEFAULT_PHY_BPSK)
-#define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_BPSK
+#  define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_BPSK
 #elif IS_ACTIVE(CONFIG_IEEE802154_DEFAULT_PHY_ASK)
-#define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_ASK
+#  define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_ASK
 #elif IS_ACTIVE(CONFIG_IEEE802154_DEFAULT_PHY_OQPSK)
-#define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_OQPSK
+#  define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_OQPSK
 #elif IS_ACTIVE(CONFIG_IEEE802154_DEFAULT_PHY_MR_OQPSK)
-#define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_MR_OQPSK
+#  define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_MR_OQPSK
 #elif IS_ACTIVE(CONFIG_IEEE802154_DEFAULT_PHY_MR_OFDM)
-#define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_MR_OFDM
+#  define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_MR_OFDM
 #elif IS_ACTIVE(CONFIG_IEEE802154_DEFAULT_PHY_MR_FSK)
-#define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_MR_FSK
+#  define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_MR_FSK
 #endif
 
 #ifndef CONFIG_IEEE802154_DEFAULT_PHY_MODE
-#define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_OQPSK
+#  define CONFIG_IEEE802154_DEFAULT_PHY_MODE          IEEE802154_PHY_OQPSK
 #endif
 /** @} */
 /**
  * @brief IEEE802.15.4 default sub-GHZ channel
  */
 #ifndef CONFIG_IEEE802154_DEFAULT_SUBGHZ_CHANNEL
-#define CONFIG_IEEE802154_DEFAULT_SUBGHZ_CHANNEL   (5U)
+#  define CONFIG_IEEE802154_DEFAULT_SUBGHZ_CHANNEL   (5U)
 #endif
 
 /**
  * @brief IEEE802.15.4 default channel
  */
 #ifndef CONFIG_IEEE802154_DEFAULT_CHANNEL
-#define CONFIG_IEEE802154_DEFAULT_CHANNEL          (26U)
+#  define CONFIG_IEEE802154_DEFAULT_CHANNEL          (26U)
 #endif
 
 /**
  * @brief IEEE802.15.4 MR-OQPSK default chip rate
  */
 #ifndef CONFIG_IEEE802154_MR_OQPSK_DEFAULT_CHIPS
-#define CONFIG_IEEE802154_MR_OQPSK_DEFAULT_CHIPS    IEEE802154_MR_OQPSK_CHIPS_1000
+#  define CONFIG_IEEE802154_MR_OQPSK_DEFAULT_CHIPS    IEEE802154_MR_OQPSK_CHIPS_1000
 #endif
 
 /**
  * @brief IEEE802.15.4 MR-OQPSK default rate mode
  */
 #ifndef CONFIG_IEEE802154_MR_OQPSK_DEFAULT_RATE
-#define CONFIG_IEEE802154_MR_OQPSK_DEFAULT_RATE     (2U)
+#  define CONFIG_IEEE802154_MR_OQPSK_DEFAULT_RATE     (2U)
 #endif
 
 /**
  * @brief IEEE802.15.4 MR-OFDM default modulation option
  */
 #ifndef CONFIG_IEEE802154_MR_OFDM_DEFAULT_OPTION
-#define CONFIG_IEEE802154_MR_OFDM_DEFAULT_OPTION    (2U)
+#  define CONFIG_IEEE802154_MR_OFDM_DEFAULT_OPTION    (2U)
 #endif
 
 /**
  * @brief IEEE802.15.4 MR-OFDM default Modulation & Coding Scheme
  */
 #ifndef CONFIG_IEEE802154_MR_OFDM_DEFAULT_SCHEME
-#define CONFIG_IEEE802154_MR_OFDM_DEFAULT_SCHEME    (2U)
+#  define CONFIG_IEEE802154_MR_OFDM_DEFAULT_SCHEME    (2U)
 #endif
 
 /**
  * @brief IEEE802.15.4 MR-FSK default symbol rate
  */
 #ifndef CONFIG_IEEE802154_MR_FSK_DEFAULT_SRATE
-#define CONFIG_IEEE802154_MR_FSK_DEFAULT_SRATE      IEEE802154_MR_FSK_SRATE_200K
+#  define CONFIG_IEEE802154_MR_FSK_DEFAULT_SRATE      IEEE802154_MR_FSK_SRATE_200K
 #endif
 
 /**
  * @brief IEEE802.15.4 MR-FSK default modulation index, fraction of 64
  */
 #ifndef CONFIG_IEEE802154_MR_FSK_DEFAULT_MOD_IDX
-#define CONFIG_IEEE802154_MR_FSK_DEFAULT_MOD_IDX    (64U)
+#  define CONFIG_IEEE802154_MR_FSK_DEFAULT_MOD_IDX    (64U)
 #endif
 
 /**
  * @brief IEEE802.15.4 MR-FSK default modulation order
  */
 #ifndef CONFIG_IEEE802154_MR_FSK_DEFAULT_MOD_ORD
-#define CONFIG_IEEE802154_MR_FSK_DEFAULT_MOD_ORD    (2U)
+#  define CONFIG_IEEE802154_MR_FSK_DEFAULT_MOD_ORD    (2U)
 #endif
 
 /**
  * @brief IEEE802.15.4 MR-FSK default error correction mode
  */
 #ifndef CONFIG_IEEE802154_MR_FSK_DEFAULT_FEC
-#define CONFIG_IEEE802154_MR_FSK_DEFAULT_FEC        IEEE802154_FEC_NONE
+#  define CONFIG_IEEE802154_MR_FSK_DEFAULT_FEC        IEEE802154_FEC_NONE
 #endif
 
 /**
  * @brief IEEE802.15.4 default PANID
  */
 #ifndef CONFIG_IEEE802154_DEFAULT_PANID
-#define CONFIG_IEEE802154_DEFAULT_PANID            (0x0023U)
+#  define CONFIG_IEEE802154_DEFAULT_PANID            (0x0023U)
 #endif
 
 /**
  * @brief IEEE802.15.4 Broadcast PANID
  */
 #ifndef IEEE802154_PANID_BCAST
-#define IEEE802154_PANID_BCAST              { 0xff, 0xff }
+#  define IEEE802154_PANID_BCAST              { 0xff, 0xff }
 #endif
 
 /**
  * @brief IEEE802.15.4 default TX power (in dBm)
  */
 #ifndef CONFIG_IEEE802154_DEFAULT_TXPOWER
-#define CONFIG_IEEE802154_DEFAULT_TXPOWER          (0)
+#  define CONFIG_IEEE802154_DEFAULT_TXPOWER          (0)
 #endif
 /** @} */
 
@@ -404,49 +404,49 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @brief IEEE802.15.4 default value for minimum backoff exponent
  */
 #ifndef CONFIG_IEEE802154_DEFAULT_CSMA_CA_MIN_BE
-#define CONFIG_IEEE802154_DEFAULT_CSMA_CA_MIN_BE   (3U)
+#  define CONFIG_IEEE802154_DEFAULT_CSMA_CA_MIN_BE   (3U)
 #endif
 
 /**
  * @brief IEEE802.15.4 default value for maximum number of CSMA-CA retries.
  */
 #ifndef CONFIG_IEEE802154_DEFAULT_CSMA_CA_RETRIES
-#define CONFIG_IEEE802154_DEFAULT_CSMA_CA_RETRIES  (4U)
+#  define CONFIG_IEEE802154_DEFAULT_CSMA_CA_RETRIES  (4U)
 #endif
 
 /**
  * @brief IEEE802.15.4 default value for maximum backoff exponent
  */
 #ifndef CONFIG_IEEE802154_DEFAULT_CSMA_CA_MAX_BE
-#define CONFIG_IEEE802154_DEFAULT_CSMA_CA_MAX_BE   (5U)
+#  define CONFIG_IEEE802154_DEFAULT_CSMA_CA_MAX_BE   (5U)
 #endif
 
 /**
  * @brief IEEE802.15.4 default value for CCA threshold (in dBm)
  */
 #ifndef CONFIG_IEEE802154_CCA_THRESH_DEFAULT
-#define CONFIG_IEEE802154_CCA_THRESH_DEFAULT       (-70)
+#  define CONFIG_IEEE802154_CCA_THRESH_DEFAULT       (-70)
 #endif
 
 /**
  * @brief IEEE802.15.4 default value for maximum frame retries.
  */
 #ifndef CONFIG_IEEE802154_DEFAULT_MAX_FRAME_RETRANS
-#define CONFIG_IEEE802154_DEFAULT_MAX_FRAME_RETRANS     (4U)
+#  define CONFIG_IEEE802154_DEFAULT_MAX_FRAME_RETRANS     (4U)
 #endif
 
 /**
  * @brief Disable Auto ACK support
  */
 #ifdef DOXYGEN
-#define CONFIG_IEEE802154_AUTO_ACK_DISABLE 0
+#  define CONFIG_IEEE802154_AUTO_ACK_DISABLE 0
 #endif
 
 /**
  * @brief Request ACKs by default
  */
 #ifndef CONFIG_IEEE802154_DEFAULT_ACK_REQ
-#define CONFIG_IEEE802154_DEFAULT_ACK_REQ          1
+#  define CONFIG_IEEE802154_DEFAULT_ACK_REQ          1
 #endif
 
 /**
@@ -455,7 +455,7 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @note    For the moment, this is only valid for @ref pkg_opendsme
  */
 #ifndef CONFIG_IEEE802154_DSME_CAP_REDUCTION
-#define CONFIG_IEEE802154_DSME_CAP_REDUCTION             0
+#  define CONFIG_IEEE802154_DSME_CAP_REDUCTION             0
 #endif
 
 /**
@@ -468,7 +468,7 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @note    For the moment, this is only valid for @ref pkg_opendsme
  */
 #ifndef CONFIG_IEEE802154_DSME_MAC_RESPONSE_WAIT_TIME
-#define CONFIG_IEEE802154_DSME_MAC_RESPONSE_WAIT_TIME    (244U)
+#  define CONFIG_IEEE802154_DSME_MAC_RESPONSE_WAIT_TIME    (244U)
 #endif
 
 /**
@@ -480,7 +480,7 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @note    For the moment, this is only valid for @ref pkg_opendsme
  */
 #ifndef CONFIG_IEEE802154_DSME_SCAN_DURATION
-#define CONFIG_IEEE802154_DSME_SCAN_DURATION    (4U)
+#  define CONFIG_IEEE802154_DSME_SCAN_DURATION    (4U)
 #endif
 
 /**
@@ -495,7 +495,7 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @note    For the moment, this is only valid for @ref pkg_opendsme
  */
 #ifndef CONFIG_IEEE802154_DSME_SUPERFRAME_ORDER
-#define CONFIG_IEEE802154_DSME_SUPERFRAME_ORDER      (3U)
+#  define CONFIG_IEEE802154_DSME_SUPERFRAME_ORDER      (3U)
 #endif
 
 /**
@@ -508,7 +508,7 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @note    For the moment, this is only valid for @ref pkg_opendsme
  */
 #ifndef CONFIG_IEEE802154_DSME_MULTISUPERFRAME_ORDER
-#define CONFIG_IEEE802154_DSME_MULTISUPERFRAME_ORDER (3U)
+#  define CONFIG_IEEE802154_DSME_MULTISUPERFRAME_ORDER (3U)
 #endif
 
 /**
@@ -521,7 +521,7 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @note    For the moment, this is only valid for @ref pkg_opendsme
  */
 #ifndef CONFIG_IEEE802154_DSME_BEACON_ORDER
-#define CONFIG_IEEE802154_DSME_BEACON_ORDER          (3U)
+#  define CONFIG_IEEE802154_DSME_BEACON_ORDER          (3U)
 #endif
 
 /**
@@ -535,7 +535,7 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @note    For the moment, this is only valid for @ref pkg_opendsme
  */
 #ifdef DOXYGEN
-#define CONFIG_IEEE802154_DSME_STATIC_GTS            0
+#  define CONFIG_IEEE802154_DSME_STATIC_GTS            0
 #endif
 
 /**
@@ -547,7 +547,7 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @note    For the moment, this is only valid for @ref pkg_opendsme
  */
 #ifndef CONFIG_IEEE802154_DSME_GTS_EXPIRATION
-#define CONFIG_IEEE802154_DSME_GTS_EXPIRATION         (16U)
+#  define CONFIG_IEEE802154_DSME_GTS_EXPIRATION         (16U)
 #endif
 
 /**
@@ -556,7 +556,7 @@ extern const uint8_t ieee802154_addr_bcast[IEEE802154_ADDR_BCAST_LEN];
  * @note    For the moment, this is only valid for @ref pkg_opendsme
  */
 #ifndef CONFIG_IEEE802154_DSME_MIN_COORD_LQI
-#define CONFIG_IEEE802154_DSME_MIN_COORD_LQI         (100U)
+#  define CONFIG_IEEE802154_DSME_MIN_COORD_LQI         (100U)
 #endif
 
 /**
