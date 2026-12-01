@@ -1084,11 +1084,23 @@ static void test_ieee802154_dst_filter_bcast_long(void)
                                                    &long_addr));
 }
 
+static ieee802154_frame_filter_conf_t _default_conf(void)
+{
+    ieee802154_frame_filter_conf_t conf = {
+        .ext_addr = { .uint64.u64 = TEST_UINT64 },
+        .short_addr = byteorder_htons(TEST_UINT16),
+        .panid = TEST_UINT16 + 1,
+        .config_flags = 0,
+    };
+
+    return conf;
+}
+
 static void test_ieee802154_frame_filter_type_unsupported(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
+    const network_uint16_t exp_addr = conf.short_addr;
     /* reserved (0b100), Multipurpose, Fragment and Extended frame types */
     const uint8_t unsupported_types[] = { IEEE802154_FCF_TYPE_RESERVED, 0x05, 0x06, 0x07 };
 
@@ -1098,137 +1110,109 @@ static void test_ieee802154_frame_filter_type_unsupported(void)
                                 TEST_UINT8,
                                 exp_pan.u8[0], exp_pan.u8[1],
                                 exp_addr.u8[1], exp_addr.u8[0] };
-        TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                             exp_pan.u16,
-                                                             exp_addr,
-                                                             &long_addr,
-                                                             false));
+
+        TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
     }
 }
 
 static void test_ieee802154_frame_filter_version_reserved(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
+    const network_uint16_t exp_addr = conf.short_addr;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_VERS_MASK | IEEE802154_FCF_DST_ADDR_SHORT,
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             exp_addr.u8[1], exp_addr.u8[0] };
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         false));
+
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_version_v2(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
+    const network_uint16_t exp_addr = conf.short_addr;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_VERS_V2 | IEEE802154_FCF_DST_ADDR_SHORT,
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             exp_addr.u8[1], exp_addr.u8[0] };
+
     /* TODO if this test fail because we support version 2 frames, remove the test */
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         false));
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_version_v0(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
+    const network_uint16_t exp_addr = conf.short_addr;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_VERS_V0 | IEEE802154_FCF_DST_ADDR_SHORT,
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             exp_addr.u8[1], exp_addr.u8[0] };
-    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(mhr,
-                                                        exp_pan.u16,
-                                                        exp_addr,
-                                                        &long_addr,
-                                                        false));
+
+    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_imm_ack_v0(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_ACK,
                             IEEE802154_FCF_VERS_V0,
                             TEST_UINT8 };
-    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(mhr,
-                                                        exp_pan.u16,
-                                                        exp_addr,
-                                                        &long_addr,
-                                                        false));
+
+    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_imm_ack_v1(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_ACK,
                             IEEE802154_FCF_VERS_V1,
                             TEST_UINT8 };
-    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(mhr,
-                                                        exp_pan.u16,
-                                                        exp_addr,
-                                                        &long_addr,
-                                                        false));
+
+    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_beacon_pan(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_SRC_ADDR_SHORT,
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             src.u8[1], src.u8[0] };
-    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(mhr,
-                                                        exp_pan.u16,
-                                                        exp_addr,
-                                                        &long_addr,
-                                                        false));
+
+    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_beacon_pan_fail(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_SRC_ADDR_SHORT,
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             src.u8[1], src.u8[0] };
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16 + 1,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         false));
+
+    /* different PAN */
+    conf.panid = TEST_UINT16 + 2;
+
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_beacon_pan_bcast(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint64_t src = byteorder_htonll(TEST_UINT64 + 1);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_SRC_ADDR_LONG,
@@ -1236,34 +1220,28 @@ static void test_ieee802154_frame_filter_beacon_pan_bcast(void)
                             exp_pan.u8[0], exp_pan.u8[1],
                             src.u8[7], src.u8[6], src.u8[5], src.u8[4],
                             src.u8[3], src.u8[2], src.u8[1], src.u8[0] };
+
     /* macPanId is the broadcast PAN ID -> accept Beacons from any PAN */
-    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(mhr,
-                                                        0xFFFF,
-                                                        exp_addr,
-                                                        &long_addr,
-                                                        false));
+    conf.panid = 0xFFFF;
+
+    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_beacon_src_fail(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_SRC_ADDR_VOID,
                             TEST_UINT8 };
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         false));
+
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_beacon_dst_fail(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
+    const network_uint16_t exp_addr = conf.short_addr;
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON,
                             IEEE802154_FCF_VERS_V1 |
@@ -1273,51 +1251,44 @@ static void test_ieee802154_frame_filter_beacon_dst_fail(void)
                             exp_addr.u8[1], exp_addr.u8[0],
                             exp_pan.u8[0], exp_pan.u8[1],
                             src.u8[1], src.u8[0] };
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         false));
+
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_data_short(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
+    const network_uint16_t exp_addr = conf.short_addr;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_DST_ADDR_SHORT,
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             exp_addr.u8[1], exp_addr.u8[0] };
-    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(mhr,
-                                                        exp_pan.u16,
-                                                        exp_addr,
-                                                        &long_addr,
-                                                        false));
+
+    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_data_short_fail(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
+    const network_uint16_t exp_addr = conf.short_addr;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_DST_ADDR_SHORT,
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             exp_addr.u8[1], exp_addr.u8[0] };
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16,
-                                                         byteorder_htons(exp_addr.u16 + 1),
-                                                         &long_addr,
-                                                         false));
+
+    /* frame is not addressed to us */
+    conf.short_addr = byteorder_htons(TEST_UINT16 + 1);
+
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_maccmd_bcast(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
     const uint8_t pan_bcast[] = IEEE802154_PANID_BCAST;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_MACCMD,
                             IEEE802154_FCF_VERS_V1 |
@@ -1325,73 +1296,63 @@ static void test_ieee802154_frame_filter_maccmd_bcast(void)
                             TEST_UINT8,
                             pan_bcast[0], pan_bcast[1],
                             ieee802154_addr_bcast[0], ieee802154_addr_bcast[1] };
-    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(mhr,
-                                                        TEST_UINT16,
-                                                        exp_addr,
-                                                        &long_addr,
-                                                        false));
+
+    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_pan_coord_data(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_SRC_ADDR_SHORT,
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             src.u8[1], src.u8[0] };
-    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(mhr,
-                                                        exp_pan.u16,
-                                                        exp_addr,
-                                                        &long_addr,
-                                                        true));
+
+    conf.config_flags |= IEEE802154_FRAME_FILTER_IS_PAN_COORD;
+
+    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_not_pan_coord_data_fail(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_SRC_ADDR_SHORT,
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             src.u8[1], src.u8[0] };
+
     /* not the PAN coordinator */
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         false));
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_pan_coord_pan_fail(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_SRC_ADDR_SHORT,
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             src.u8[1], src.u8[0] };
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16 + 1,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         true));
+
+    /* PAN coordinator of a different PAN */
+    conf.config_flags |= IEEE802154_FRAME_FILTER_IS_PAN_COORD;
+    conf.panid = TEST_UINT16 + 2;
+
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_pan_coord_maccmd(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint64_t src = byteorder_htonll(TEST_UINT64 + 1);
     /* e.g. Data Request */
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_MACCMD,
@@ -1400,52 +1361,42 @@ static void test_ieee802154_frame_filter_pan_coord_maccmd(void)
                             exp_pan.u8[0], exp_pan.u8[1],
                             src.u8[7], src.u8[6], src.u8[5], src.u8[4],
                             src.u8[3], src.u8[2], src.u8[1], src.u8[0] };
-    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(mhr,
-                                                        exp_pan.u16,
-                                                        exp_addr,
-                                                        &long_addr,
-                                                        true));
+
+    conf.config_flags |= IEEE802154_FRAME_FILTER_IS_PAN_COORD;
+
+    TEST_ASSERT_EQUAL_INT(true, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_pan_coord_data_no_addr_fail(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    ieee802154_frame_filter_conf_t conf = _default_conf();
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_VERS_V1 |
                                 IEEE802154_FCF_DST_ADDR_VOID | IEEE802154_FCF_SRC_ADDR_VOID,
                             TEST_UINT8 };
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         true));
+
+    conf.config_flags |= IEEE802154_FRAME_FILTER_IS_PAN_COORD;
+
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_beacon_pancomp_fail(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     /* v0/v1 Beacon must not use PAN ID compression */
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON | IEEE802154_FCF_PAN_COMP,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_SRC_ADDR_SHORT,
                             TEST_UINT8,
                             src.u8[1], src.u8[0] };
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         false));
+
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_beacon_src_resv_fail(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     /* reserved Source Addressing Mode */
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON,
@@ -1453,18 +1404,14 @@ static void test_ieee802154_frame_filter_beacon_src_resv_fail(void)
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             src.u8[1], src.u8[0] };
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         false));
+
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_frame_filter_data_dst_resv_fail(void)
 {
-    const network_uint16_t exp_addr = byteorder_htons(TEST_UINT16);
-    const eui64_t long_addr = {.uint64.u64 = TEST_UINT64};
-    const le_uint16_t exp_pan = byteorder_htols(TEST_UINT16 + 1);
+    ieee802154_frame_filter_conf_t conf = _default_conf();
+    const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     /* reserved Destination Addressing Mode, must not be treated as
      * "no destination" and accepted by the PAN coordinator */
@@ -1474,11 +1421,10 @@ static void test_ieee802154_frame_filter_data_dst_resv_fail(void)
                             TEST_UINT8,
                             exp_pan.u8[0], exp_pan.u8[1],
                             src.u8[1], src.u8[0] };
-    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(mhr,
-                                                         exp_pan.u16,
-                                                         exp_addr,
-                                                         &long_addr,
-                                                         true));
+
+    conf.config_flags |= IEEE802154_FRAME_FILTER_IS_PAN_COORD;
+
+    TEST_ASSERT_EQUAL_INT(false, ieee802154_frame_filter(&conf, mhr));
 }
 
 static void test_ieee802154_get_seq(void)
