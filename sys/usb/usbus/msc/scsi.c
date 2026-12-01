@@ -21,6 +21,7 @@
 #include "board.h"
 
 #include <inttypes.h>
+#include <stdbool.h>
 #include <string.h>
 
 #define ENABLE_DEBUG 0
@@ -29,6 +30,38 @@
 static void _rx_ready(usbus_msc_device_t *msc)
 {
     usbus_event_post(msc->usbus, &msc->rx_event);
+}
+
+static bool _lun_valid(usbus_msc_device_t *msc, uint8_t lun)
+{
+    /* the LUN comes from the host and may refer to a slot without MTD device,
+     * e.g. after usbus_msc_remove_lun() while attached */
+    return (lun < MTD_NUMOF) && (msc->lun_dev[lun].mtd != NULL);
+}
+
+static void _scsi_lun_invalid(usbus_msc_device_t *msc, msc_cbw_buf_t *cbw)
+{
+    DEBUG("[msc]: no MTD device for LUN %u, command 0x%02x failed\n",
+          (unsigned)cbw->lun, (unsigned)cbw->cb[0]);
+
+    msc->cmd.status = USB_MSC_CSW_STATUS_COMMAND_FAILED;
+
+    if ((cbw->data_len != 0) && ((cbw->flags & USB_MSC_CBW_FLAG_IN) != 0)) {
+        /* End the data-in stage with a zero-length packet, the CSW follows
+         * when it is sent. A CSW queued on a stalled bulk-in endpoint gets
+         * lost, the host then waits for it until its command timeout. */
+        msc->state = WAIT_FOR_TRANSFER;
+        usbdev_ep_xmit(msc->ep_in->ep, msc->in_buf, 0);
+        return;
+    }
+    if (cbw->data_len != 0) {
+        /* refuse the data-out stage, the CSW goes over bulk-in */
+        static const usbopt_enable_t enable = USBOPT_ENABLE;
+
+        usbdev_ep_set(msc->ep_out->ep, USBOPT_EP_STALL, &enable,
+                      sizeof(usbopt_enable_t));
+    }
+    msc->state = GEN_CSW;
 }
 
 static void _scsi_test_unit_ready(usbus_handler_t *handler,  msc_cbw_buf_t *cbw)
@@ -303,6 +336,22 @@ void usbus_msc_scsi_process_cmd(usbus_t *usbus, usbus_handler_t *handler,
     msc->cmd.status = 0;
     msc->cmd.len = 0;
     msc->cmd.lun = cbw->lun;
+
+    /* commands that access the MTD device of the LUN */
+    switch (cbw->cb[0]) {
+    case SCSI_TEST_UNIT_READY:
+    case SCSI_READ_FORMAT_CAPACITIES:
+    case SCSI_READ_CAPACITY:
+    case SCSI_READ10:
+    case SCSI_WRITE10:
+        if (!_lun_valid(msc, cbw->lun)) {
+            _scsi_lun_invalid(msc, cbw);
+            return;
+        }
+        break;
+    default:
+        break;
+    }
 
     switch (cbw->cb[0]) {
     case SCSI_TEST_UNIT_READY:

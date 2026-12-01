@@ -61,6 +61,29 @@ static const usbus_descr_gen_funcs_t _msc_descriptor = {
     .len_type = USBUS_DESCR_LEN_FIXED,
 };
 
+static void _xfer_fail(usbus_msc_device_t *msc, bool in)
+{
+    /* LUN was removed during a transfer, end it and fail the command */
+    DEBUG("[msc]: no MTD device for LUN %u during transfer\n", (unsigned)msc->cmd.lun);
+    msc->block_nb = 0;
+    msc->block_offset = 0;
+    msc->cmd.len = 0;
+    msc->cmd.status = USB_MSC_CSW_STATUS_COMMAND_FAILED;
+    if (in) {
+        /* end the data-in stage with a zero-length packet, the CSW follows
+         * when it is sent (a CSW on a stalled bulk-in endpoint gets lost) */
+        msc->state = WAIT_FOR_TRANSFER;
+        usbdev_ep_xmit(msc->ep_in->ep, msc->in_buf, 0);
+    }
+    else {
+        static const usbopt_enable_t enable = USBOPT_ENABLE;
+
+        usbdev_ep_set(msc->ep_out->ep, USBOPT_EP_STALL, &enable,
+                      sizeof(usbopt_enable_t));
+        msc->state = GEN_CSW;
+    }
+}
+
 static void _write_xfer(usbus_msc_device_t *msc)
 {
     uint8_t lun = msc->cmd.lun;
@@ -72,6 +95,11 @@ static void _write_xfer(usbus_msc_device_t *msc)
 
     /* Check if we have a block to read and transfer */
     if (!msc->block_nb) {
+        return;
+    }
+
+    if (mtd == NULL) {
+        _xfer_fail(msc, false);
         return;
     }
 
@@ -135,6 +163,12 @@ static void _read_xfer(usbus_msc_device_t *msc)
     mtd_dev_t *mtd = msc->lun_dev[lun].mtd;
     uint32_t block_size = msc->lun_dev[lun].block_size;
     int ret;
+
+    if (msc->block_nb && (mtd == NULL)) {
+        _xfer_fail(msc, true);
+        return;
+    }
+
     /* Check if we have a block to read and transfer */
     if (msc->block_nb) {
         /* read buffer from mtd device */
