@@ -1084,7 +1084,7 @@ static void test_ieee802154_dst_filter_bcast_long(void)
                                                    &long_addr));
 }
 
-static ieee802154_frame_filter_conf_t _default_conf(void)
+static ieee802154_frame_filter_conf_t _test_conf(void)
 {
     ieee802154_frame_filter_conf_t conf = {
         .ext_addr = { .uint64.u64 = TEST_UINT64 },
