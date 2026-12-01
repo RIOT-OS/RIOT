@@ -38,7 +38,7 @@ class TestGNRCICMPv6Echo(riotctrl_shell_tests.testcase_base.TestBase):
         cls.shell = EchoShellInteraction(cls.ctrl)
 
     def setUp(self):
-        self.shell.reboot()
+        self.restart_node()
         # in case some board decides to put some "> " into its boot message...
         self.flush_term()
         super().setUp()
@@ -130,7 +130,7 @@ class TestGNRCIPv6NIB(riotctrl_shell_tests.testcase_base.TestBase):
         cls.shell = NIBShellInteraction(cls.ctrl)
 
     def setUp(self):
-        self.shell.reboot()
+        self.restart_node()
         # in case some board decides to put some "> " into its boot message...
         self.flush_term()
         super().setUp()

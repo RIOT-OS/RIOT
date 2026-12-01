@@ -16,6 +16,7 @@ import re
 import unittest
 
 import pexpect
+from riotctrl.shell import ShellInteractionParser
 
 import riotctrl_shell.netif
 import riotctrl_shell.od
@@ -41,6 +42,25 @@ class IfconfigTestShell(
             yield res
         finally:
             self.set_dump_send(False)
+
+    def get_netif(self, typ: str):
+        res = self.cmd(f"get_netif {typ}")
+        if "error:" in res or "usage:" in res:
+            raise RuntimeError(res)
+        return res
+
+
+class GetNetifParser(ShellInteractionParser):
+    def __init__(self):
+        self.netif_c = re.compile(r"(?P<type>\S+) PID = (?P<pid>\d+)")
+
+    def parse(self, cmd_output):
+        for line in cmd_output.splitlines():
+            if match := self.netif_c.search(line):
+                res = match.groupdict()
+                res["pid"] = int(res["pid"])
+                return res
+        raise ValueError("Unable to find netif PID")
 
 
 class TestNetifGNRC(riotctrl_shell_tests.testcase_base.TestBase):
@@ -678,20 +698,17 @@ class TestNetifGNRC(riotctrl_shell_tests.testcase_base.TestBase):
         cls.shell = IfconfigTestShell(cls.ctrl)
 
     def setUp(self):
-        res = self.shell.reboot()
+        self.restart_node()
         # in case some board decides to put some "> " into its boot message...
-        res = self.consume_remaining_help_text(res)
-        c_eth_pid = re.compile(r"Started Ethernet interface on PID (\d+)\.")
-        c_802154_pid = re.compile(r"Started IEEE 802\.15\.4 interface on PID (\d+)\.")
-        self.eth_pid = None
-        self.ieee802154_pid = None
-        for line in res.splitlines():
-            if match := c_eth_pid.match(line):
-                self.eth_pid = int(match[1])
-            if match := c_802154_pid.match(line):
-                self.ieee802154_pid = int(match[1])
-        assert self.eth_pid is not None, "Could not identify Ethernet PID"
-        assert self.ieee802154_pid is not None, "Could not identify IEEE 802.15.4 PID"
+        self.consume_remaining_help_text("")
+        netif_parser = GetNetifParser()
+
+        res = self.shell.get_netif("eth")
+        self.eth_pid = netif_parser.parse(res)["pid"]
+
+        res = self.shell.get_netif("802154")
+        self.ieee802154_pid = netif_parser.parse(res)["pid"]
+
         self.set_exp = {
             self.eth_pid: self.ETH_SET_EXP,
             self.ieee802154_pid: self.IEEE802154_SET_EXP,

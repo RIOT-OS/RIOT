@@ -86,7 +86,38 @@ static int _set_dump_send(int argc, char **argv)
     return 0;
 }
 
+static int _get_netif(int argc, char **argv)
+{
+    gnrc_netif_t *netif;
+
+    if (argc < 2) {
+        printf("usage: %s {eth|802154}\n", argv[0]);
+        return 1;
+    }
+
+    if (strcmp(argv[1], "eth") == 0) {
+        netif = &_eth_netif;
+    }
+    else if (strcmp(argv[1], "802154") == 0) {
+        netif = &_ieee802154_netif;
+    }
+    else {
+        printf("error: unknown interface type \"%s\".\n", argv[1]);
+        return 1;
+    }
+
+    if (netif->pid == KERNEL_PID_UNDEF) {
+        printf("error: %s interface uninitialized.\n", argv[1]);
+        return 1;
+    }
+
+    printf("%s PID = %d\n", argv[1], netif->pid);
+
+    return 0;
+}
+
 SHELL_COMMAND(set_dump_send, "Set if interfaces should dump sent packets", _set_dump_send);
+SHELL_COMMAND(get_netif, "Get mock interface by type", _get_netif);
 
 static int _send_eth(netdev_t *netdev, const iolist_t *iolist)
 {
