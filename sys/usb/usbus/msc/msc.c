@@ -323,13 +323,18 @@ int usbus_msc_remove_lun(usbus_t *usbus, mtd_dev_t *dev)
             msc->lun_dev[i].mtd = NULL;
             msc->lun_dev[i].block_size = 0;
             msc->lun_dev[i].block_nb = 0;
+
+            /* Release the block buffer with the last LUN */
+            if (_get_lun(msc) == 0) {
+                free(msc->buffer);
+                msc->buffer = NULL;
+                msc->buffer_size = 0;
+            }
             return 0;
         }
     }
 
-    /* No more slots available */
-    free(msc->buffer);
-    msc->buffer = NULL;
+    /* MTD device is not exported */
     return -ENODEV;
 }
 

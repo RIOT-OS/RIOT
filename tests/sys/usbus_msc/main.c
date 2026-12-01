@@ -106,7 +106,7 @@ static int _cmd_remove_lun(int argc, char **argv)
     }
     mtd_dev = mtd_dev_get(dev);
     ret = usbus_msc_remove_lun(usbus, mtd_dev);
-    if (ret == -EAGAIN) {
+    if (ret == -ENODEV) {
         printf("MTD device was not registered\n");
     }
     return 0;
