@@ -20,15 +20,19 @@ class TestBase(unittest.TestCase):
     def setUpClass(cls):
         cls.ctrl = RIOTCtrl()
         cls.ctrl.reset()
+        cls._init_term()
+        cls.logger = logging.getLogger(cls.__name__)
+        if cls.DEBUG:
+            cls.logger.setLevel(logging.DEBUG)
+
+    @classmethod
+    def _init_term(cls):
         cls.sleep_after_restart()
         cls.ctrl.start_term()
         if cls.DEBUG:
             cls.ctrl.term.logfile = sys.stdout
         cls.flush_term()
         cls.init_shell_interaction()
-        cls.logger = logging.getLogger(cls.__name__)
-        if cls.DEBUG:
-            cls.logger.setLevel(logging.DEBUG)
 
     @classmethod
     def tearDownClass(cls):
@@ -41,6 +45,24 @@ class TestBase(unittest.TestCase):
         # the serial terminal. This gives time for stdio to be ready.
         if MAKE_TERM_CONNECT_DELAY > 0:
             time.sleep(MAKE_TERM_CONNECT_DELAY)
+
+    @classmethod
+    def restart_node(cls, check_reboot_text=None):
+        if MAKE_TERM_CONNECT_DELAY > 0:
+            # fully reset node and reconnect to UART over USB after it got destroyed
+            # in reset
+            cls.ctrl.stop_term()
+            cls.ctrl.reset()
+            cls._init_term()
+        else:
+            assert hasattr(cls.shell, "reboot"), (
+                "Restart node requires Reboot ShellInteraction. "
+                f"Please inherit for `cls.shell` ({type(cls.shell)})."
+            )
+            # Just a power-cycle is enough
+            res = cls.shell.reboot()
+            if check_reboot_text:
+                check_reboot_text(res)
 
     def setUp(self):
         self.flush_term()
