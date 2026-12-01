@@ -171,8 +171,10 @@ class TestCordEp(riotctrl_shell_tests.testcase_base.TestBase):
         cls.shell = CordEpWithMain(cls.ctrl)
 
     def tearDown(self):
-        res = self.shell.reboot()
-        assert "Starting riotctrl_shell.cord_ep test" in res
+        def check_reboot_text(res):
+            assert "Starting riotctrl_shell.cord_ep test" in res
+
+        self.restart_node(check_reboot_text)
         self.flush_term()
 
     def preload_and_check_response(self, response):
