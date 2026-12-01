@@ -330,7 +330,7 @@ class TestUDPServer(riotctrl_shell_tests.testcase_base.TestBase):
         cls.shell = UDPServerTestShell(cls.ctrl)
 
     def setUp(self):
-        self.shell.reboot()
+        self.restart_node()
         self.flush_term()
         super().setUp()
 
