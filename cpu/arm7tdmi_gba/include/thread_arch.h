@@ -25,7 +25,7 @@ extern "C" {
 
 #ifndef DOXYGEN /* Doxygen is in core/include/thread.h */
 
-static __attribute__((target("arm"))) __attribute__((noinline)) void _actual_yield(void)
+static __attribute__((target("arm"), noinline)) void _actual_yield(void)
 {
     if (irq_is_in()) {
         sched_context_switch_request = 1;
