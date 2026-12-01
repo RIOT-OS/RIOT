@@ -1098,7 +1098,7 @@ static ieee802154_frame_filter_conf_t _test_conf(void)
 
 static void test_ieee802154_frame_filter_type_unsupported(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t exp_addr = conf.short_addr;
     /* reserved (0b100), Multipurpose, Fragment and Extended frame types */
@@ -1117,7 +1117,7 @@ static void test_ieee802154_frame_filter_type_unsupported(void)
 
 static void test_ieee802154_frame_filter_version_reserved(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t exp_addr = conf.short_addr;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
@@ -1131,7 +1131,7 @@ static void test_ieee802154_frame_filter_version_reserved(void)
 
 static void test_ieee802154_frame_filter_version_v2(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t exp_addr = conf.short_addr;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
@@ -1146,7 +1146,7 @@ static void test_ieee802154_frame_filter_version_v2(void)
 
 static void test_ieee802154_frame_filter_version_v0(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t exp_addr = conf.short_addr;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
@@ -1160,7 +1160,7 @@ static void test_ieee802154_frame_filter_version_v0(void)
 
 static void test_ieee802154_frame_filter_imm_ack_v0(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_ACK,
                             IEEE802154_FCF_VERS_V0,
                             TEST_UINT8 };
@@ -1170,7 +1170,7 @@ static void test_ieee802154_frame_filter_imm_ack_v0(void)
 
 static void test_ieee802154_frame_filter_imm_ack_v1(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_ACK,
                             IEEE802154_FCF_VERS_V1,
                             TEST_UINT8 };
@@ -1180,7 +1180,7 @@ static void test_ieee802154_frame_filter_imm_ack_v1(void)
 
 static void test_ieee802154_frame_filter_beacon_pan(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON,
@@ -1194,7 +1194,7 @@ static void test_ieee802154_frame_filter_beacon_pan(void)
 
 static void test_ieee802154_frame_filter_beacon_pan_fail(void)
 {
-    ieee802154_frame_filter_conf_t conf = _default_conf();
+    ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON,
@@ -1211,7 +1211,7 @@ static void test_ieee802154_frame_filter_beacon_pan_fail(void)
 
 static void test_ieee802154_frame_filter_beacon_pan_bcast(void)
 {
-    ieee802154_frame_filter_conf_t conf = _default_conf();
+    ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint64_t src = byteorder_htonll(TEST_UINT64 + 1);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON,
@@ -1229,7 +1229,7 @@ static void test_ieee802154_frame_filter_beacon_pan_bcast(void)
 
 static void test_ieee802154_frame_filter_beacon_src_fail(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON,
                             IEEE802154_FCF_VERS_V1 | IEEE802154_FCF_SRC_ADDR_VOID,
                             TEST_UINT8 };
@@ -1239,7 +1239,7 @@ static void test_ieee802154_frame_filter_beacon_src_fail(void)
 
 static void test_ieee802154_frame_filter_beacon_dst_fail(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t exp_addr = conf.short_addr;
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
@@ -1257,7 +1257,7 @@ static void test_ieee802154_frame_filter_beacon_dst_fail(void)
 
 static void test_ieee802154_frame_filter_data_short(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t exp_addr = conf.short_addr;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
@@ -1271,7 +1271,7 @@ static void test_ieee802154_frame_filter_data_short(void)
 
 static void test_ieee802154_frame_filter_data_short_fail(void)
 {
-    ieee802154_frame_filter_conf_t conf = _default_conf();
+    ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t exp_addr = conf.short_addr;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
@@ -1288,7 +1288,7 @@ static void test_ieee802154_frame_filter_data_short_fail(void)
 
 static void test_ieee802154_frame_filter_maccmd_bcast(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const uint8_t pan_bcast[] = IEEE802154_PANID_BCAST;
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_MACCMD,
                             IEEE802154_FCF_VERS_V1 |
@@ -1302,7 +1302,7 @@ static void test_ieee802154_frame_filter_maccmd_bcast(void)
 
 static void test_ieee802154_frame_filter_pan_coord_data(void)
 {
-    ieee802154_frame_filter_conf_t conf = _default_conf();
+    ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
@@ -1318,7 +1318,7 @@ static void test_ieee802154_frame_filter_pan_coord_data(void)
 
 static void test_ieee802154_frame_filter_not_pan_coord_data_fail(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
@@ -1333,7 +1333,7 @@ static void test_ieee802154_frame_filter_not_pan_coord_data_fail(void)
 
 static void test_ieee802154_frame_filter_pan_coord_pan_fail(void)
 {
-    ieee802154_frame_filter_conf_t conf = _default_conf();
+    ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
@@ -1351,7 +1351,7 @@ static void test_ieee802154_frame_filter_pan_coord_pan_fail(void)
 
 static void test_ieee802154_frame_filter_pan_coord_maccmd(void)
 {
-    ieee802154_frame_filter_conf_t conf = _default_conf();
+    ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint64_t src = byteorder_htonll(TEST_UINT64 + 1);
     /* e.g. Data Request */
@@ -1369,7 +1369,7 @@ static void test_ieee802154_frame_filter_pan_coord_maccmd(void)
 
 static void test_ieee802154_frame_filter_pan_coord_data_no_addr_fail(void)
 {
-    ieee802154_frame_filter_conf_t conf = _default_conf();
+    ieee802154_frame_filter_conf_t conf = _test_conf();
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_VERS_V1 |
                                 IEEE802154_FCF_DST_ADDR_VOID | IEEE802154_FCF_SRC_ADDR_VOID,
@@ -1382,7 +1382,7 @@ static void test_ieee802154_frame_filter_pan_coord_data_no_addr_fail(void)
 
 static void test_ieee802154_frame_filter_beacon_pancomp_fail(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     /* v0/v1 Beacon must not use PAN ID compression */
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON | IEEE802154_FCF_PAN_COMP,
@@ -1395,7 +1395,7 @@ static void test_ieee802154_frame_filter_beacon_pancomp_fail(void)
 
 static void test_ieee802154_frame_filter_beacon_src_resv_fail(void)
 {
-    const ieee802154_frame_filter_conf_t conf = _default_conf();
+    const ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     /* reserved Source Addressing Mode */
@@ -1410,7 +1410,7 @@ static void test_ieee802154_frame_filter_beacon_src_resv_fail(void)
 
 static void test_ieee802154_frame_filter_data_dst_resv_fail(void)
 {
-    ieee802154_frame_filter_conf_t conf = _default_conf();
+    ieee802154_frame_filter_conf_t conf = _test_conf();
     const le_uint16_t exp_pan = byteorder_htols(conf.panid);
     const network_uint16_t src = byteorder_htons(TEST_UINT16 + 2);
     /* reserved Destination Addressing Mode, must not be treated as
