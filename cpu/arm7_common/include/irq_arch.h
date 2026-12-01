@@ -24,14 +24,14 @@ extern "C" {
 
 #define IRQ_MASK 0x00000080
 
-static __attribute__((target("arm"))) __attribute__((noinline)) unsigned __get_cpsr(void)
+static __attribute__((target("arm"), noinline)) unsigned __get_cpsr(void)
 {
     unsigned long retval;
     __asm__ volatile(".arm\n mrs  %0, cpsr" : "=r"(retval) : /* no inputs */ : "memory");
     return retval;
 }
 
-static __attribute__((target("arm"))) __attribute__((noinline)) void __set_cpsr(unsigned val)
+static __attribute__((target("arm"), noinline)) void __set_cpsr(unsigned val)
 {
     __asm__ volatile(".arm\n msr  cpsr, %0" : /* no outputs */ : "r"(val) : "memory");
 }

@@ -87,7 +87,7 @@ static void gba_irq_handler(void)
     GBA_IF = GBA_IF_CLEAR_ALL;
 }
 
-static __attribute__((target("arm"))) __attribute((naked)) void gba_irq_trap(void)
+static __attribute__((target("arm"), naked)) void gba_irq_trap(void)
 {
     __asm__ volatile (
         ".arm\n"
