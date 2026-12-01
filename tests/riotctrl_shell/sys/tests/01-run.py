@@ -54,7 +54,7 @@ class TestReboot(TestBase):
     def init_shell_interaction(cls):
         cls.shell = riotctrl_shell.sys.Reboot(cls.ctrl)
 
-    def test_help(self):
+    def test_reboot(self):
         def check_reboot_text(reboot_output):
             assert self.SHELL_CMD_NOT_FOUND not in reboot_output
             # check for occurrence of test start-up print in output until next prompt
@@ -72,7 +72,7 @@ class TestVersion(TestBase):
     def init_shell_interaction(cls):
         cls.shell = riotctrl_shell.sys.Version(cls.ctrl)
 
-    def test_help(self):
+    def test_version(self):
         version_text = self.shell.version()
         assert version_text
         assert self.SHELL_CMD_NOT_FOUND not in version_text
