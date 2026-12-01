@@ -790,7 +790,7 @@ static inline uint8_t ieee802154_get_frame_version(const uint8_t *mhr)
  */
 static inline ieee802154_src_addr_mode_t ieee802154_get_src_mode(const uint8_t *mhr)
 {
-    return (mhr[1] & IEEE802154_FCF_SRC_ADDR_MASK);
+    return (ieee802154_src_addr_mode_t)(mhr[1] & IEEE802154_FCF_SRC_ADDR_MASK);
 }
 
 /**
@@ -804,7 +804,7 @@ static inline ieee802154_src_addr_mode_t ieee802154_get_src_mode(const uint8_t *
  */
 static inline ieee802154_dst_addr_mode_t ieee802154_get_dst_mode(const uint8_t *mhr)
 {
-    return (mhr[1] & IEEE802154_FCF_DST_ADDR_MASK);
+    return (ieee802154_dst_addr_mode_t)(mhr[1] & IEEE802154_FCF_DST_ADDR_MASK);
 }
 
 /**
