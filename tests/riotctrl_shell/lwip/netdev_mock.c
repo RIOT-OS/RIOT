@@ -22,6 +22,7 @@
 #include "net/netdev_test.h"
 #include "net/netif.h"
 #include "od.h"
+#include "shell.h"
 #include "test_utils/expect.h"
 
 typedef struct {
@@ -44,6 +45,41 @@ static lwip_netif_t _eth_netif, _ieee802154_netif;
 static netdev_test_t _eth_dev, _ieee802154_dev;
 static _netdev_test_state_t _eth_dev_state, _ieee802154_dev_state;
 static uint8_t _eth_local_mac[] = ETH_LOCAL_MAC;
+
+static int _get_netif(int argc, char **argv)
+{
+    char netif_name[CONFIG_NETIF_NAMELENMAX];
+    lwip_netif_t *netif;
+
+    if (argc < 2) {
+        printf("usage: %s {eth|802154}\n", argv[0]);
+        return 1;
+    }
+
+    if (strcmp(argv[1], "eth") == 0) {
+        netif = &_eth_netif;
+    }
+    else if (strcmp(argv[1], "802154") == 0) {
+        netif = &_ieee802154_netif;
+    }
+    else {
+        printf("error: unknown interface type \"%s\".\n", argv[1]);
+        return 1;
+    }
+
+    if (netif_get_name(&netif->common_netif, netif_name) <= 0) {
+        puts("error: Unable to get network name");
+    }
+    else {
+        printf("Started Ethernet interface %s.\n", netif_name);
+    }
+
+    printf("%s name = %s\n", argv[1], netif_name);
+
+    return 0;
+}
+
+SHELL_COMMAND(get_netif, "Get mock interface by type", _get_netif);
 
 static int _get_eth_device_type(netdev_t *netdev, void *value, size_t max_len)
 {
