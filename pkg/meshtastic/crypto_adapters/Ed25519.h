@@ -29,25 +29,25 @@
 
 class Ed25519 {
 public:
-    static void sign(uint8_t signature[64], const uint8_t privateKey[32],
-                     const uint8_t publicKey[32], const void *message, size_t len)
+    static void sign(uint8_t signature[64], const uint8_t ed_privkey[32],
+                     const uint8_t ed_pubkey[32], const void *message, size_t len)
     {
-        crypto_ed25519_sign(signature, privateKey, (uint8_t *)message, len);
+        crypto_ed25519_sign(signature, ed_privkey, (uint8_t *)message, len);
     }
-    static bool verify(const uint8_t signature[64], const uint8_t publicKey[32],
+    static bool verify(const uint8_t signature[64], const uint8_t ed_pubkey[32],
                        const void *message, size_t len)
     {
-        return crypto_ed25519_check(signature, publicKey, (const uint8_t *)message, len) == 0;
+        return crypto_ed25519_check(signature, ed_pubkey, (const uint8_t *)message, len) == 0;
     }
 
-    static void generatePrivateKey(uint8_t privateKey[32]){
-        CryptRNG.rand(privateKey,32);
+    static void generatePrivateKey(uint8_t ed_privkey[32]){
+        CryptRNG.rand(ed_privkey,32);
     }
-    static void derivePublicKey(uint8_t publicKey[32], const uint8_t privateKey[32]){
+    static void derivePublicKey(uint8_t ed_pubkey[32], const uint8_t ed_privkey[32]){
         uint8_t seed[32];
-        memcpy(seed,privateKey,32);
+        memcpy(seed,ed_privkey,32);
         uint8_t unused[32];
-        crypto_ed25519_key_pair(unused, publicKey, seed);
+        crypto_ed25519_key_pair(unused, ed_pubkey, seed);
     }
 
 protected:
