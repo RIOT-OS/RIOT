@@ -146,8 +146,8 @@ int16_t sx127x_read_rssi(const sx127x_t *dev);
 /**
  * @brief   Sets the transmission power of the PA Boost
  *
- * @param[in] dev                      The sx1276 device descriptor
- * @param[in] power                    Transmission power in dBm
+ * @param[in] dev       The sx1276 device descriptor
+ * @param[in] power     Transmission power in dBm
  *
  * @return success or error
  * @retval 0 on success
@@ -158,8 +158,8 @@ int sx1276_set_tx_power_pa_boost(const sx127x_t *dev, int8_t power);
 /**
  * @brief   Sets the transmission power of the RFO
  *
- * @param[in] dev                      The sx1276 device descriptor
- * @param[in] power                    Transmission power in dBm
+ * @param[in] dev       The sx1276 device descriptor
+ * @param[in] power     Transmission power in dBm
  *
  * @return success or error
  * @retval 0 on success
@@ -170,8 +170,8 @@ int sx1276_set_tx_power_rfo(const sx127x_t *dev, int8_t power);
 /**
  * @brief   Sets the transmission power of the PA Boost
  *
- * @param[in] dev                      The sx1272 device descriptor
- * @param[in] power                    Transmission power in dBm
+ * @param[in] dev       The sx1272 device descriptor
+ * @param[in] power     Transmission power in dBm
  *
  * @return success or error
  * @retval 0 on success
@@ -182,8 +182,8 @@ int sx1272_set_tx_power_pa_boost(const sx127x_t *dev, int8_t power);
 /**
  * @brief   Sets the transmission power of the RFO
  *
- * @param[in] dev                      The sx1272 device descriptor
- * @param[in] power                    Transmission power in dBm
+ * @param[in] dev       The sx1272 device descriptor
+ * @param[in] power     Transmission power in dBm
  *
  * @return success or error
  * @retval 0 on success

@@ -57,8 +57,8 @@ extern "C" {
 #endif
 
 #ifndef SX127X_PARAM_PASELECT
-#define SX127X_PARAM_PASELECT                            \
-    ((IS_ACTIVE(SX127X_HAS_RFO_PIN)      ? SX127X_PA_RFO    : 0) | \
+#  define SX127X_PARAM_PASELECT                            \
+    ((IS_ACTIVE(SX127X_HAS_RFO_PIN)      ? SX127X_PA_RFO   : 0) | \
      (IS_ACTIVE(SX127X_HAS_PA_BOOST_PIN) ? SX127X_PA_BOOST : 0))
 #endif
 
@@ -79,26 +79,26 @@ extern "C" {
 #endif
 
 #ifndef SX127X_PARAMS
-#if IS_USED(MODULE_SX127X_TX_SWITCH) || defined(MODULE_SX127X_RX_SWITCH)
-#define SX127X_PARAMS             { .spi            = SX127X_PARAM_SPI,          \
-                                    .nss_pin        = SX127X_PARAM_SPI_NSS,      \
-                                    .reset_pin      = SX127X_PARAM_RESET,        \
-                                    .dio0_pin       = SX127X_PARAM_DIO0,         \
-                                    .dio1_pin       = SX127X_PARAM_DIO1,         \
-                                    .dio2_pin       = SX127X_PARAM_DIO2,         \
-                                    .dio3_pin       = SX127X_PARAM_DIO3,         \
-                                    .rx_switch_pin  = SX127X_PARAM_RX_SWITCH,    \
-                                    .tx_switch_pin  = SX127X_PARAM_TX_SWITCH,    \
-                                    .paselect       = SX127X_PARAM_PASELECT }
+#if IS_USED(MODULE_SX127X_TX_SWITCH) || IS_USED(MODULE_SX127X_RX_SWITCH)
+#  define SX127X_PARAMS             { .spi            = SX127X_PARAM_SPI,          \
+                                      .nss_pin        = SX127X_PARAM_SPI_NSS,      \
+                                      .reset_pin      = SX127X_PARAM_RESET,        \
+                                      .dio0_pin       = SX127X_PARAM_DIO0,         \
+                                      .dio1_pin       = SX127X_PARAM_DIO1,         \
+                                      .dio2_pin       = SX127X_PARAM_DIO2,         \
+                                      .dio3_pin       = SX127X_PARAM_DIO3,         \
+                                      .rx_switch_pin  = SX127X_PARAM_RX_SWITCH,    \
+                                      .tx_switch_pin  = SX127X_PARAM_TX_SWITCH,    \
+                                      .paselect       = SX127X_PARAM_PASELECT }
 #else
-#define SX127X_PARAMS             { .spi       = SX127X_PARAM_SPI,          \
-                                    .nss_pin   = SX127X_PARAM_SPI_NSS,      \
-                                    .reset_pin = SX127X_PARAM_RESET,        \
-                                    .dio0_pin  = SX127X_PARAM_DIO0,         \
-                                    .dio1_pin  = SX127X_PARAM_DIO1,         \
-                                    .dio2_pin  = SX127X_PARAM_DIO2,         \
-                                    .dio3_pin  = SX127X_PARAM_DIO3,         \
-                                    .paselect  = SX127X_PARAM_PASELECT }
+#define SX127X_PARAMS               { .spi       = SX127X_PARAM_SPI,          \
+                                      .nss_pin   = SX127X_PARAM_SPI_NSS,      \
+                                      .reset_pin = SX127X_PARAM_RESET,        \
+                                      .dio0_pin  = SX127X_PARAM_DIO0,         \
+                                      .dio1_pin  = SX127X_PARAM_DIO1,         \
+                                      .dio2_pin  = SX127X_PARAM_DIO2,         \
+                                      .dio3_pin  = SX127X_PARAM_DIO3,         \
+                                      .paselect  = SX127X_PARAM_PASELECT }
 #endif
 #endif
 /**@}*/

@@ -785,6 +785,18 @@ static int _set_tx_power_pa(sx127x_t *dev, int8_t power)
     }
 }
 
+static int _get_rfo_threshold(bool force_rfo)
+{
+    if (force_rfo) {
+        return IS_USED(MODULE_SX1276) ? SX1276_PA_RFO_MAX_POWER :
+                                        SX1272_PA_RFO_MAX_POWER;
+    }
+    else {
+        return IS_USED(MODULE_SX1276) ? SX1276_PA_BOOST_MIN_POWER :
+                                        SX1272_PA_BOOST_MIN_POWER
+    }
+}
+
 int sx127x_set_tx_power(sx127x_t *dev, int8_t power)
 {
     DEBUG("[sx127x] Set power: %d\n", power);
@@ -793,7 +805,7 @@ int sx127x_set_tx_power(sx127x_t *dev, int8_t power)
     bool has_pa_boost = _has_pa_boost(dev);
     int ret_val = -EINVAL;
     if (has_rfo && has_pa_boost) {
-        int rfo_thresh = IS_ACTIVE(SX127X_PA_FORCE_RFO) ? 15 : 2;
+        int rfo_thresh = _get_rfo_threshold(IS_ACTIVE(SX127X_PA_FORCE_RFO));
         if (power < rfo_thresh) {
             ret_val = _set_tx_power_rfo(dev, power);
         }

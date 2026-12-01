@@ -245,7 +245,7 @@ int sx1276_set_tx_power_pa_boost(const sx127x_t *dev, int8_t power)
         padac_20dBm = SX127X_RF_PADAC_20DBM_ON;
     }
     else if ((power >= SX1276_PA_BOOST_MIN_POWER && power <= SX1276_PA_BOOST_MAX_POWER)) {
-        power_reg = power - 2; /* As per datasheet,
+        power_reg = power - 2; /* As per datasheet (SX1276 datasheet, Sec. 4.4),
                                   power_db = 17 - (15 - power_reg) */
         padac_20dBm = SX127X_RF_PADAC_20DBM_OFF;
     }
@@ -267,7 +267,8 @@ int sx1276_set_tx_power_pa_boost(const sx127x_t *dev, int8_t power)
 
 int sx1276_set_tx_power_rfo(const sx127x_t *dev, int8_t power)
 {
-    uint8_t max_power_reg, power_reg;
+    uint8_t max_power_reg;
+    uint8_t power_reg;
     if ((power < SX1276_PA_RFO_MIN_POWER) || (power > SX1276_PA_RFO_MAX_POWER)) {
         return -EINVAL;
     }
@@ -278,11 +279,11 @@ int sx1276_set_tx_power_rfo(const sx127x_t *dev, int8_t power)
         power_reg = 0;
     }
     else if (power < 0) {
-        max_power_reg = 0x02; /* Reduces maximum power by 3 dB */
+        max_power_reg = 0x02; /* Reduces maximum power by 3 dBm */
         power_reg = power + 0x03; /* Compensate the power offset */
     }
     else {
-        max_power_reg = 0x07; /* Sets to maximum power (15 dB) */
+        max_power_reg = 0x07; /* Sets to maximum power (15 dBm) */
         power_reg = power; /* No compensation required */
     }
     /* WARNING: SX127X masks are inverted (AND operation removes bits) */
@@ -341,7 +342,8 @@ int sx1272_set_tx_power_rfo(const sx127x_t *dev, int8_t power)
     }
     uint8_t pa_dac = sx127x_reg_read(dev, SX1272_REG_PADAC);
 
-    uint8_t power_reg = power + 1; /* As per datasheet, reference is -1 */
+    uint8_t power_reg = power + 1; /* As per datasheet (SX1272, Sec 6.3),
+                                      reference is -1 */
 
     /* WARNING: SX127X masks are inverted (AND operation removes bits) */
     uint8_t pa_config = (

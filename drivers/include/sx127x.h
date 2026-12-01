@@ -104,12 +104,16 @@ extern "C" {
 /** @} */
 
 #if !IS_ACTIVE(SX127X_HAS_RFO_PIN) && !IS_ACTIVE(SX127X_HAS_PA_BOOST_PIN)
-#error "sx127x: please add either sx127x_pa_config_rfo or sx127x_pa_config_pa_boost" \
-       "to FEATURES_REQUIRED."
+#  error "sx127x: please add either sx127x_pa_config_rfo or " \
+         "sx127x_pa_config_pa_boost to FEATURES_REQUIRED."
 #endif
 
+#if IS_USED(MODULE_SX1276) && IS_USED(MODULE_SX1272)
+#  error "sx127x: current driver does not support multiple SX127x variants in the same firmware"
+#end
+
 #ifndef SX127X_PA_FORCE_RFO
-#define SX127X_PA_FORCE_RFO              1
+# define SX127X_PA_FORCE_RFO             1
 #endif
 
 
@@ -231,8 +235,7 @@ typedef struct {
     gpio_t rx_switch_pin;               /**< Rx antenna switch */
     gpio_t tx_switch_pin;               /**< Tx antenna switch */
 #endif
-    uint8_t paselect;                   /**< Available power amplifier modes
-                                             (RFO or PABOOST) */
+    uint8_t paselect;                   /**< Available power amplifier modes (RFO or PABOOST) */
 } sx127x_params_t;
 
 /**
