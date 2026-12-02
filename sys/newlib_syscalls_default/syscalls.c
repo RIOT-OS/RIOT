@@ -640,19 +640,19 @@ int _kill(pid_t pid, int sig)
  *
  * @retval  0 on success
  * @retval  -1 on error, errno is set to the error code returned by
- *          @ref walltime_get
+ *          @ref walltime_get()
  */
 int _gettimeofday_r(struct _reent *r, struct timeval *restrict tp, void *restrict tzp)
 {
     (void)tzp;
     struct tm now;
     uint16_t ms;
-    int res = walltime_get(&now, &ms);
-    if (res < 0) {
-        r->_errno = -res;
+    int res = walltime_get_unix(&ms);
+    if (res == 0) {
+        r->_errno = -ms;
         return -1;
     }
-    tp->tv_sec = mktime(&now);
+    tp->tv_sec = res;
     tp->tv_usec = ms * US_PER_MS;
     return 0;
 }
