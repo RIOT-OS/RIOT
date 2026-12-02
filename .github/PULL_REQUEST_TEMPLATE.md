@@ -8,7 +8,7 @@ coding conventions, see https://github.com/RIOT-OS/RIOT/blob/master/CODING_CONVE
 <!--
 Issue authors are always welcome to create a PR or PR examples, sometimes this leads to some back 
 and forth between author and reviewer over minor things (e.g.: comments, formatting) - this might delay 
-the actual fixing of the issue. If you like your PR to be overtaken you may leave a note like this.
+the actual fixing of the issue. If you like your PR to be adopted you may leave a note like this.
 
 > [!NOTE]
 > This PR may as well be read as an issue with code attached and therefor be overtaken and referenced
