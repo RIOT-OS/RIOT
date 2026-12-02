@@ -11,7 +11,17 @@ UNIFLASH_PATH ?= "UNIFLASH_PATH unconfigured"
 # check which uniflash version is available, either 4.x or 3.x
 ifneq ("$(wildcard $(UNIFLASH_PATH)/dslite.sh)","")
   FLASHER ?= $(UNIFLASH_PATH)/dslite.sh
+  # Device command that DSLite runs once the image is written, for example
+  # PinReset, or none for no command. `dslite.sh --mode flash --config <ccxml>
+  # --list-device-cmds` lists the ones of a device.
+  UNIFLASH_POST_FLASH_CMD ?= none
   FFLAGS  = --config $(UNIFLASH_CONFIG_CCXML) $(FLASHFILE)
+  ifeq (,$(strip $(UNIFLASH_POST_FLASH_CMD)))
+    $(warning UNIFLASH_POST_FLASH_CMD is empty, no device command is run)
+  endif
+  ifneq (,$(filter-out none,$(UNIFLASH_POST_FLASH_CMD)))
+    FFLAGS += --post-flash-device-cmd $(UNIFLASH_POST_FLASH_CMD)
+  endif
   # configure uniflash for resetting target
   # xds110reset path changed in version UniFlash v4.4.0
   # Try to detect the newest one and fallback to only 'xds110reset'
