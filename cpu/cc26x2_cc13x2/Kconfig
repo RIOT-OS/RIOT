@@ -166,6 +166,14 @@ config CC26X2_CC13X2_RF_PA20
         TX power above the table of the standard PA selects the 20 dBm PA.
         The driver does not check any regulation.
 
+config CC26X2_CC13X2_RF_RX_BUF_NUMOF
+    int "Receive buffers"
+    default 4
+    help
+        Number of receive buffers, about 2 KiB each, at least 2. One stays
+        free for the RF Core, so up to this number minus one received frames
+        can wait to be read.
+
 endif # USEMODULE_CC26X2_CC13X2_RF
 
 source "$(RIOTCPU)/cc26xx_cc13xx/Kconfig"

@@ -19,6 +19,7 @@
  * @author          Luis A. Ruiz <luisan00@hotmail.com>
  */
 
+#include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -39,11 +40,17 @@ extern "C" {
 #endif
 
 /**
- * @brief   Number of receive buffers
+ * @brief   Number of receive buffers, at least 2
+ *
+ * Each one holds the longest MR-FSK frame. One stays free for the RF Core, so
+ * up to this number minus one received frames can wait to be read.
  */
 #ifndef CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF
 #  define CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF (4)
 #endif
+
+static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
+              "CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF must be 2 at least");
 
 /**
  * @name    SUN PHY frequency band identifiers
