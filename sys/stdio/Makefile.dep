@@ -1,0 +1,5 @@
+# native has enough memory to enable float and long long support by default
+ifneq (,$(filter native%,$(BOARD)))
+  DEFAULT_MODULE += printf_float
+  DEFAULT_MODULE += printf_long_long
+endif
