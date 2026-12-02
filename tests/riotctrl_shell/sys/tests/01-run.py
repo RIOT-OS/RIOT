@@ -54,12 +54,17 @@ class TestReboot(TestBase):
     def init_shell_interaction(cls):
         cls.shell = riotctrl_shell.sys.Reboot(cls.ctrl)
 
-    def test_help(self):
-        reboot_output = self.shell.reboot()
-        assert self.SHELL_CMD_NOT_FOUND not in reboot_output
-        # check for occurrence of test start-up print in output until next prompt
-        assert re.search(r"Starting riotctrl_shell.sys test\s*", reboot_output)
-        self.logger.debug(reboot_output)
+    def test_reboot(self):
+        def check_reboot_text(reboot_output):
+            assert self.SHELL_CMD_NOT_FOUND not in reboot_output
+            # check for occurrence of test start-up print in output until next prompt
+            assert re.search(r"Starting riotctrl_shell.sys test\s*", reboot_output)
+            self.logger.debug(reboot_output)
+
+        # restart_node calls reboot safely, but catches UART over USB devices that
+        # destroy the device before reboot can finish, check_reboot_text is called
+        # if and only if reboot was called (and finished) for real.
+        self.restart_node(check_reboot_text)
 
 
 class TestVersion(TestBase):
@@ -67,7 +72,7 @@ class TestVersion(TestBase):
     def init_shell_interaction(cls):
         cls.shell = riotctrl_shell.sys.Version(cls.ctrl)
 
-    def test_help(self):
+    def test_version(self):
         version_text = self.shell.version()
         assert version_text
         assert self.SHELL_CMD_NOT_FOUND not in version_text
