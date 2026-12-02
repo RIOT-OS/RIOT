@@ -13,10 +13,16 @@ LORA_DRIVER ?= sx1276
 
 USEPKG += meshtastic
 # USEMODULE += meshtastic_node
+
+FEATURES_REQUIRED += cpp # basic C++ support
+FEATURES_REQUIRED += libstdcpp # libstdc++ support (for #include <cstdio>)
+USEMODULE += cpp_new_delete
+
 USEMODULE += $(LORA_DRIVER)
 
 USEMODULE += shell
 USEMODULE += shell_cmds_default
+
 
 # The shell commands use the cryptography of meshtastic
 CFLAGS += -DTHREAD_STACKSIZE_MAIN=\(4*THREAD_STACKSIZE_DEFAULT\)
