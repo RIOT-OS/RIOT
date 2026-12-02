@@ -18,6 +18,8 @@
 
 #if defined(MODULE_ESP_WIFI) || defined(DOXYGEN)
 
+#include "kernel_defines.h"
+
 /**
  * @name    Set default configuration parameters for the ESP WiFi netdev driver
  * @{
@@ -94,6 +96,26 @@
 #endif
 
 #endif /* defined(ESP_WIFI_AP) || defined(DOXYGEN) */
+
+/**
+ * @brief   Enable modem sleep of the WiFi interface in station mode
+ *
+ * Modem sleep is enabled by default and disabled for IPv6 routers (module
+ * `gnrc_ipv6_router`). With modem sleep, the AP buffers frames to the station
+ * until the next DTIM beacon. This saves power, but delays frames from the
+ * WiFi network by up to one DTIM period. If round-trip times are large and
+ * vary strongly, set the parameter to 0.
+ *
+ * @note    Has to be defined as 0 or 1. On ESP8266, modem sleep is not used
+ *          and the parameter has no effect.
+ */
+#ifndef ESP_WIFI_MODEM_SLEEP
+#  if IS_USED(MODULE_GNRC_IPV6_ROUTER)
+#    define ESP_WIFI_MODEM_SLEEP     0
+#  else
+#    define ESP_WIFI_MODEM_SLEEP     1
+#  endif
+#endif
 
 /**@}*/
 
