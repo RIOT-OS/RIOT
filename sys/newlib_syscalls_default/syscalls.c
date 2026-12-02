@@ -645,7 +645,6 @@ int _kill(pid_t pid, int sig)
 int _gettimeofday_r(struct _reent *r, struct timeval *restrict tp, void *restrict tzp)
 {
     (void)tzp;
-    struct tm now;
     uint16_t ms;
     int res = walltime_get_unix(&ms);
     if (res == 0) {
