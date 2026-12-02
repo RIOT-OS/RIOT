@@ -12,6 +12,9 @@
  */
 
 #include <errno.h>
+#include <inttypes.h>
+#include <stdint.h>
+
 #include "shell.h"
 #include "time_units.h"
 #include "fmt.h"
@@ -100,7 +103,7 @@ static int _cmd_test(int argc, char **argv)
         goto fail;
     }
     if (res32 != rtc_mktime(&expect)) {
-        printf("walltime_get_riot() timestamp mismatch, got: %"PRIu32", expected: %d\n",
+        printf("walltime_get_riot() timestamp mismatch, got: %"PRIu32", expected: %"PRIu32"\n",
                res32, rtc_mktime(&expect));
         goto fail;
     }
