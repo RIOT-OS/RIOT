@@ -102,10 +102,7 @@ _headercheck() {
 }
 
 # create an array from the changed files list
-#
-# Header files in Rust crates are consumed by the crate and not made available
-# to the rest of the system.
-: "${FILES:=$(FILEREGEX='\.h$' EXCLUDE='^rust/' changed_files)}"
+: "${FILES:=$(FILEREGEX='\.h$' changed_files)}"
 mapfile -t FILES_ARR <<< "${FILES}"
 
 if [ -z "${FILES}" ]; then
