@@ -440,7 +440,6 @@ int close(int fd)
 int gettimeofday(struct timeval *restrict tp, void *restrict tzp)
 {
     (void)tzp;
-    struct tm now;
     uint16_t ms;
     int res = walltime_get_unix(&ms);
     if (res == 0) {
