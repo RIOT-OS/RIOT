@@ -1,0 +1,18 @@
+services:
+  riotbuild:
+    image: riot/riotbuild:stable
+    # build:
+    #   context: .
+    #   dockerfile: ./Dockerfile
+    container_name: meshtastic
+    volumes:
+      - $HOME:$HOME
+    working_dir: ${PWD}
+    stdin_open: true   # -i
+    tty: true          # -t
+    # restart: unless-stopped
+    environment:
+      BUILD_IN_DOCKER: "0"
+      BOARD: "native"
+      #TOOLCHAIN: "llvm"
+    command: ["sh", "-c", "make clean && make -j && make term"]
