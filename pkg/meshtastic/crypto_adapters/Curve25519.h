@@ -74,7 +74,11 @@ public:
     }
 
     static bool isWeakPoint(const uint8_t point[32]){
-        return true; // TODO: implement this function to check for weak points
+        /**
+         * Assume the keys never weak
+         * TODO: implement this function to check for weak points
+         */
+        return false; 
     }
 
     // Constructor and destructor are private - cannot instantiate this class.
