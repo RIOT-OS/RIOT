@@ -106,6 +106,7 @@ size_t dns_msg_compose_query(void *dns_buf, const char *domain_name,
  * @return  Length of the @p addr_out on success.
  * @return  -EBADMSG, when an address corresponding to @p family can not be found
  *          in @p buf.
+ * @return  -EMSGSIZE, when @p len is shorter than a DNS header.
  */
 int dns_msg_parse_reply(const uint8_t *buf, size_t len, int family,
                         void *addr_out, uint32_t *ttl);
