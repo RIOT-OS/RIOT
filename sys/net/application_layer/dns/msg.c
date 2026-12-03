@@ -141,6 +141,10 @@ int dns_msg_parse_reply(const uint8_t *buf, size_t len, int family,
     const dns_hdr_t *hdr = (dns_hdr_t *)buf;
     const uint8_t *bufpos = buf + sizeof(*hdr);
 
+    if (len < sizeof(dns_hdr_t)) {
+        return -EMSGSIZE;
+    }
+
     /* skip all queries that are part of the reply */
     for (unsigned n = 0; n < ntohs(hdr->qdcount); n++) {
         ssize_t tmp = _skip_hostname(buf, len, bufpos);

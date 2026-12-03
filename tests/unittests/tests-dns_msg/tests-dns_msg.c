@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
+#include <errno.h>
 #include <stdint.h>
 #include <string.h>
 #include "net/af.h"
@@ -137,12 +138,24 @@ static void test_dns_msg_valid_dns64_w_long_cnames(void)
     TEST_ASSERT_EQUAL_INT(0, memcmp(addr, addr_out, sizeof(addr)));
 }
 
+static void test_dns_msg_short_header(void)
+{
+    /* shorter than a DNS header: qdcount and ancount are not there to read */
+    const uint8_t dns_msg[] = { 0x00, 0x00, 0x81, 0x80 };
+
+    uint8_t addr_out[16];
+    uint32_t ttl_out;
+    int res = dns_msg_parse_reply(dns_msg, sizeof(dns_msg), AF_INET6, &addr_out, &ttl_out);
+    TEST_ASSERT_EQUAL_INT(-EMSGSIZE, res);
+}
+
 Test *tests_dns_msg_tests(void)
 {
     EMB_UNIT_TESTFIXTURES(fixtures) {
         new_TestFixture(test_dns_msg_valid_AAAA),
         new_TestFixture(test_dns_msg_valid_dns64),
         new_TestFixture(test_dns_msg_valid_dns64_w_long_cnames),
+        new_TestFixture(test_dns_msg_short_header),
     };
 
     EMB_UNIT_TESTCALLER(dns_msg_tests, NULL, NULL, fixtures);
