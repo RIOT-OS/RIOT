@@ -125,7 +125,7 @@ extern "C" {
 /**
  * @brief Symbol time for IEEE 802.15.4 MR-FSK in µs
  *
- * symbol time is always 20 µs for MR-FSK (table 0, pg. 7)
+ * symbol time is mostly 20 µs for MR-FSK (IEEE Std 802.15.4-2024 Table 20-1)
  */
 #define IEEE802154_MR_FSK_SYMBOL_TIME_US    (20)
 
@@ -287,6 +287,29 @@ static inline uint8_t ieee802154_mr_fsk_plen(ieee802154_mr_fsk_srate_t srate)
         return 8;
     case IEEE802154_MR_FSK_SRATE_400K:
         return 10;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Convert MR-FSK symbol rate to symbols/s
+ */
+static inline uint32_t ieee802154_mr_fsk_srate_to_hz(ieee802154_mr_fsk_srate_t srate)
+{
+    switch (srate) {
+    case IEEE802154_MR_FSK_SRATE_50K:
+        return 50000;
+    case IEEE802154_MR_FSK_SRATE_100K:
+        return 100000;
+    case IEEE802154_MR_FSK_SRATE_150K:
+        return 150000;
+    case IEEE802154_MR_FSK_SRATE_200K:
+        return 200000;
+    case IEEE802154_MR_FSK_SRATE_300K:
+        return 300000;
+    case IEEE802154_MR_FSK_SRATE_400K:
+        return 400000;
     }
 
     return 0;
