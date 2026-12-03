@@ -133,14 +133,33 @@ def test_udp_server_check_output(expect_sequence, count, delay, expected):
         (
             "ff02::1",
             1337,
+            "Hallo World",
+            None,
+            1000,
+            0,
+            'udp send [ff02::1]:1337 "Hallo World" 1000 0',
+        ),
+        (
+            "ff02::1",
+            1337,
             b"\xab\xcd\xef",
             None,
             1000,
             1000000,
             'udp send -b [ff02::1]:1337 "abcdef" 1000 1000000',
         ),
-        ("affe::1", 61616, 15, None, 1000, 0, 'udp send [affe::1]:61616 "15" 1000'),
+        (
+            "ff02::1",
+            1337,
+            b"\xab\xcd\xef",
+            None,
+            1000,
+            0,
+            'udp send -b [ff02::1]:1337 "abcdef" 1000 0',
+        ),
+        ("affe::1", 61616, 15, None, 1000, None, 'udp send [affe::1]:61616 "15" 1000'),
         ("fe80::1", 52, 1000, None, 1000, 10, 'udp send [fe80::1]:52 "1000" 1000 10'),
+        ("fe80::1", 52, 1000, None, 1000, 0, 'udp send [fe80::1]:52 "1000" 1000 0'),
         (
             "fe80::1",
             52,
@@ -192,7 +211,7 @@ def test_udp_server_check_output(expect_sequence, count, delay, expected):
             15,
             None,
             1000,
-            0,
+            None,
             'udp send 10.10.10.10:61616 "15" 1000',
         ),
         (
@@ -203,6 +222,15 @@ def test_udp_server_check_output(expect_sequence, count, delay, expected):
             1000,
             10,
             'udp send 192.168.1.64:52 "1000" 1000 10',
+        ),
+        (
+            "10.10.10.10",
+            61616,
+            15,
+            None,
+            1000,
+            0,
+            'udp send 10.10.10.10:61616 "15" 1000 0',
         ),
         (
             "192.168.1.64",
@@ -230,6 +258,11 @@ def test_udp_client_send_error():
     shell = riotctrl_shell.udp.UDPClient(ctrl)
     with pytest.raises(RuntimeError):
         shell.udp_client_send("ff02::1", 1337, 10, 1000, 1000)
+    ctrl = init_ctrl()
+    shell = riotctrl_shell.udp.UDPClient(ctrl)
+    with pytest.raises(AssertionError):
+        # count not set with delay_us set
+        shell.udp_client_send("ff02::1", 1337, 10, delay_us=1000)
 
 
 @pytest.mark.parametrize(
@@ -274,14 +307,33 @@ def test_udp_client_send_error():
         (
             "ff02::1",
             1337,
+            "Hallo World",
+            None,
+            1000,
+            0,
+            'udp send [ff02::1]:1337 "Hallo World" 1000 0',
+        ),
+        (
+            "ff02::1",
+            1337,
             b"\xab\xcd\xef",
             None,
             1000,
             1000000,
             'udp send -b [ff02::1]:1337 "abcdef" 1000 1000000',
         ),
-        ("affe::1", 61616, 15, None, 1000, 0, "udp send [affe::1]:61616 -d 15 1000"),
+        (
+            "ff02::1",
+            1337,
+            b"\xab\xcd\xef",
+            None,
+            1000,
+            0,
+            'udp send -b [ff02::1]:1337 "abcdef" 1000 0',
+        ),
+        ("affe::1", 61616, 15, None, 1000, None, "udp send [affe::1]:61616 -d 15 1000"),
         ("fe80::1", 52, 1000, None, 1000, 10, "udp send [fe80::1]:52 -d 1000 1000 10"),
+        ("fe80::1", 52, 1000, None, 1000, 0, "udp send [fe80::1]:52 -d 1000 1000 0"),
         (
             "fe80::1",
             52,
