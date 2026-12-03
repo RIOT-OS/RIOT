@@ -76,10 +76,10 @@ uint32_t walltime_get_riot(uint16_t *ms)
     struct tm now;
     int res = walltime_get(&now, ms);
     if (res < 0) {
-        /* pack the return errno in the ms param, but keep it outside of the
-         * valid range (>1000) */
+        /* Store the ERRNO in the ms param, a range of [-32768, -1] is allowed
+         * to retrieve the ERRNO by casting to `int16_t`. */
         if (ms != NULL) {
-            *ms = (uint16_t)res > 1000 ? (uint16_t)(res - 1) : (UINT16_MAX - 1);
+            *ms = res < INT16_MIN ? UINT16_MAX : (uint16_t)res;
         }
         return 0;
     }
@@ -91,10 +91,10 @@ time_t walltime_get_unix(uint16_t *ms)
     struct tm now;
     int res = walltime_get(&now, ms);
     if (res < 0) {
-        /* pack the return errno in the ms param, but keep it outside of the
-         * valid range (>1000) */
+        /* Store the ERRNO in the ms param, a range of [-32768, -1] is allowed
+         * to retrieve the ERRNO by casting to `int16_t`. */
         if (ms != NULL) {
-            *ms = (uint16_t)res > 1000 ? (uint16_t)(res - 1) : (UINT16_MAX - 1);
+            *ms = res < INT16_MIN ? UINT16_MAX : (uint16_t)res;
         }
         return 0;
     }
