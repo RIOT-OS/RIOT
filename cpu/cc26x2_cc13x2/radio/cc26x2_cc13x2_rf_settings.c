@@ -783,7 +783,7 @@ rfc_cmd_prop_tx_adv_t rf_cmd_prop_tx_adv =
  *   byte is appended. An entry element is then, as in [TRM] Figure 25-11, a
  *   2-byte length, the PSDU without FCS and the RSSI byte.
  * - `addr_size = 0`: no address filtering in the RF Core, `addr` must be
- *   NULL. The filtering is done in cc26x2_cc13x2_rf_l2_filter().
+ *   NULL. The filtering is done in _l2_filter() of the radio operations.
  * - `sync_word1 = 0`: no alternative sync word.
  *
  * If no entry of the queue is free when a frame starts, the command ends

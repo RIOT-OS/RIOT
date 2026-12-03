@@ -72,9 +72,9 @@ static uint8_t _tx_buf[TX_BUF_LEN]  __attribute__ ((aligned(4))); /**< Transmit 
 /** PHR and PSDU of the frame in the transmit buffer */
 static uint16_t _tx_pkt_len;
 
-/** Transmit buffer of the ACK frames. It is not the one of the frames of the
- *  upper layer: that frame has to stay where it is, for its retransmissions,
- *  when a frame is received and acknowledged between two attempts. */
+/** Own transmit buffer for the ACK frames this radio sends. An ACK can go out
+ *  between two attempts of a frame of the upper layer, and that frame has to
+ *  stay in its buffer for the next attempt. */
 static uint8_t _tx_ack_buf[ALIGN_TO_4(IEEE802154_PHY_MR_FSK_PHR_LEN +
                                       IEEE802154_ACK_FRAME_LEN)]
     __attribute__ ((aligned(4)));
@@ -110,10 +110,6 @@ static bool _rx_submitted;
 
 /** Counters and RSSI that the radio CPU updates while RX runs */
 static rfc_prop_output_t _rx_output;
-
-static network_uint16_t _short_addr;
-static eui64_t _long_addr;
-static uint16_t _pan_id;
 
 typedef enum {
     STATE_OFF,              /**< the RF Core is off */
@@ -226,9 +222,6 @@ void cc26x2_cc13x2_rf_internal_init(void)
      * the offset to resume from */
     rf_cmd_sync_start_rat.rat0 = 0;
 
-    memset(&_short_addr, 0, sizeof(_short_addr));
-    memset(&_long_addr, 0, sizeof(_long_addr));
-    _pan_id = 0;
     DEBUG("[cc26x2_cc13x2_rf]: radio initialised\n");
 }
 
@@ -621,26 +614,6 @@ int cc26x2_cc13x2_rf_rx_cca(void)
     return -ENODEV;
 }
 
-/*
- * [TRM] 25.10.5.2.1, note: "The IEEE 802.15.4g PHY header must be presented
- * MSB first to the RF Core. In IEEE 802.15.4g specification, the payload part
- * is LSb first, however the payload length info in physical layer header
- * (PHR) is MSb first. This means that the payload needs to be flipped in the
- * System CPU. This can be achieved with the System CPU assembly instruction
- * RBIT."
- *
- * Checked against an AT86RF215: without the reversal its frames arrive with
- * a correct CRC, which is computed over the bit stream, and every byte
- * bit-reversed.
- */
-void cc26x2_cc13x2_rf_copy_psdu(uint8_t *dst, const uint8_t *src, size_t len)
-{
-    for (size_t i = 0; i < len; i++) {
-        /* RBIT reverses the 32 bits of a register */
-        dst[i] = (uint8_t)(__RBIT(src[i]) >> 24);
-    }
-}
-
 static bool _rx_is_kept(const rfc_data_entry_general_t *entry)
 {
     for (unsigned i = 0; i < _rx_kept_numof; i++) {
@@ -790,6 +763,21 @@ int cc26x2_cc13x2_rf_write(const iolist_t *iolist)
     _tx_pkt_len = res;
 
     return 0;
+}
+
+size_t cc26x2_cc13x2_rf_tx_psdu_read(uint8_t *dst, size_t len)
+{
+    size_t psdu_len = (_tx_pkt_len > IEEE802154_PHY_MR_FSK_PHR_LEN)
+                    ? _tx_pkt_len - IEEE802154_PHY_MR_FSK_PHR_LEN : 0;
+
+    if (len > psdu_len) {
+        len = psdu_len;
+    }
+    /* the PSDU is bit-reversed in the buffer, reversing it again gives the
+     * bytes of the frame back */
+    cc26x2_cc13x2_rf_copy_psdu(dst, _tx_buf + IEEE802154_PHY_MR_FSK_PHR_LEN, len);
+
+    return len;
 }
 
 int cc26x2_cc13x2_rf_write_ack(const iolist_t *iolist)
@@ -983,49 +971,4 @@ int cc26x2_cc13x2_rf_change_chan(uint16_t channel)
     }
 
     return 0;
-}
-
-void cc26x2_cc13x2_rf_set_short_addr(network_uint16_t short_addr)
-{
-    _short_addr = short_addr;
-}
-
-void cc26x2_cc13x2_rf_set_long_addr(eui64_t long_addr)
-{
-    _long_addr = long_addr;
-}
-
-void cc26x2_cc13x2_rf_set_pan_id(uint16_t pan_id)
-{
-    _pan_id = pan_id;
-}
-
-/* IEEE Std 802.15.4-2024, 7.3.1.2: a beacon of frame version 0 or 1 has no
- * destination address, and its source PAN ID follows the sequence number
- * whatever the PAN ID compression bit says */
-static const uint8_t *_beacon_src_pan(const uint8_t *mhr)
-{
-    if (((mhr[1] & IEEE802154_FCF_VERS_MASK) <= IEEE802154_FCF_VERS_V1) &&
-        ((mhr[1] & IEEE802154_FCF_DST_ADDR_MASK) == IEEE802154_FCF_DST_ADDR_VOID) &&
-        ((mhr[1] & IEEE802154_FCF_SRC_ADDR_MASK) >= IEEE802154_FCF_SRC_ADDR_SHORT)) {
-        return &mhr[3];
-    }
-    return ieee802154_get_src_pan_ptr(mhr);
-}
-
-bool cc26x2_cc13x2_rf_l2_filter(const uint8_t *mhr)
-{
-    /* IEEE Std 802.15.4-2024, 6.6.2 e) */
-    if ((mhr[0] & IEEE802154_FCF_TYPE_MASK) == IEEE802154_FCF_TYPE_BEACON) {
-        static const uint8_t pan_bcast[] = IEEE802154_PANID_BCAST;
-        const uint8_t *src_pan = _beacon_src_pan(mhr);
-
-        if (src_pan &&
-            ((memcmp(&_pan_id, src_pan, sizeof(_pan_id)) == 0) ||
-             (memcmp(&_pan_id, pan_bcast, sizeof(_pan_id)) == 0))) {
-            return true;
-        }
-    }
-
-    return ieee802154_dst_filter(mhr, _pan_id, _short_addr, &_long_addr) == 0;
 }

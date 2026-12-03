@@ -23,6 +23,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "cpu.h"
 #include "net/eui64.h"
 #include "iolist.h"
 #include "byteorder.h"
@@ -804,6 +805,17 @@ void cc26x2_cc13x2_rf_rx_release_all(void);
 int cc26x2_cc13x2_rf_write(const iolist_t *iolist);
 
 /**
+ * @brief   Read back the start of the PSDU written with
+ *          @ref cc26x2_cc13x2_rf_write
+ *
+ * @param[out]  dst     Destination buffer.
+ * @param[in]   len     Number of bytes to read.
+ *
+ * @return  Number of bytes read, less than @p len if the PSDU is shorter.
+ */
+size_t cc26x2_cc13x2_rf_tx_psdu_read(uint8_t *dst, size_t len);
+
+/**
  * @brief   Write the PSDU of an ACK frame into the transmit buffer of the
  *          ACKs
  *
@@ -906,43 +918,6 @@ int cc26x2_cc13x2_rf_change_chan(uint16_t channel);
 int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow);
 
 /**
- * @brief   Set the PAN ID of the address filter
- *
- * @param[in]   pan_id  the PAN ID
- */
-void cc26x2_cc13x2_rf_set_pan_id(uint16_t pan_id);
-
-/**
- * @brief   Set the short address of the address filter
- *
- * @param[in]   short_addr  the short address
- */
-void cc26x2_cc13x2_rf_set_short_addr(network_uint16_t short_addr);
-
-/**
- * @brief   Set the long address of the address filter
- *
- * @param[in]   long_addr   the long address
- */
-void cc26x2_cc13x2_rf_set_long_addr(eui64_t long_addr);
-
-/**
- * @brief   Check whether a frame is for this device
- *
- * A beacon passes if its source PAN ID is the one of the device, and any
- * beacon with a source PAN ID does while the device has the broadcast PAN ID
- * (IEEE Std 802.15.4-2024, 6.6.2). Any frame passes if
- * ieee802154_dst_filter() accepts it.
- *
- * @note    @p mhr has to be long enough to hold the addressing fields.
- *
- * @param[in]   mhr     MAC header of the frame
- *
- * @return  true if the frame passes the filter
- */
-bool cc26x2_cc13x2_rf_l2_filter(const uint8_t *mhr);
-
-/**
  * @brief   Select the MR-FSK mode
  *
  * The modes are the 2-FSK settings that TI provides for these MCUs:
@@ -978,14 +953,26 @@ int cc26x2_cc13x2_rf_set_fsk_mode(ieee802154_mr_fsk_srate_t srate, uint8_t mod_i
  *
  * In its IEEE 802.15.4g mode the RF Core sends and receives every byte MSB
  * first. IEEE 802.15.4g sends the PHR MSB first but the PSDU LSB first, so
- * the PSDU has to be bit-reversed on its way in and out (SWCU185G, section
- * 25.10.5.2.1, note).
+ * the PSDU has to be bit-reversed on its way in and out.
+ *
+ * SWCU185G, section 25.10.5.2.1, note: "The IEEE 802.15.4g PHY header must be
+ * presented MSB first to the RF Core. In IEEE 802.15.4g specification, the
+ * payload part is LSb first, however the payload length info in physical layer
+ * header (PHR) is MSb first. This means that the payload needs to be flipped
+ * in the System CPU. This can be achieved with the System CPU assembly
+ * instruction RBIT."
  *
  * @param[out]  dst     Destination buffer.
  * @param[in]   src     Source buffer.
  * @param[in]   len     Number of bytes to copy.
  */
-void cc26x2_cc13x2_rf_copy_psdu(uint8_t *dst, const uint8_t *src, size_t len);
+static inline void cc26x2_cc13x2_rf_copy_psdu(uint8_t *dst, const uint8_t *src, size_t len)
+{
+    for (size_t i = 0; i < len; i++) {
+        /* RBIT reverses the 32 bits of a register */
+        dst[i] = (uint8_t)(__RBIT(src[i]) >> 24);
+    }
+}
 
 #ifdef __cplusplus
 } /* end extern "C" */

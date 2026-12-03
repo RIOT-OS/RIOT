@@ -166,6 +166,11 @@ static ztimer_t _csma_timer = { .callback = _csma_timer_cb };
 
 static uint8_t _ack[ACK_PSDU_LEN];
 
+/** Addresses of the device, see _l2_filter() */
+static network_uint16_t _short_addr;
+static eui64_t _long_addr;
+static uint16_t _pan_id;
+
 typedef enum {
     CCA_RESULT_NONE,    /**< no result yet */
     CCA_RESULT_IDLE,    /**< the channel is clear */
@@ -236,6 +241,41 @@ static inline bool _is_ack_frame(const uint8_t *psdu)
     return (psdu[0] & IEEE802154_FCF_TYPE_MASK) == IEEE802154_FCF_TYPE_ACK;
 }
 
+/* IEEE Std 802.15.4-2024, 7.3.1.2: a beacon of frame version 0 or 1 has no
+ * destination address, and its source PAN ID follows the sequence number
+ * whatever the PAN ID compression bit says */
+static const uint8_t *_beacon_src_pan(const uint8_t *mhr)
+{
+    if (((mhr[1] & IEEE802154_FCF_VERS_MASK) <= IEEE802154_FCF_VERS_V1) &&
+        ((mhr[1] & IEEE802154_FCF_DST_ADDR_MASK) == IEEE802154_FCF_DST_ADDR_VOID) &&
+        ((mhr[1] & IEEE802154_FCF_SRC_ADDR_MASK) >= IEEE802154_FCF_SRC_ADDR_SHORT)) {
+        return &mhr[3];
+    }
+    return ieee802154_get_src_pan_ptr(mhr);
+}
+
+/* Whether a frame is for this device. A beacon passes if its source PAN ID
+ * is the one of the device, and any beacon with a source PAN ID does while
+ * the device has the broadcast PAN ID (IEEE Std 802.15.4-2024, 6.6.2). Any
+ * frame passes if ieee802154_dst_filter() accepts it. The MAC header has to
+ * be long enough to hold the addressing fields. */
+static bool _l2_filter(const uint8_t *mhr)
+{
+    /* IEEE Std 802.15.4-2024, 6.6.2 e) */
+    if ((mhr[0] & IEEE802154_FCF_TYPE_MASK) == IEEE802154_FCF_TYPE_BEACON) {
+        static const uint8_t pan_bcast[] = IEEE802154_PANID_BCAST;
+        const uint8_t *src_pan = _beacon_src_pan(mhr);
+
+        if (src_pan &&
+            ((memcmp(&_pan_id, src_pan, sizeof(_pan_id)) == 0) ||
+             (memcmp(&_pan_id, pan_bcast, sizeof(_pan_id)) == 0))) {
+            return true;
+        }
+    }
+
+    return ieee802154_dst_filter(mhr, _pan_id, _short_addr, &_long_addr) == 0;
+}
+
 /* Whether an ACK frame is the one of the frame given to _write() */
 static bool _is_tx_ack(const rfc_data_entry_general_t *entry)
 {
@@ -290,7 +330,7 @@ static void _rx_entry(ieee802154_dev_t *dev, rfc_data_entry_general_t *entry)
         /* An ACK frame is not for the upper layer: the one of a frame of
          * ours is taken by the transmission, see _tx_done(). Anything else
          * goes through the address filter. */
-        if (_is_ack_frame(psdu) || !cc26x2_cc13x2_rf_l2_filter(psdu)) {
+        if (_is_ack_frame(psdu) || !_l2_filter(psdu)) {
             entry->status = RFC_DATA_ENTRY_PENDING;
             return;
         }
@@ -781,22 +821,21 @@ static int _write(ieee802154_dev_t *dev, const iolist_t *iolist)
 {
     (void)dev;
 
+    int res = cc26x2_cc13x2_rf_write(iolist);
+
+    if (res < 0) {
+        return res;
+    }
+
     /* The Frame Control field tells whether an ACK has to be awaited after
      * the frame, and the sequence number which one. */
     uint8_t mhr[3] = { 0 };
-    size_t len = 0;
 
-    for (const iolist_t *iol = iolist; iol && (len < sizeof(mhr)); iol = iol->iol_next) {
-        const uint8_t *base = iol->iol_base;
-
-        for (size_t i = 0; (i < iol->iol_len) && (len < sizeof(mhr)); i++) {
-            mhr[len++] = base[i];
-        }
-    }
-    _tx_ack_req = (len == sizeof(mhr)) && (mhr[0] & IEEE802154_FCF_ACK_REQ);
+    _tx_ack_req = (cc26x2_cc13x2_rf_tx_psdu_read(mhr, sizeof(mhr)) == sizeof(mhr)) &&
+                  (mhr[0] & IEEE802154_FCF_ACK_REQ);
     _tx_seq = mhr[2];
 
-    return cc26x2_cc13x2_rf_write(iolist);
+    return res;
 }
 
 /* Reads the oldest of the frames that wait and closes its reception: the
@@ -1204,13 +1243,13 @@ static int _config_addr_filter(ieee802154_dev_t *dev, ieee802154_af_cmd_t cmd, c
     const uint16_t *pan_id = value;
     switch (cmd) {
         case IEEE802154_AF_SHORT_ADDR:
-            cc26x2_cc13x2_rf_set_short_addr(*short_addr);
+            _short_addr = *short_addr;
             break;
         case IEEE802154_AF_EXT_ADDR:
-            cc26x2_cc13x2_rf_set_long_addr(*ext_addr);
+            _long_addr = *ext_addr;
             break;
         case IEEE802154_AF_PANID:
-            cc26x2_cc13x2_rf_set_pan_id(*pan_id);
+            _pan_id = *pan_id;
             break;
         case IEEE802154_AF_PAN_COORD:
             return -ENOTSUP;
