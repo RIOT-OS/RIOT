@@ -32,7 +32,7 @@ class UDPClientSendParser(ShellInteractionParser):
             r"(?P<payload_len>\d+)\s+"
             r"byte(\(s\))?\s+(over\s+UDP\s+)?to\s+"
             r"(?P<dst>(\[(?P<ipv6>[0-9a-f:]+(%\S+)?)\])|[0-9.]+):"
-            r"(?P<dport>\d+)$"
+            r"(?P<dport>\d+)(\s+from\s+port\s+(?P<sport>\d+))?$"
         )
 
     def parse(self, cmd_output: str):
@@ -41,37 +41,47 @@ class UDPClientSendParser(ShellInteractionParser):
 
         >>> parser = UDPClientSendParser()
         >>> res = parser.parse("Success: send 12 byte to [fe80::1%2]:1337  \\n"
-        ...                    "Success: sent 5 byte(s) to [abcd::2]:52\\n")
+        ...                    "Success: sent 5 byte(s) to [abcd::2]:52\\n"
+        ...                    "Success: sent 8 byte(s) to [abc::1]:42 from port 22\\n")
         >>> len(res)
-        2
+        3
         >>> sorted(res[0])
-        ['dport', 'dst', 'payload_len']
+        ['dport', 'dst', 'payload_len', 'sport']
         >>> sorted(res[1])
-        ['dport', 'dst', 'payload_len']
-        >>> res[0]["payload_len"], res[1]["payload_len"]
-        (12, 5)
-        >>> res[0]["dst"], res[1]["dst"]
-        ('fe80::1%2', 'abcd::2')
-        >>> res[0]["dport"], res[1]["dport"]
-        (1337, 52)
+        ['dport', 'dst', 'payload_len', 'sport']
+        >>> sorted(res[2])
+        ['dport', 'dst', 'payload_len', 'sport']
+        >>> res[0]["payload_len"], res[1]["payload_len"], res[2]["payload_len"]
+        (12, 5, 8)
+        >>> res[0]["dst"], res[1]["dst"], res[2]["dst"]
+        ('fe80::1%2', 'abcd::2', 'abc::1')
+        >>> res[0]["dport"], res[1]["dport"], res[2]["dport"]
+        (1337, 52, 42)
+        >>> res[0]["sport"], res[1]["sport"], res[2]["sport"]
+        (None, None, 22)
         >>> res = parser.parse("Just some non-sense output...\\n"
         ...                    "what happens if we have an error?\\n")
         >>> res
         []
         >>> res = parser.parse("Success: send 12 byte to 192.168.1.42:8080  \\n"
-        ...                    "Success: sent 5 byte(s) to 5.6.7.8:2333\\n")
+        ...                    "Success: sent 5 byte(s) to 5.6.7.8:2333\\n"
+        ...                    "Success: sent 8 byte(s) to 5.6.7.9:80 from port 81\\n")
         >>> len(res)
-        2
+        3
         >>> sorted(res[0])
-        ['dport', 'dst', 'payload_len']
+        ['dport', 'dst', 'payload_len', 'sport']
         >>> sorted(res[1])
-        ['dport', 'dst', 'payload_len']
-        >>> res[0]["payload_len"], res[1]["payload_len"]
-        (12, 5)
-        >>> res[0]["dst"], res[1]["dst"]
-        ('192.168.1.42', '5.6.7.8')
-        >>> res[0]["dport"], res[1]["dport"]
-        (8080, 2333)
+        ['dport', 'dst', 'payload_len', 'sport']
+        >>> sorted(res[2])
+        ['dport', 'dst', 'payload_len', 'sport']
+        >>> res[0]["payload_len"], res[1]["payload_len"], res[2]["payload_len"]
+        (12, 5, 8)
+        >>> res[0]["dst"], res[1]["dst"], res[2]["dst"]
+        ('192.168.1.42', '5.6.7.8', '5.6.7.9')
+        >>> res[0]["dport"], res[1]["dport"], res[2]["dport"]
+        (8080, 2333, 80)
+        >>> res[0]["sport"], res[1]["sport"], res[2]["sport"]
+        (None, None, 81)
         """
         res = []
         for line in cmd_output.splitlines():
@@ -80,6 +90,7 @@ class UDPClientSendParser(ShellInteractionParser):
                 msg = m.groupdict()
                 msg["payload_len"] = int(msg["payload_len"])
                 msg["dport"] = int(msg["dport"])
+                msg["sport"] = int(msg["sport"]) if msg["sport"] is not None else None
                 if msg.get("ipv6"):
                     msg["dst"] = msg["ipv6"]
                 msg.pop("ipv6", None)
@@ -109,12 +120,16 @@ class UDPClient(ShellInteraction):
     def udp_client_send(
         self,
         dest_addr: str,
-        port: Union[str, int],
+        dest_port: Union[str, int],
         payload: Union[str, bytes],
+        source_port: Optional[int] = None,
         count: Optional[int] = None,
         delay_us: Optional[int] = None,
         async_: bool = False,
     ):
+        port_str = ""
+        if source_port is not None:
+            port_str = f" -p {source_port}"
         delay_str = ""
         if count is not None:
             if delay_us is None or delay_us == 0:
@@ -135,11 +150,11 @@ class UDPClient(ShellInteraction):
             addr_type = "ipv6"
         addr_port = self.ADDR_PORT_PAIR_FMT[addr_type].format(
             addr=dest_addr,
-            port=port,
+            port=dest_port,
         )
         flags, payload = self._fmt_payload(payload)
         res = self.cmd(
-            f"udp send {flags}{addr_port} {payload}{delay_str}",
+            f"udp send {flags}{addr_port} {payload}{port_str}{delay_str}",
             timeout=timeout,
             async_=async_,
         )
@@ -161,16 +176,18 @@ class UDPClientSendGenerated(UDPClient):
     def udp_client_send(
         self,
         dest_addr: str,
-        port: Union[str, int],
+        dest_port: Union[str, int],
         payload: Union[str, int, bytes],
+        source_port: Optional[int] = None,
         count: Optional[int] = None,
         delay_us: Optional[int] = None,
         async_: bool = False,
     ):
         return super().udp_client_send(
             dest_addr,
-            port,
+            dest_port,
             payload,
+            source_port,
             count,
             delay_us,
             async_=async_,
