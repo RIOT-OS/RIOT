@@ -1149,7 +1149,11 @@ int ieee802154_submac_init(ieee802154_submac_t *submac, const network_uint16_t *
     conf.super.channel = submac->channel_num;
     conf.super.pow = submac->tx_pow;
 
-    ieee802154_submac_config_phy(submac, &conf.super);
+    if ((res = ieee802154_submac_config_phy(submac, &conf.super)) < 0) {
+        ieee802154_radio_off(dev);
+        return res;
+    }
+
     ieee802154_radio_set_cca_threshold(dev,
                                        CONFIG_IEEE802154_CCA_THRESH_DEFAULT);
 
