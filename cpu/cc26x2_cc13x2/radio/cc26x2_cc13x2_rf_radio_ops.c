@@ -115,13 +115,13 @@
 static const ieee802154_radio_ops_t cc26x2_cc13x2_rf_ops;
 static ieee802154_dev_t *cc26x2_cc13x2_rf_hal;
 
-enum {
+typedef enum {
     STATE_IDLE,
     STATE_TX,
     STATE_RX,
-};
+} radio_state_t;
 
-static volatile uint8_t _state;
+static volatile radio_state_t _state;
 static bool _rx_enabled;
 
 static struct {
@@ -166,25 +166,27 @@ static ztimer_t _csma_timer = { .callback = _csma_timer_cb };
 
 static uint8_t _ack[ACK_PSDU_LEN];
 
-enum {
+typedef enum {
     CCA_RESULT_NONE,    /**< no result yet */
     CCA_RESULT_IDLE,    /**< the channel is clear */
     CCA_RESULT_BUSY,    /**< the channel is busy */
-} _cca_result;
+} cca_result_t;
+
+static cca_result_t _cca_result;
 
 /** CMD_PROP_CS was accepted by the RF Core and its end is awaited */
 static volatile bool _cca_pending;
 
-enum {
+typedef enum {
     TX_STATE_IDLE,         /**< Nothing is being transmitted */
     TX_STATE_TX,           /**< A frame of the upper layer is on its way:
                                 its CCA, the frame or the wait for its ACK */
     TX_STATE_ACK_WAIT,     /**< A frame was received and its ACK is due: the
                                 timer of the AIFS is running */
     TX_STATE_TX_ACK,       /**< The ACK of a received frame is being sent */
-};
+} tx_state_t;
 
-static volatile uint8_t _tx_state;
+static volatile tx_state_t _tx_state;
 
 /** The transmission in progress starts with the carrier sense command of
  *  the RF Core, see _tx_submit() */
@@ -647,7 +649,7 @@ static void _tx_done(ieee802154_dev_t *dev)
 {
     int res = cc26x2_cc13x2_rf_tx_chain_state(_tx_cca, _tx_wait_ack);
     bool sent = (res == 0);
-    uint8_t tx_state = _tx_state;
+    tx_state_t tx_state = _tx_state;
 
     _tx_state = TX_STATE_IDLE;
 

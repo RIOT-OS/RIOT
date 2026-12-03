@@ -115,12 +115,14 @@ static network_uint16_t _short_addr;
 static eui64_t _long_addr;
 static uint16_t _pan_id;
 
-enum {
+typedef enum {
     STATE_OFF,              /**< the RF Core is off */
     STATE_RFC_POWER_ON,     /**< waiting for the boot of the RF Core */
     STATE_RFC_SETUP,        /**< waiting for the setup command chain */
     STATE_FINISHED,         /**< the radio is on */
-} _poweron_state;
+} poweron_state_t;
+
+static poweron_state_t _poweron_state;
 
 /**
  * @brief   Upper bound of the polls of a command status
