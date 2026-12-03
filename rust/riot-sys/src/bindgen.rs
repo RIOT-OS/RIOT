@@ -12,12 +12,13 @@
 // `unknown_lints` keeps older compilers that lack some of these lints quiet.
 #![allow(unknown_lints)]
 #![allow(unnecessary_transmutes)]
+// Fires on some targets (e.g. Cortex-M, native) but not on others (e.g. RISC-V).
+#![allow(unused_unsafe)]
 // 'expect' allows us to see when the necessity goes way -- but some lints don't trigger in all
 // situations. If any of those show up as "this lint expectation is unfulfilled", first try
 // removing it at all and run a few more examples. If it triggers for some and not for others, move
 // it to "allow"; if removing it causes no further warnings: concratulations, our code got better
 // (or the linter now produces fewer false negatives).
-#![expect(unused_unsafe)]
 #![expect(suspicious_runtime_symbol_definitions)]
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
