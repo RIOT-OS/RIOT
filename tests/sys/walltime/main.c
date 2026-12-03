@@ -99,8 +99,8 @@ static int _cmd_test(int argc, char **argv)
     TEST_RES(res, "walltime_set()");
     res32 = walltime_get_riot(&ms);
     if (res32 == 0) {
-        printf("walltime_get_riot() failed (-%"PRIu16") on line %u\n",
-               (UINT16_MAX - ms), __LINE__);
+        printf("walltime_get_riot() failed (%"PRId16") on line %u\n",
+               (int16_t)ms, __LINE__);
         goto fail;
     }
     if (res32 != rtc_mktime(&expect)) {
@@ -114,8 +114,8 @@ static int _cmd_test(int argc, char **argv)
     TEST_RES(res, "walltime_set()");
     res3264 = walltime_get_unix(&ms);
     if (res3264 == 0) {
-        printf("walltime_get_unix() failed (-%"PRIu16") on line %u\n",
-               (UINT16_MAX - ms), __LINE__);
+        printf("walltime_get_unix() failed (%"PRId16") on line %u\n",
+               (int16_t)ms, __LINE__);
         goto fail;
     }
     if (res3264 != mktime(&expect)) {
