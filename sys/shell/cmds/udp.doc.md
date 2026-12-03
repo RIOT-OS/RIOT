@@ -20,13 +20,14 @@ if @ref net_sock_udp (`USEMODULE += sock_udp`) is available in your build.
 ## Send UDP Datagrams
 
 ```
-> udp send [-b] <addr>:<port> <data> [<num> [<delay>]]
+> udp send [-b] <addr>:<dst_port> <data> [-p <src_port>] [<num> [<delay>]]
 ```
 
-Send `<num>` UDP datagrams to `<addr>:<port>` at the interval specified in `<delay>`
+Send `<num>` UDP datagrams to `<addr>:<dst_port>` at the interval specified in `<delay>`
 (in microseconds).
 If the optional parameter `-b` is given, `<data>` is interpreted as hexadecimal digits,
 otherwise `<data>` is interpreted as a text string.
+The optional parameter `-p <src_port>` sets the source port for the UDP datagram.
 
 `<num>` and `<delay>` are only supported if @ref sys_ztimer is available
 (e.g., via `USEMODULE += ztimer_usec` or `USEMODULE += ztimer_msec`).
@@ -42,7 +43,7 @@ Add `USEMODULE += shell_cmd_udp_send_generated` to your application Makefile.
 With that, the `udp send` command can be provided with the optional parameter `-d`.
 
 ```
-> udp send [-b] <addr>:<port> {-d <data-len>|<data>} [<num> [<delay>]]
+> udp send [-b] <addr>:<dst_port> {-d <data-len>|<data>} [-p <src_port>] [<num> [<delay>]]
 ```
 
 If the optional parameter `-d` is given, a generated number of `<data-len>` bytes is sent and
