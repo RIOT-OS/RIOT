@@ -15,7 +15,6 @@ import re
 import unittest
 
 import pexpect
-from riotctrl.shell import ShellInteractionParser
 
 import riotctrl_shell.netif
 import riotctrl_shell.od
@@ -28,22 +27,7 @@ class IfconfigTestShell(
     riotctrl_shell.netif.Ifconfig,
     riotctrl_shell.sys.Reboot,
 ):
-    def get_netif(self, typ: str):
-        res = self.cmd(f"get_netif {typ}")
-        if "error:" in res or "usage:" in res:
-            raise RuntimeError(res)
-        return res
-
-
-class GetNetifParser(ShellInteractionParser):
-    def __init__(self):
-        self.netif_c = re.compile(r"(?P<type>\S+) name = (?P<name>\S+)")
-
-    def parse(self, cmd_output):
-        for line in cmd_output.splitlines():
-            if match := self.netif_c.search(line):
-                return match.groupdict()
-        raise ValueError("Unable to find netif name")
+    pass
 
 
 class TestNetifLwIP(riotctrl_shell_tests.testcase_base.TestBase):
@@ -52,19 +36,21 @@ class TestNetifLwIP(riotctrl_shell_tests.testcase_base.TestBase):
         cls.shell = IfconfigTestShell(cls.ctrl)
 
     def setUp(self):
-        self.restart_node()
+        res = self.shell.reboot()
         # in case some board decides to put some "> " into its boot message...
-        self.consume_remaining_help_text("")
-        netif_parser = GetNetifParser()
-
-        res = self.shell.get_netif("eth")
-        self.eth_name = netif_parser.parse(res)["name"]
-
-        res = self.shell.get_netif("802154")
-        self.ieee802154_name = netif_parser.parse(res)["name"]
-
+        res = self.consume_remaining_help_text(res)
+        c_eth_name = re.compile(r"Started Ethernet interface (.+)\.")
+        c_802154_name = re.compile(r"Started IEEE 802\.15\.4 interface (.+)\.")
+        self.eth_name = None
+        self.ieee802154_name = None
+        for line in res.splitlines():
+            if match := c_eth_name.match(line):
+                self.eth_name = match[1]
+            if match := c_802154_name.match(line):
+                self.ieee802154_name = match[1]
+        assert self.eth_name is not None, "Could not identify Ethernet PID"
+        assert self.ieee802154_name is not None, r"Could not identify IEEE 802\.15\.4 PID"
         super().setUp()
-
         self.parser = riotctrl_shell.netif.IfconfigListParser()
 
     def consume_remaining_help_text(self, help_text):
