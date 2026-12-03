@@ -109,7 +109,7 @@ int walltime_get(struct tm *time, uint16_t *ms);
 /**
  * @brief   Get the current system time in seconds since @ref RIOT_EPOCH
  *
- * If the backend did not sucessfully retrieve the time, the function will
+ * If the backend did not successfully retrieve the time, the function will
  * return with 0 and set @p ms to a value above 1000 (which is an invalid value
  * for the millisecond output), depending on the ERRNO.
  * You can retrieve the ERRNO by calculating `-(UINT16_MAX - ms)`.
@@ -126,7 +126,7 @@ uint32_t walltime_get_riot(uint16_t *ms);
 /**
  * @brief   Get the current system time in seconds since 01.01.1970
  *
- * If the backend did not sucessfully retrieve the time, the function will
+ * If the backend did not successfully retrieve the time, the function will
  * return with 0 and set @p ms to a value above 1000 (which is an invalid value
  * for the millisecond output), depending on the ERRNO.
  * You can retrieve the ERRNO by calculating `-(UINT16_MAX - ms)`.
