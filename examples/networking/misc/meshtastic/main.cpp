@@ -1,95 +1,120 @@
-//Standard Libraries
+// Standard Libraries
+#include <MeshTypes.h>
 #include <stdio.h>
 #include <string>
 
-//offered by RIOT
-#include "ztimer.h"
-#include "sx127x_params.h"
+// offered by RIOT
+#include "board.h"
 #include "radiolib_riotos.h"
 #include "radiolib_riotos_params.h"
-#include "board.h"
+#include "sx127x_params.h"
+#include "ztimer.h"
 
-//Offered by RadioLib
+// Offered by RadioLib
 #include <RadioLib.h>
 
-//Offered by Libmeshtasticleaf
+// Offered by Libmeshtasticleaf
 #include "libmeshtastic_leaf.h"
 
-int main(void) {
-	/* Sleep so that we do not miss this message while connecting */
-	ztimer_sleep(ZTIMER_SEC, 1);
+libmeshtastic_leaf::libmeshtastic_leaf mesh;
+libmeshtastic_leaf::RadioConfig radioConfig;
+libmeshtastic_leaf::MeshConfig config;
 
-	/**
-	millis() can be defined as ztimer_now(ZTIMER_MSEC), be sure to include "ztimer.h"
-	*/
-	puts("Starting meshtastic leaf on RIOT-OS");
+int main(void)
+{
+    /* Sleep so that we do not miss this message while connecting */
+    ztimer_sleep(ZTIMER_SEC, 1);
+
+    /**
+    millis() can be defined as ztimer_now(ZTIMER_MSEC), be sure to include "ztimer.h"
+    */
+    puts("Starting meshtastic leaf on RIOT-OS");
     printf("You are running RIOT on a(n) %s board. CPU is %s.\n", RIOT_BOARD, RIOT_CPU);
-	//or initialize HAL using RIOT's HAL
-	spi_t some_spi = SX127X_PARAM_SPI; //Resolve to SPI_DEV(?). For default use CONFIG_RADIOLIB_SPI
-	spi_clk_t spi_clock = CONFIG_RADIOLIB_SPI_CLK; //Resolve to SPI_CLK_1MHZ. For default use CONFIG_RADIOLIB_SPI_CLK
-	RadioLibHal* hal = new RiotHal(some_spi, spi_clock);
-	printf("RadioLib HAL initialized.\n");
+    // or initialize HAL using RIOT's HAL
+    // spi_t some_spi = SX127X_PARAM_SPI; // Resolve to SPI_DEV(?). For default use
+    // CONFIG_RADIOLIB_SPI spi_clk_t spi_clock = CONFIG_RADIOLIB_SPI_CLK; // Resolve to
+    // SPI_CLK_1MHZ. For default use
+    //                                                // CONFIG_RADIOLIB_SPI_CLK
+    // RiotHal hal(some_spi, spi_clock);
+    // printf("RadioLib HAL initialized.\n");
 
-	uint32_t cs = CONFIG_RADIOLIB_SPI_NSS;
-	uint32_t irq = CONFIG_RADIOLIB_IRQ;
-	uint32_t rst = CONFIG_RADIOLIB_RESET;
-	uint32_t gpio = CONFIG_RADIOLIB_GPIO;
-	Module* module = new Module(hal, cs, irq, rst, gpio);
-	printf("Radio Module initialized.\n");
-	SX1276* radio = new SX1276(module);
-	printf("SX1276 Radio initialized.\n");
-	
+    // uint32_t cs = CONFIG_RADIOLIB_SPI_NSS;
+    // uint32_t irq = CONFIG_RADIOLIB_IRQ;
+    // uint32_t rst = CONFIG_RADIOLIB_RESET;
+    // uint32_t gpio = CONFIG_RADIOLIB_GPIO;
+    // Module module(&hal, cs, irq, rst, gpio);
+    // printf("Radio Module initialized.\n");
+    // SX1276 radio(&module);
 
-	//radio band: is application specific
-	//spread factor: higher -> range but higher time on air. More infos in loratools.nl
-	// patch can be an idea if the version of radio changes
+    // radio band: is application specific
+    // spread factor: higher -> range but higher time on air. More infos in loratools.nl
+    //  patch can be an idea if the version of radio changes
 
-	radio->begin(434.0f, 125.0f, 9, 7, RADIOLIB_SX127X_SYNC_WORD, 10, 8, 1.8f);
-	radio->setCRC(2);
-	radio->setCurrentLimit(100.0f); //look the radio datasheet
-	printf("Radio settings applied.\n");
+    // int st = radio.begin();
+    // if (st != RADIOLIB_ERR_NONE) {
+    //     printf("Radio initialization failed, code %d\n", st);
+    //     return 1;
+    // }
+    // printf("SX1276 Radio initialized.\n");
+    // radio.setCRC(2);
+    // radio.setCurrentLimit(100.0F); // TODO: look the radio datasheet
+    // printf("Radio settings applied.\n");
 
-	//configure meshtastic
-	libmeshtastic_leaf::MeshConfig config;
-	config.hopLimit = 3;
-	config.radio.region = libmeshtastic_leaf::REGION_EU_868;
-	config.radio.preset = libmeshtastic_leaf::PRESET_LONG_FAST;
-	printf("Meshtastic config is set.\n");
+    radioConfig.region = libmeshtastic_leaf::RegionCode::REGION_EU_433; // config.hopLimit = 3;
+    config.radio = radioConfig;
+    printf("Meshtastic config is set.\n");
 
-	//setup keys
-	uint8_t publicKey[32], privateKey[32];
-	libmeshtastic_leaf::libmeshtastic_leaf::generateKeyPair(publicKey, privateKey);
-	printf("Meshtastic keys generated.\n");
+    // setup keys
+    uint8_t publicKey[32], privateKey[32];
+    if (!libmeshtastic_leaf::libmeshtastic_leaf::generateKeyPair(publicKey, privateKey)) {
+        printf("Meshtastic key generation failed.\n");
+        return 1;
+    }
+    printf("Meshtastic keys generated.\n");
 
-	//TODO issue here
-	libmeshtastic_leaf::libmeshtastic_leaf* mesh = new libmeshtastic_leaf::libmeshtastic_leaf();
-	printf("Meshtastic leaf initialized.\n");
+    mesh.setMyPublicKey(publicKey);
+    mesh.setMyPrivateKey(privateKey);
+    printf("Meshtastic keys set.\n");
 
-	mesh->setMyPublicKey(publicKey);
-	mesh->setMyPrivateKey(privateKey);
-	printf("Meshtastic keys set.\n");
+    mesh.setOwner("RIOT-OS", "RIOT");
 
-	//start meshtastic
-	mesh->begin(config, radio);
-	mesh->setDefaultChannel();
-	printf("Meshtastic started!\n");
-	LED1_TOGGLE;
-	printf("Waiting for next packets...\n");
-	while (1) {
-		mesh->update();
-		if (mesh->available()) {
-			libmeshtastic_leaf::MeshPacket packet;
-			if (mesh->receive(packet) == libmeshtastic_leaf::ReceiveResult::OK) {
-				printf("%s\n", packet.payload);
-				LED0_TOGGLE;
-				ztimer_sleep(ZTIMER_MSEC, 500);
-				LED0_TOGGLE;
-				ztimer_sleep(ZTIMER_MSEC, 500);
-				LED0_TOGGLE;
-				ztimer_sleep(ZTIMER_MSEC, 500);
-				LED0_TOGGLE;
-				printf("Waiting for next packets...\n");
-			}
-		}
-	}
+    // start meshtastic
+    if (!mesh.begin(config, radiolib_radio)) {
+        printf("Meshtastic initialization failed.\n");
+        return 1;
+    }
+    mesh.setDefaultChannel();
+    printf("Meshtastic initialized.\n");
+    printf("Meshtastic node number: %lx\n", (long)mesh.getNodeNum());
+    LED1_TOGGLE;
+    printf("Waiting for next packets...\n");
+
+    while (1) {
+        mesh.update();
+        if (mesh.available()) {
+            printf("mesh is available!\n");
+            libmeshtastic_leaf::MeshPacket packet;
+            libmeshtastic_leaf::ReceiveResult result = mesh.receive(packet);
+            switch (result) {
+            case libmeshtastic_leaf::ReceiveResult::OK: {
+                printf("--- Received Packet ---\n");
+                printf("From: 0x%lx\n", (long unsigned int)packet.header.from);
+                printf("To: 0x%lx\n", (long unsigned int)packet.header.to);
+                printf("Port: %d\n", packet.portNum);
+                printf("RSSI: %d dBm\n", packet.rxRssi);
+                printf("SNR: %.2f dB\n", packet.rxSnr);
+                printf("Payload: ");
+                for (int i = 0; i < packet.payloadLen; i++) {
+                    printf("%x", packet.payload[i]);
+                }
+                printf("\n");
+                break;
+            }
+            default:
+                printf("Receive failed with code %d\n", (int)result);
+                break;
+            }
+            printf("Waiting for next packets...\n");
+        }
+    }
 }

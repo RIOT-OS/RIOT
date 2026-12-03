@@ -14,15 +14,17 @@ USEMODULE += crypto_aes_128 crypto_aes_256
 USEMODULE += hashes
 USEPKG += monocypher
 USEPKG += nanopb
-USEPKG += radiolib
 USEMODULE += monocypher_optional
 
 FEATURES_OPTIONAL += periph_hwrng
 
 USEMODULE += core_thread_flags
 USEMODULE += random
-USEMODULE += ztimer_msec
-USEMODULE += ztimer_sec
+
+# RadioLib
+USEPKG += radiolib
+USEMODULE += auto_init_radiolib
+
 
 # The node stores its settings in the EEPROM, when the board has one
 ifneq (,$(filter meshtastic_node,$(USEMODULE)))
