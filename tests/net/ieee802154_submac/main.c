@@ -482,9 +482,9 @@ static int constants(int argc, char **argv)
     printf("Turn-around time: %"PRIu32" us\n", ieee802154_get_turnaround_time(&conf));
     printf("CCA time: %"PRIu32" us\n", ieee802154_get_cca_time(&conf));
 #if IS_USED(MODULE_IEEE802154_SUBMAC_SOFT_CSMA_CA)
-    printf("Unit backoff period: %"PRIu32" us\n", submac.csma_backoff_us);
+    printf("Unit backoff period: %"PRIu16" us\n", submac.csma_backoff_us);
 #endif
-    printf("ACK wait duration: %"PRIu32" us\n", submac.ack_timeout_us);
+    printf("ACK wait duration: %"PRIu16" us\n", submac.ack_timeout_us);
 
     return 0;
 }
