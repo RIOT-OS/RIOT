@@ -4,7 +4,13 @@ BOARD ?= native
 RIOTBASE ?= $(CURDIR)/../../../..
 
 USEPKG += ud3tn
-UD3TN_AAP2 ?= 1
+
+USEMODULE += auto_init_gnrc_netif
+USEMODULE += shell
+USEMODULE += shell_cmds_default
+USEMODULE += ps
+
+UD3TN_AAP2 ?= 0
 
 CFLAGS += -DISR_STACKSIZE=2048
 CFLAGS += -DCONFIG_GNRC_TCP_RCV_BUFFERS=8
