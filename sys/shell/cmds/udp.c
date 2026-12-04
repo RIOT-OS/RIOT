@@ -126,7 +126,7 @@ static void *_server_thread(void *arg)
     local.port = port;
     sock_udp_t sock;
 
-    if (sock_udp_create(&sock, &local, NULL, 0) < 0) {
+    if (sock_udp_create(&sock, &local, NULL, SOCK_FLAGS_REUSE_EP) < 0) {
         puts("Error creating UDP sock");
         server_pid = KERNEL_PID_UNDEF;
         return NULL;
@@ -208,7 +208,7 @@ static void _stop_server(void)
 #endif /* MODULE_SHELL_CMD_UDP_SERVER*/
 
 static void _send(const char *addr_str, void *data, size_t data_len, size_t num, uint32_t delay,
-                  bool generate_data)
+                  bool generate_data, sock_udp_ep_t *src)
 {
     int res = -1;
     uint8_t send_count = 0;
@@ -223,9 +223,12 @@ static void _send(const char *addr_str, void *data, size_t data_len, size_t num,
         puts("Error: no port or illegal port value provided");
         return;
     }
+    if (src) {
+        src->family = dst.family;
+    }
 
     sock_udp_t sock;
-    if ((res = sock_udp_create(&sock, NULL, &dst, 0)) < 0) {
+    if ((res = sock_udp_create(&sock, src, &dst, SOCK_FLAGS_REUSE_EP)) < 0) {
         puts("Error creating socket");
         return;
     }
@@ -239,7 +242,11 @@ static void _send(const char *addr_str, void *data, size_t data_len, size_t num,
             sock_udp_close(&sock);
             return;
         }
-        printf("Success: sent %u byte over UDP to %s\n", res, addr_str);
+        printf("Success: sent %u byte over UDP to %s", res, addr_str);
+        if (src) {
+            printf(" from port %u", src->port);
+        }
+        printf("\n");
         if (num) {
             if (IS_USED(MODULE_ZTIMER_USEC)) {
                 ztimer_sleep(ZTIMER_USEC, delay);
@@ -253,14 +260,19 @@ static void _send(const char *addr_str, void *data, size_t data_len, size_t num,
     sock_udp_close(&sock);
 }
 
-static void _usage(const char *cmd)
+static void _send_usage(const char *cmd)
 {
     if (IS_USED(MODULE_SHELL_CMD_UDP_SEND_GENERATED)) {
-        printf("usage: %s send [-b] <addr>:<port> {-d <data_len>|<data>} [<num> [<delay in us>]]\n",
-               cmd);
+        printf(
+            "usage: %s send [-b] <addr>:<port> {-d <data_len>|<data>} [-p <source port>] "
+            "[<num> [<delay in us>]]\n",
+            cmd);
     }
     else {
-        printf("usage: %s send [-b] <addr>:<port> <data> [<num> [<delay in us>]]\n", cmd);
+        printf(
+            "usage: %s send [-b] <addr>:<port> <data> [-p <source port>] "
+            "[<num> [<delay in us>]]\n",
+            cmd);
     }
 }
 
@@ -272,10 +284,12 @@ static int _udp_cmd(int argc, char **argv)
     }
 
     if (strcmp(argv[1], "send") == 0) {
+        const char *cmd = argv[0];
+        sock_udp_ep_t *src = NULL;
         uint32_t num = 1;
         uint32_t delay = 1 * US_PER_SEC;
         if (argc < 4) {
-            _usage(argv[0]);
+            _send_usage(cmd);
             return 1;
         }
 
@@ -289,7 +303,7 @@ static int _udp_cmd(int argc, char **argv)
         const char *addr_str = argv[2];
 
         if (argc < 4) {
-            _usage(argv[0]);
+            _send_usage(cmd);
             return 1;
         }
 
@@ -307,7 +321,7 @@ static int _udp_cmd(int argc, char **argv)
             char *conversion_end;
 
             if (argc < 5) {
-                _usage(argv[0]);
+                _send_usage(cmd);
                 return 1;
             }
             data_len = strtoul(argv[4], &conversion_end, 0);
@@ -339,6 +353,29 @@ static int _udp_cmd(int argc, char **argv)
             argc--;
         }
 
+        if ((argc > 4) && (strcmp(argv[4], "-p") == 0)) {
+            int port;
+
+            if (argc < 6) {
+                _send_usage(cmd);
+                return 1;
+            }
+            static sock_udp_ep_t _src = { .port = 0 };
+
+            port = atoi(argv[5]);
+            if ((port <= 0) || (((unsigned)port) > UINT16_MAX)) {
+                printf("Error: invalid source port value (%s parses to %d).\n", argv[5], port);
+                return 1;
+            }
+            _src.port = (uint16_t)port;
+            /* since we use a static struct here, the address is not dismissed
+             * when we leave the block. `_send` also will still be in the same function
+             * frame */
+            src = &_src;
+            argc -= 2;
+            argv += 2;
+        }
+
         if (argc > 4) {
             if (!IS_USED(MODULE_ZTIMER)) {
                 puts(
@@ -351,7 +388,7 @@ static int _udp_cmd(int argc, char **argv)
                 delay = atoi(argv[5]);
             }
         }
-        _send(addr_str, data, data_len, num, delay, generate_data);
+        _send(addr_str, data, data_len, num, delay, generate_data, src);
     }
     else if (strcmp(argv[1], "server") == 0) {
         if (!IS_USED(MODULE_SHELL_CMD_UDP_SERVER)) {

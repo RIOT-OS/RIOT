@@ -92,12 +92,13 @@ def test_udp_server_check_output(expect_sequence, count, delay, expected):
 
 
 @pytest.mark.parametrize(
-    "dest_addr,port,payload,count,delay_us,expected",
+    "dest_addr,dst_port,payload,src_port,count,delay_us,expected",
     [
         (
             "ff02::1",
             1337,
             "Hallo World",
+            None,
             None,
             None,
             'udp send [ff02::1]:1337 "Hallo World"',
@@ -106,6 +107,16 @@ def test_udp_server_check_output(expect_sequence, count, delay, expected):
             "ff02::1",
             1337,
             "Hallo World",
+            1337,
+            None,
+            None,
+            'udp send [ff02::1]:1337 "Hallo World" -p 1337',
+        ),
+        (
+            "ff02::1",
+            1337,
+            "Hallo World",
+            None,
             1000,
             None,
             'udp send [ff02::1]:1337 "Hallo World" 1000',
@@ -114,6 +125,7 @@ def test_udp_server_check_output(expect_sequence, count, delay, expected):
             "ff02::1",
             1337,
             "Hallo World",
+            None,
             1000,
             1000000,
             'udp send [ff02::1]:1337 "Hallo World" 1000 1000000',
@@ -122,16 +134,27 @@ def test_udp_server_check_output(expect_sequence, count, delay, expected):
             "ff02::1",
             1337,
             b"\xab\xcd\xef",
+            None,
             1000,
             1000000,
             'udp send -b [ff02::1]:1337 "abcdef" 1000 1000000',
         ),
-        ("affe::1", 61616, 15, 1000, 0, 'udp send [affe::1]:61616 "15" 1000'),
-        ("fe80::1", 52, 1000, 1000, 10, 'udp send [fe80::1]:52 "1000" 1000 10'),
+        ("affe::1", 61616, 15, None, 1000, 0, 'udp send [affe::1]:61616 "15" 1000'),
+        ("fe80::1", 52, 1000, None, 1000, 10, 'udp send [fe80::1]:52 "1000" 1000 10'),
+        (
+            "fe80::1",
+            52,
+            1000,
+            1337,
+            1000,
+            10,
+            'udp send [fe80::1]:52 "1000" -p 1337 1000 10',
+        ),
         (
             "255.255.255.255",
             1337,
             "Hallo World",
+            None,
             None,
             None,
             'udp send 255.255.255.255:1337 "Hallo World"',
@@ -140,6 +163,7 @@ def test_udp_server_check_output(expect_sequence, count, delay, expected):
             "255.255.255.255",
             1337,
             "Hallo World",
+            None,
             1000,
             None,
             'udp send 255.255.255.255:1337 "Hallo World" 1000',
@@ -148,6 +172,7 @@ def test_udp_server_check_output(expect_sequence, count, delay, expected):
             "255.255.255.255",
             1337,
             "Hallo World",
+            None,
             1000,
             1000000,
             'udp send 255.255.255.255:1337 "Hallo World" 1000 1000000',
@@ -156,18 +181,46 @@ def test_udp_server_check_output(expect_sequence, count, delay, expected):
             "255.255.255.255",
             1337,
             b"\xab\xcd\xef",
+            None,
             1000,
             1000000,
             'udp send -b 255.255.255.255:1337 "abcdef" 1000 1000000',
         ),
-        ("10.10.10.10", 61616, 15, 1000, 0, 'udp send 10.10.10.10:61616 "15" 1000'),
-        ("192.168.1.64", 52, 1000, 1000, 10, 'udp send 192.168.1.64:52 "1000" 1000 10'),
+        (
+            "10.10.10.10",
+            61616,
+            15,
+            None,
+            1000,
+            0,
+            'udp send 10.10.10.10:61616 "15" 1000',
+        ),
+        (
+            "192.168.1.64",
+            52,
+            1000,
+            None,
+            1000,
+            10,
+            'udp send 192.168.1.64:52 "1000" 1000 10',
+        ),
+        (
+            "192.168.1.64",
+            52,
+            1000,
+            1337,
+            1000,
+            10,
+            'udp send 192.168.1.64:52 "1000" -p 1337 1000 10',
+        ),
     ],
 )
-def test_udp_client_send(dest_addr, port, payload, count, delay_us, expected):
+def test_udp_client_send(
+    dest_addr, dst_port, payload, src_port, count, delay_us, expected
+):
     ctrl = init_ctrl()
     shell = riotctrl_shell.udp.UDPClient(ctrl)
-    res = shell.udp_client_send(dest_addr, port, payload, count, delay_us)
+    res = shell.udp_client_send(dest_addr, dst_port, payload, src_port, count, delay_us)
     # mock just returns last input
     assert res == expected
 
@@ -180,12 +233,13 @@ def test_udp_client_send_error():
 
 
 @pytest.mark.parametrize(
-    "dest_addr,port,payload,count,delay_us,expected",
+    "dest_addr,dst_port,payload,src_port,count,delay_us,expected",
     [
         (
             "ff02::1",
             1337,
             "Hallo World",
+            None,
             None,
             None,
             'udp send [ff02::1]:1337 "Hallo World"',
@@ -194,6 +248,16 @@ def test_udp_client_send_error():
             "ff02::1",
             1337,
             "Hallo World",
+            1337,
+            None,
+            None,
+            'udp send [ff02::1]:1337 "Hallo World" -p 1337',
+        ),
+        (
+            "ff02::1",
+            1337,
+            "Hallo World",
+            None,
             1000,
             None,
             'udp send [ff02::1]:1337 "Hallo World" 1000',
@@ -202,6 +266,7 @@ def test_udp_client_send_error():
             "ff02::1",
             1337,
             "Hallo World",
+            None,
             1000,
             1000000,
             'udp send [ff02::1]:1337 "Hallo World" 1000 1000000',
@@ -210,17 +275,29 @@ def test_udp_client_send_error():
             "ff02::1",
             1337,
             b"\xab\xcd\xef",
+            None,
             1000,
             1000000,
             'udp send -b [ff02::1]:1337 "abcdef" 1000 1000000',
         ),
-        ("affe::1", 61616, 15, 1000, 0, "udp send [affe::1]:61616 -d 15 1000"),
-        ("fe80::1", 52, 1000, 1000, 10, "udp send [fe80::1]:52 -d 1000 1000 10"),
+        ("affe::1", 61616, 15, None, 1000, 0, "udp send [affe::1]:61616 -d 15 1000"),
+        ("fe80::1", 52, 1000, None, 1000, 10, "udp send [fe80::1]:52 -d 1000 1000 10"),
+        (
+            "fe80::1",
+            52,
+            1000,
+            1337,
+            1000,
+            10,
+            "udp send [fe80::1]:52 -d 1000 -p 1337 1000 10",
+        ),
     ],
 )
-def test_udp_client_send_len(dest_addr, port, payload, count, delay_us, expected):
+def test_udp_client_send_len(
+    dest_addr, dst_port, payload, src_port, count, delay_us, expected
+):
     ctrl = init_ctrl()
     shell = riotctrl_shell.udp.UDPClientSendGenerated(ctrl)
-    res = shell.udp_client_send(dest_addr, port, payload, count, delay_us)
+    res = shell.udp_client_send(dest_addr, dst_port, payload, src_port, count, delay_us)
     # mock just returns last input
     assert res == expected
