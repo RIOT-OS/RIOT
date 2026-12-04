@@ -188,7 +188,13 @@ ifneq (,$(filter $(GLOBAL_GOALS) $(PRIVATE_GLOBAL_GOALS),$(MAKECMDGOALS)))
 else
 
 # The Nix development shells do not ship picolibc.
-ifeq (1,$(INSIDE_NIX))
+ifneq (,$(or $(filter 1,$(INSIDE_NIX)),$(IN_NIX_SHELL)))
+  NIX_ENVIRONMENT := 1
+endif
+
+# Blacklist picolibc before feature resolution so applications that only use it
+# optionally fall back to newlib.
+ifeq (1,$(NIX_ENVIRONMENT))
   FEATURES_BLACKLIST += picolibc
 endif
 
@@ -400,6 +406,21 @@ include $(RIOTCPU)/$(CPU)/Makefile.include
 # When BUILD_IN_NIX=1 this file also defines the wrapper target and we skip
 # the rest of the build system in the outer make.
 include $(RIOTMAKE)/nix.inc.mk
+
+# The Nix shells do not ship picolibc and blacklist it during feature
+# resolution. We allow falling back to newlib for applications that only use picolibc optionally.
+ifeq (1,$(NIX_ENVIRONMENT))
+  ifneq (,$(filter picolibc,$(FEATURES_USED_BLACKLISTED)))
+    $(warning picolibc is required by this build but not available in the Nix \
+              development shells. Use BUILD_IN_DOCKER=1 instead.)
+  else ifneq (,$(filter picolibc,$(FEATURES_OPTIONAL)))
+    ifeq (,$(filter picolibc,$(FEATURES_USED)))
+      $(warning picolibc is not available in the Nix development shells, \
+                falling back to newlib. Use BUILD_IN_DOCKER=1 to build with \
+                picolibc.)
+    endif
+  endif
+endif
 
 ifneq (1,$(NIX_WRAP))
 

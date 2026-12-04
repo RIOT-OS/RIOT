@@ -31,19 +31,6 @@ endif
 # Fallback when nothing selected an environment.
 NIX_ENV ?= default
 
-ifeq (1,$(INSIDE_NIX))
-  ifneq (,$(filter picolibc,$(FEATURES_USED_BLACKLISTED)))
-    $(warning picolibc is required by this build but not available in the Nix \
-              development shells. Use BUILD_IN_DOCKER=1 instead.)
-  else ifneq (,$(filter picolibc,$(FEATURES_OPTIONAL)))
-    ifeq (,$(filter picolibc,$(FEATURES_USED)))
-      $(warning picolibc is not available in the Nix development shells, \
-                falling back to newlib. Use BUILD_IN_DOCKER=1 to build with \
-                picolibc.)
-    endif
-  endif
-endif
-
 .PHONY: ..in-nix-shell info-nix-env
 
 # Command-line variable assignments are propagated through MAKEFLAGS.
