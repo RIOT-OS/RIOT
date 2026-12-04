@@ -112,8 +112,6 @@ nix develop .#static-test  # static tests only
 nix flake show             # list all environments
 ```
 
-If you have a tool such as `direnv` installed, it should also automatically
-recognize and apply the nix development environment.
 
 ## Building
 
@@ -174,8 +172,5 @@ exercised instead of only evaluated.
 - The ESP8266 toolchain's GDB is not included. It depends on Python 2.7 and an
   old ncurses ABI that are not available in current nixpkgs. Use an external
   GDB for ESP8266 debugging.
-- LLVM support follows RIOT's CPU support, but some boards still have
-  compiler-specific failures. In particular, `rpi-pico-2-*` (RP2350)
-  currently build with GCC but not with `TOOLCHAIN=llvm`.
 - The picolibc variants built into riotdocker are not part of the Nix shell.
   Use the Docker image for builds that require `PICOLIBC=1`.
