@@ -60,7 +60,7 @@ enum ud3tn_result hal_task_create(
     kernel_pid_t pid = thread_create(
         stack,
         THREAD_STACKSIZE_DEFAULT,
-        THREAD_PRIORITY_MAIN - 1,
+        THREAD_PRIORITY_MAIN ,
         THREAD_CREATE_WOUT_YIELD,
         execute_riot_compat,
         desc,
