@@ -1,4 +1,4 @@
-# Default Nix development shell for Cortex-M targets.  CPU-specific files can
+# Default Nix development shell for Cortex-M targets. CPU-specific files can
 # override this before including the common architecture file.
 NIX_ENV ?= arm
 
@@ -14,7 +14,7 @@ TARGET_ARCH ?= $(TARGET_ARCH_CORTEXM)
 CFLAGS_CPU   = -mcpu=$(MCPU) -mlittle-endian -mthumb $(CFLAGS_FPU)
 
 ifneq (llvm,$(TOOLCHAIN))
-  # Clang (observed with v3.7) does not understand  -mno-thumb-interwork, only add if
+  # Clang (observed with v3.7) does not understand -mno-thumb-interwork, only add if
   # not building with LLVM
   CFLAGS += -mno-thumb-interwork
 

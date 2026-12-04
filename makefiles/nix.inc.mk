@@ -1,14 +1,14 @@
 # Nix build environment support.
 #
 # BUILD_IN_NIX=1 re-executes the complete make invocation inside the Nix
-# development shell selected by NIX_ENV.  Unlike the Docker integration this
+# development shell selected by NIX_ENV. Unlike the Docker integration this
 # also wraps flash, term, debug and test
 
 NIX ?= nix
 NIX_FLAKE ?= $(RIOTBASE)
 NIX_DEVELOP_FLAGS ?=
 
-# NIX_ENV is normally set by the CPU Makefile.include.  Native applications
+# NIX_ENV is normally set by the CPU Makefile.include. Native applications
 # with SDL-backed displays need the larger native shell.
 # Thus we sort for them here.
 # @TODO: Find cleaner solution

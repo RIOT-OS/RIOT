@@ -1,4 +1,4 @@
-# Default Nix development shell for ARM7 targets.  CPU-specific files can
+# Default Nix development shell for ARM7 targets. CPU-specific files can
 # override this before including this common file.
 NIX_ENV ?= arm
 

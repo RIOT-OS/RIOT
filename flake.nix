@@ -40,7 +40,7 @@
       espPackagesFor = system: nixpkgs-esp-dev.packages.${system};
 
       # Python 2.7 is only required by the GDB bundled with the MSP430
-      # toolchain.  Current nixpkgs has dropped it, but the nixpkgs revision
+      # toolchain. Current nixpkgs has dropped it, but the nixpkgs revision
       # pinned by nixpkgs-esp-dev still provides it.
       espPython27For =
         system:
@@ -106,7 +106,7 @@
 
       pythonEnvFor = system: packages: (pkgsFor system).python3.withPackages packages;
 
-      # Host tools that are needed to build RIOT for any target.  The cross
+      # Host tools that are needed to build RIOT for any target. The cross
       # toolchains are added by the individual shells.
       hostToolsFor =
         system:
@@ -182,7 +182,7 @@
           ncurses
         ];
 
-      # Cross-LLVM uses the unwrapped Clang.  The Nix Clang wrapper is
+      # Cross-LLVM uses the unwrapped Clang. The Nix Clang wrapper is
       # host-specific and must not be used for cross builds (only native).
       crossLlvmToolsFor =
         system:
@@ -198,7 +198,7 @@
         ];
 
       # Some RIOT host tools are built with `env -i PATH=...`, so they cannot
-      # see NIX_CFLAGS_COMPILE or PKG_CONFIG_PATH from the shell.  Provide a
+      # see NIX_CFLAGS_COMPILE or PKG_CONFIG_PATH from the shell. Provide a
       # small host compiler wrapper that puts the few required include and
       # library paths back on the command line.
       # @TODO: Find a solution around this
@@ -424,10 +424,10 @@
         ];
 
       # Both the native and the cross LLVM packages install a binary called
-      # `clang`.  The default shell needs both: the Nix-wrapped native Clang
+      # `clang`. The default shell needs both: the Nix-wrapped native Clang
       # knows the host libc and resource headers, while the unwrapped cross
       # Clang can be used with `-target` without the wrapper's host flags.
-      # This dispatcher picks the right one.  RIOT passes `-target` for cross
+      # This dispatcher picks the right one. RIOT passes `-target` for cross
       # builds via makefiles/toolchain/llvm.inc.mk.
       clangDispatchFor =
         system:
@@ -490,7 +490,7 @@
           can-utils
         ];
 
-      # stdenv exports the host compiler and binutils commands.  RIOT's
+      # stdenv exports the host compiler and binutils commands. RIOT's
       # build system detects the toolchain from PATH, so these would
       # otherwise override the cross tools (notably OBJCOPY and OBJDUMP)
       # with their host counterparts.
@@ -499,7 +499,7 @@
       '';
 
       # The Nix compiler wrapper adds host include paths for every
-      # package in the shell.  Cross toolchains are plain vendor binaries
+      # package in the shell. Cross toolchains are plain vendor binaries
       # and ignore them, but nixpkgs' AVR/ARM wrappers would otherwise
       # feed host headers into the target compiler.
       commonShellHook = unsetToolsShellHook + ''
@@ -793,7 +793,7 @@
 
           dontConfigure = true;
 
-          # RIOT's helper scripts use `#!/usr/bin/env ...`.  The environment
+          # RIOT's helper scripts use `#!/usr/bin/env ...`. The environment
           # in a Nix build does not provide /usr/bin/env, so rewrite the
           # interpreter lines for the build.
           postPatch = ''

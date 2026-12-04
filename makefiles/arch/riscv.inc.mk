@@ -1,4 +1,4 @@
-# Default Nix development shell for RISC-V targets.  CPU-specific files can
+# Default Nix development shell for RISC-V targets. CPU-specific files can
 # override this before including the common architecture file.
 NIX_ENV ?= riscv
 
@@ -86,7 +86,7 @@ endif
 ifneq ($(TOOLCHAIN),llvm)
   CFLAGS_NO_ASM += -mcmodel=medlow -msmall-data-limit=8
   # We cannot invoke the compiler on the host system if building in Docker or
-  # Nix.  Instead, hard-code the required flags for the vendor toolchain here.
+  # Nix. Instead, hard-code the required flags for the vendor toolchain here.
   ifneq (,$(filter 1,$(BUILD_IN_DOCKER)$(BUILD_IN_NIX)))
     CFLAGS_NO_ASM += -malign-data=natural
   else
