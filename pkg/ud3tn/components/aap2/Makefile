@@ -1,2 +1,2 @@
-MODULE = aap2
+MODULE = ud3tn_aap2
 include $(RIOTBASE)/Makefile.base

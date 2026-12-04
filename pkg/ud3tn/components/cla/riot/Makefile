@@ -1,4 +1,4 @@
-MODULE = cla_riot
+MODULE = ud3tn_cla_riot
 
 # Explicitly list sources: cla_tcpclv3_proto.c has no POSIX deps and is shared
 SRC += cla_tcpclv3_riot.c

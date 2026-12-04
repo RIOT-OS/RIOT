@@ -1,4 +1,4 @@
-MODULE = platform
+MODULE = ud3tn_platform
 
 # Files adapted for RIOT live in this directory, the rest is taken
 # unchanged from the downloaded upstream POSIX platform.
