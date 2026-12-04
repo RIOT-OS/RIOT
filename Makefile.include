@@ -187,6 +187,11 @@ ifneq (,$(filter $(GLOBAL_GOALS) $(PRIVATE_GLOBAL_GOALS),$(MAKECMDGOALS)))
   include $(RIOTMAKE)/info-global.inc.mk
 else
 
+# The Nix development shells do not ship picolibc.
+ifeq (1,$(INSIDE_NIX))
+  FEATURES_BLACKLIST += picolibc
+endif
+
 # Decide early whether this invocation must be re-executed inside Nix.
 # NIX_ENV itself is only known after the CPU Makefile.include has been read.
 ifeq (1,$(BUILD_IN_DOCKER))
