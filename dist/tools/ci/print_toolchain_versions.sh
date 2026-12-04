@@ -160,13 +160,6 @@ printf "%s\n" "-------------------------"
 printf "%25s: %s\n" "docker" "$(get_cmd_version docker)"
 printf "%25s: %s\n" "podman" "$(get_cmd_version podman)"
 printf "\n"
-printf "%s\n" "Nix environment"
-printf "%s\n" "---------------"
-printf "%25s: %s\n" "nix" "$(get_cmd_version nix)"
-printf "%25s: %s\n" "NIX_ENV" "${NIX_ENV:-not set}"
-printf "%25s: %s\n" "INSIDE_NIX" "${INSIDE_NIX:-0}"
-printf "%25s: %s\n" "IN_NIX_SHELL" "${IN_NIX_SHELL:-not set}"
-printf "\n"
 printf "%s\n" "Installed compiler libs"
 printf "%s\n" "-----------------------"
 # platform specific newlib version
@@ -207,6 +200,7 @@ for c in \
          c2rust \
          node \
          npm \
+         nix \
          ; do
     printf "%25s: %s\n" "$c" "$(get_cmd_version "${c}")"
 done
