@@ -158,7 +158,11 @@ class UDPClient(ShellInteraction):
             timeout=timeout,
             async_=async_,
         )
-        if "error:" in res.lower() or "usage:" in res:
+        if (
+            "error:" in res.lower()
+            or "usage:" in res.lower()
+            or ("Error sending data" in res)
+        ):
             raise RuntimeError(res)
         return res
 
