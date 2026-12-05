@@ -12,6 +12,9 @@
  */
 
 #include <errno.h>
+#include <inttypes.h>
+#include <stdint.h>
+
 #include "shell.h"
 #include "time_units.h"
 #include "fmt.h"
@@ -68,7 +71,10 @@ static int _cmd_test(int argc, char **argv)
     (void)argv;
 
     struct tm now, expect;
+    uint16_t ms;
     int res;
+    uint32_t res32;
+    time_t res3264; /* time_t can be 32-bit or 64-bit */
 
     res = scn_time_tm_iso8601(&expect, "2020-01-01 12:34:56", ' ');
     TEST_RES(res, "parse time");
@@ -87,6 +93,43 @@ static int _cmd_test(int argc, char **argv)
     TEST_RES(res, "walltime_get()");
     res = rtc_tm_compare(&now, &expect);
     TEST_RES(res, "rtc_tm_compare()");
+
+    ztimer_sleep(ZTIMER_MSEC, 1000);
+    res = walltime_set(&expect);
+    TEST_RES(res, "walltime_set()");
+    res32 = walltime_get_riot(&ms);
+    if (res32 == 0) {
+        printf("walltime_get_riot() failed (%"PRId16") on line %u\n",
+               (int16_t)ms, __LINE__);
+        goto fail;
+    }
+    if (res32 != rtc_mktime(&expect)) {
+        printf("walltime_get_riot() timestamp mismatch, got: %"PRIu32", expected: %"PRIu32"\n",
+               res32, rtc_mktime(&expect));
+        goto fail;
+    }
+
+    ztimer_sleep(ZTIMER_MSEC, 1000);
+    res = walltime_set(&expect);
+    TEST_RES(res, "walltime_set()");
+    res3264 = walltime_get_unix(&ms);
+    if (res3264 == 0) {
+        printf("walltime_get_unix() failed (%"PRId16") on line %u\n",
+               (int16_t)ms, __LINE__);
+        goto fail;
+    }
+    if (res3264 != mktime(&expect)) {
+        /* support for printing 64 bit integers is disabled by default */
+#if IS_USED(MODULE_PRINTF_LONG_LONG)
+        printf("walltime_get_unix() timestamp mismatch, got: %"PRIu64", expected: %"PRIu64"\n",
+               (uint64_t)res3264, (uint64_t)mktime(&expect));
+#else
+        printf("walltime_get_unix() timestamp mismatch, got: %"PRIu32", expected: %"PRIu32"\n",
+               (uint32_t)res3264, (uint32_t)mktime(&expect));
+        puts("(Timestamps capped to 32 bits, add USEMODULE+=printf_long_long).");
+#endif
+        goto fail;
+    }
 
     mutex_t lock = MUTEX_INIT_LOCKED;
     uint32_t now_ms = ztimer_now(ZTIMER_MSEC);

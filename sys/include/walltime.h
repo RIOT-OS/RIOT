@@ -2,6 +2,7 @@
  * SPDX-FileCopyrightText: 2025 ML!PA Consulting GmbH
  * SPDX-License-Identifier: LGPL-2.1-only
  */
+
 #pragma once
 
 /**
@@ -108,22 +109,48 @@ int walltime_get(struct tm *time, uint16_t *ms);
 /**
  * @brief   Get the current system time in seconds since @ref RIOT_EPOCH
  *
+ * If the backend did not successfully retrieve the time, the function will
+ * return with 0 and set @p ms to a value between [32768, 65535], which is the
+ * uint16_t representation of a negative ERRNO between [-32768, -1], depending
+ * on the ERRNO from walltime_get(). These values are invalid millisecond
+ * values and the negative ERRNO can be retrieved by casting `ms` to `int16_t`:
+ *
+ * ```c
+ * uint16_t ms;
+ * uint32_t riot_time = walltime_get_riot(&ms);
+ * int16_t errno = (int16_t)ms;
+ * ```
+ *
  * @param[out] ms   Current milliseconds output, may be NULL.
  *                  Always set to 0 if the backend does not support millisecond
  *                  resolution.
+ *                  Set to [32768, 65535] if walltime_get() failed.
  *
- * @returns seconds since `RIOT_EPOCH`
+ * @returns seconds since `RIOT_EPOCH` or 0 if walltime_get() failed
  */
 uint32_t walltime_get_riot(uint16_t *ms);
 
 /**
  * @brief   Get the current system time in seconds since 01.01.1970
  *
+ * If the backend did not successfully retrieve the time, the function will
+ * return with 0 and set @p ms to a value between [32768, 65535], which is the
+ * uint16_t representation of a negative ERRNO between [-32768, -1], depending
+ * on the ERRNO from walltime_get(). These values are invalid millisecond
+ * values and the negative ERRNO can be retrieved by casting `ms` to `int16_t`:
+ *
+ * ```c
+ * uint16_t ms;
+ * uint32_t riot_time = walltime_get_riot(&ms);
+ * int16_t errno = (int16_t)ms;
+ * ```
+ *
  * @param[out] ms   Current milliseconds output, may be NULL.
  *                  Always set to 0 if the backend does not support millisecond
  *                  resolution.
+ *                  Set to [32768, 65535] if walltime_get() failed.
  *
- * @returns seconds since 01.01.1970
+ * @returns seconds since 01.01.1970 or 0 if walltime_get() failed
  */
 time_t walltime_get_unix(uint16_t *ms);
 
