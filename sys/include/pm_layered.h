@@ -13,7 +13,7 @@
  * @ingroup     sys
  * @{
  *
- * # Abstract
+ * ## Abstract
  *
  * This module provides a base infrastructure that MCU's may use to implement
  * periph/pm. It assumes that power modes are strictly ordered like a ladder.
@@ -21,7 +21,7 @@
  * In order to use this module, a port of RIOT to a new MCU family needs to
  * implement @ref pm_set (ideally in `cpu/<family>/pm.c`).
  *
- * # Power Mangament Model in Detail
+ * ## Power Mangament Model in Detail
  *
  * This simple power management interface is based on the following assumptions:
  *
@@ -72,7 +72,7 @@
  *          implement @ref pm_set_lowest by hand. (E.g. the MSP430 port does
  *          so.)
  *
- * # Implementation Hints
+ * ## Implementation Hints
  *
  * All peripheral drivers need to make sure that they contain matching pairs
  * of @ref pm_block and @ref pm_unblock to prevent the MCU from entering power
@@ -80,25 +80,27 @@
  * currently configured. If e.g. the timer peripheral in the example above is
  * configured to run from the high speed clock, it should call `pm_block(1)`
  * during a call to @ref timer_init to prevent both Level 1 and Level 0 to be
- * entered and call `pm_unblock(1)` on calls to @ref timer_stop. In calls to
+ * entered. During calls to @ref timer_stop it should only call
+ * `pm_unblock(1)` if the timer was indeed previously running. In calls to
  * @ref timer_start it should only call `pm_block(1)` if the timer was indeed
  * previously stopped.
  *
- * If the timer periphal is instead configured to run from the low speed clock,
- * only Level 0 needs to be blocked and `pm_block(0)` / `pm_unblock(1)` needs
+ * If the timer peripheral is instead configured to run from the low speed
+ * clock, only Level 0 needs to be blocked and
+ * `pm_block(0)` / `pm_unblock(0)` needs
  * to be used.
  *
- * The implementation of @ref pm_set should assume that it is only called via
- * @ref pm_set_lowest, which in turn is automatically called whenever the
- * scheduler runs out of runnable threads (or, in case the idle thread is used,
- * whenever the idle thread is run). As a result it safely can omit checks
- * whether a given power mode is safe to enter and directly enter the requested
- * power mode.
+ * The implementation of @ref pm_set should assume that calls from
+ * @ref pm_set_lowest only request power modes with full RAM retention.
+ * @ref pm_set_lowest in turn is automatically called whenever the scheduler
+ * runs out of runnable threads (or, in case the idle thread is used, whenever
+ * the idle thread is run). As a result @ref pm_set can omit checks whether a
+ * given power mode is safe to enter when called through @ref pm_set_lowest and
+ * directly enter the requested power mode. Direct calls to @ref pm_set may
+ * still explicitly request non-retaining modes.
  *
- * @ref pm_set must ignore any power mode that does not have full RAM retention,
- * as losing data whenever no (non-idle) thread is runnable is not acceptable.
  * A RIOT port however may provide CPU specific interfaces to allow an
- * application to explicitly enter deep sleep modes without RAM retention.
+ * application to explicitly request deep sleep modes without RAM retention.
  *
  * @file
  * @brief       Layered low power mode infrastructure
