@@ -19,11 +19,16 @@ reset button.
 | LEDs      | LED0: P2.09, LED1: P1.10, LED2: P2.07, LED3: P1.14        |
 | Buttons   | BTN0: P1.13, BTN1: P1.09, BTN2: P1.08, BTN3: P0.04        |
 | Console   | UARTE30, TX: P0.00, RX: P0.01 (115200 baud)               |
+| UART1     | UARTE20, TX: P1.04, RX: P1.05 (second virtual COM port)   |
+| SPI       | SPIM22, SCLK: P1.11, MOSI: P1.06, MISO: P1.07             |
+
+With the `periph_uart_hw_fc` module, UART1 uses P1.06 (RTS) and P1.07 (CTS),
+the MOSI and MISO pins of the SPI bus: the two can't be used together.
 
 ## Links
 
-- [nRF54L15 DK web page](https://www.nordicsemi.com/Products/Development-hardware/nRF54L15-DK)
-- [nRF54L15 documentation](https://docs.nordicsemi.com/category/nrf54l-series)
+- [nRF54L15-DK web page](https://www.nordicsemi.com/Products/Development-hardware/nRF54L15-DK)
+- [nRF54L15-DK documentation](https://docs.nordicsemi.com/bundle/ug_nrf54l15_dk/page/UG/nRF54L15_DK/intro/intro.html)
 
 ## Flash the board
 
