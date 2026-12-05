@@ -198,10 +198,10 @@ uint32_t Radio::getEstAirtimeFor(int len_bytes)
 {
     /* MeshCore sends the packets with the LoRa header and the CRC */
     const meshcore_radio_params_t &p = _params;
-    uint32_t airtime_us = lora_time_on_air_us(len_bytes, p.spreading_factor, p.bandwidth,
+    lora_bw_t bw = static_cast<lora_bw_t>(p.bandwidth);
+    uint32_t airtime_us = lora_time_on_air_us(len_bytes, p.spreading_factor, bw,
                                               p.coding_rate, p.preamble_len, false, true,
-                                              lora_ldro_required(p.spreading_factor,
-                                                                 p.bandwidth));
+                                              lora_ldro_required(p.spreading_factor, bw));
 
     return (airtime_us + US_PER_MS - 1) / US_PER_MS;
 }
