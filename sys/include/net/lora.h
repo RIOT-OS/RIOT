@@ -22,6 +22,7 @@
 #include <stdlib.h>
 
 #include "modules.h"
+#include "time_units.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -327,6 +328,29 @@ static inline uint32_t lora_bw_to_hz(lora_bw_t bw)
 }
 
 /**
+ * @brief   Returns the duration of LoRa symbols
+ *
+ * A symbol lasts 2^SF / BW, see the section 6.1.4 "LoRa Time-on-Air" of the
+ * SX1261/2 datasheet.
+ *
+ * @param[in] sf        spreading factor, LORA_SF*
+ * @param[in] bw        bandwidth
+ * @param[in] symbols   number of symbols
+ *
+ * @return  the duration of @p symbols symbols, in microseconds
+ * @retval  0 if @p bw is unknown
+ */
+static inline uint32_t lora_symbol_to_usec(uint8_t sf, lora_bw_t bw, uint16_t symbols)
+{
+    uint32_t bw_hz = lora_bw_to_hz(bw);
+
+    if (bw_hz == 0) {
+        return 0;
+    }
+    return ((uint64_t)symbols * (1UL << sf) * US_PER_SEC) / bw_hz;
+}
+
+/**
  * @brief   Tells whether a LoRa modulation needs the low data rate
  *          optimization, which is required from 16 ms per symbol
  *
@@ -338,8 +362,7 @@ static inline uint32_t lora_bw_to_hz(lora_bw_t bw)
  */
 static inline bool lora_ldro_required(uint8_t sf, lora_bw_t bw)
 {
-    /* the symbol lasts 2^SF / BW */
-    return ((uint64_t)(1UL << sf) * 1000) >= ((uint64_t)lora_bw_to_hz(bw) * 16);
+    return lora_symbol_to_usec(sf, bw, 1) >= (16 * US_PER_MS);
 }
 
 /**
