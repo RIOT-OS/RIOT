@@ -1,0 +1,2 @@
+# MSP430_SUPPORT_FILES is set in makefiles/arch/msp430.inc.mk.
+PSEUDOMODULES += msp430_support_files
