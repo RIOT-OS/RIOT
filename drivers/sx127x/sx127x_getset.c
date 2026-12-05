@@ -23,6 +23,7 @@
 #include <stdbool.h>
 #include <inttypes.h>
 
+#include "modules.h"
 #include "ztimer.h"
 
 #include "net/lora.h"
@@ -461,20 +462,19 @@ uint8_t sx127x_get_bandwidth(const sx127x_t *dev)
     return dev->settings.lora.bandwidth;
 }
 
-bool sx127x_bandwidth_is_supported(uint8_t bandwidth)
+bool sx127x_bandwidth_is_supported(lora_bw_t bandwidth)
 {
     switch (bandwidth) {
     case LORA_BW_125_KHZ:
     case LORA_BW_250_KHZ:
     case LORA_BW_500_KHZ:
         return true;
-#if defined(MODULE_SX1276)
+
     /* The SX1276 also supports 62.5 kHz. Its narrower bandwidths, from 7.8 to
      * 41.7 kHz, require a shift of the RF frequency for the errata 2.3, which
      * the driver doesn't implement */
     case LORA_BW_62_5_KHZ:
-        return true;
-#endif
+        return IS_USED(MODULE_SX1276);
     default:
         return false;
     }

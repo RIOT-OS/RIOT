@@ -24,6 +24,7 @@
 #include <inttypes.h>
 
 #include "container.h"
+#include "modules.h"
 #include "thread.h"
 #include "shell.h"
 
@@ -46,7 +47,7 @@
 
 /* Bandwidths that can be set with the shell, in kHz: only the SX1276
  * supports 62.5 kHz */
-#ifdef MODULE_SX1276
+#if IS_USED(MODULE_SX1276)
 #  define SX127X_BANDWIDTHS     "62.5, 125, 250, 500"
 #else
 #  define SX127X_BANDWIDTHS     "125, 250, 500"
@@ -56,7 +57,7 @@ static const struct {
     const char *name;
     uint8_t bw;
 } _bandwidths[] = {
-#ifdef MODULE_SX1276
+#if IS_USED(MODULE_SX1276)
     { "62.5", LORA_BW_62_5_KHZ },
 #endif
     { "125", LORA_BW_125_KHZ },
