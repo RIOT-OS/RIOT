@@ -15,6 +15,8 @@
  * @}
  */
 
+#include <assert.h>
+
 #include "uart_half_duplex.h"
 
 #include "periph/uart.h"
@@ -74,6 +76,13 @@ int uart_half_duplex_init(uart_half_duplex_t *dev, uint8_t *buffer, size_t buffe
 
 size_t uart_half_duplex_send(const uart_half_duplex_t *dev, size_t size)
 {
+    assert(dev != NULL);
+    assert(dev->buffer != NULL);
+
+    if (size == 0 || size > dev->buffer_max_size) {
+        return 0;
+    }
+
     _enable_tx(dev);
     uart_write(dev->params.uart, dev->buffer, size);
     _disable_tx(dev);
