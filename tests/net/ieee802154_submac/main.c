@@ -54,7 +54,15 @@ static event_t ev_crc_error = { .handler = _ev_crc_error_handler };     /**< CRC
 static event_t ev_ack_timeout = { .handler = _ev_ack_timeout_handler }; /**< ACK TO descriptor */
 static event_t ev_set_rx = { .handler = _ev_set_rx_handler };           /**< Set RX descriptor */
 
-uint8_t buffer[IEEE802154_FRAME_LEN_MAX];   /**< buffer to store IEEE 802.15.4 frames */
+/* The SUN PHYs (ieee802154_phy_mr_* modules) have frames of up to 2047 bytes */
+#if IS_USED(MODULE_IEEE802154_PHY_MR_OQPSK) || IS_USED(MODULE_IEEE802154_PHY_MR_OFDM) || \
+    IS_USED(MODULE_IEEE802154_PHY_MR_FSK)
+#  define FRAME_LEN_MAX   IEEE802154G_FRAME_LEN_MAX
+#else
+#  define FRAME_LEN_MAX   IEEE802154_FRAME_LEN_MAX
+#endif
+
+uint8_t buffer[FRAME_LEN_MAX];              /**< buffer to store IEEE 802.15.4 frames */
 uint8_t seq;                                /**< sequence number of IEEE 802.15.4 frame */
 
 struct _reg_container {
@@ -187,6 +195,9 @@ static ieee802154_dev_t *_reg_callback(ieee802154_dev_type_t type, void *opaque)
         break;
     case IEEE802154_DEV_TYPE_ESP_IEEE802154:
         printf("esp_ieee802154");
+        break;
+    case IEEE802154_DEV_TYPE_CC26X2_CC13X2_RF:
+        printf("cc26x2_cc13x2_rf");
         break;
     }
 
