@@ -331,11 +331,11 @@ static inline uint32_t lora_bw_to_hz(lora_bw_t bw)
  *          optimization, which is required from 16 ms per symbol
  *
  * @param[in] sf    spreading factor, LORA_SF*
- * @param[in] bw    bandwidth, LORA_BW_*
+ * @param[in] bw    bandwidth
  *
  * @return  true if the symbols last 16 ms or more
  */
-static inline bool lora_ldro_required(uint8_t sf, uint8_t bw)
+static inline bool lora_ldro_required(uint8_t sf, lora_bw_t bw)
 {
     /* the symbol lasts 2^SF / BW */
     return ((uint64_t)(1UL << sf) * 1000) >= ((uint64_t)lora_bw_to_hz(bw) * 16);
@@ -344,13 +344,14 @@ static inline bool lora_ldro_required(uint8_t sf, uint8_t bw)
 /**
  * @brief   Computes the time on air of a LoRa packet
  *
- * The formula is the one of the datasheets of the Semtech SX127x and SX126x
- * transceivers, with the spreading factors 7 to 12. The SX126x adds a few
- * symbols with the spreading factors 5 and 6, which aren't counted.
+ * The formula is the one of the section 4.1.1.7 "Time on air" of the
+ * SX1276/77/78/79 datasheet and of the section 6.1.4 "LoRa Time-on-Air" of the
+ * SX1261/2 datasheet, with the spreading factors 7 to 12. The SX126x adds a
+ * few symbols with the spreading factors 5 and 6, which aren't counted.
  *
  * @param[in] len               length of the payload, in bytes
  * @param[in] sf                spreading factor, LORA_SF*
- * @param[in] bw                bandwidth, LORA_BW_*
+ * @param[in] bw                bandwidth
  * @param[in] cr                coding rate, LORA_CR_4_5 to LORA_CR_4_8
  * @param[in] preamble_len      length of the preamble, in symbols
  * @param[in] implicit_header   true without the LoRa header
@@ -359,9 +360,9 @@ static inline bool lora_ldro_required(uint8_t sf, uint8_t bw)
  *                              see @ref lora_ldro_required
  *
  * @return  the time on air, in microseconds
- * @return  0 if @p bw is unknown
+ * @retval  0 if @p bw is unknown
  */
-static inline uint32_t lora_time_on_air_us(size_t len, uint8_t sf, uint8_t bw, uint8_t cr,
+static inline uint32_t lora_time_on_air_us(size_t len, uint8_t sf, lora_bw_t bw, uint8_t cr,
                                            uint16_t preamble_len, bool implicit_header,
                                            bool crc, bool ldro)
 {
