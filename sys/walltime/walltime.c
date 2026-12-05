@@ -14,7 +14,10 @@
  *
  * @}
  */
+
 #include <errno.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "auto_init.h"
@@ -71,14 +74,30 @@ bool walltime_change_unsubscribe(walltime_change_sub_t *sub)
 uint32_t walltime_get_riot(uint16_t *ms)
 {
     struct tm now;
-    walltime_get(&now, ms);
+    int res = walltime_get(&now, ms);
+    if (res < 0) {
+        /* Store the ERRNO in the ms param, a range of [-32768, -1] is allowed
+         * to retrieve the ERRNO by casting to `int16_t`. */
+        if (ms != NULL) {
+            *ms = res < INT16_MIN ? UINT16_MAX : (uint16_t)res;
+        }
+        return 0;
+    }
     return rtc_mktime(&now);
 }
 
 time_t walltime_get_unix(uint16_t *ms)
 {
     struct tm now;
-    walltime_get(&now, ms);
+    int res = walltime_get(&now, ms);
+    if (res < 0) {
+        /* Store the ERRNO in the ms param, a range of [-32768, -1] is allowed
+         * to retrieve the ERRNO by casting to `int16_t`. */
+        if (ms != NULL) {
+            *ms = res < INT16_MIN ? UINT16_MAX : (uint16_t)res;
+        }
+        return 0;
+    }
     return mktime(&now);
 }
 
