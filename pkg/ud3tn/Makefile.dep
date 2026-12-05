@@ -1,0 +1,28 @@
+USEMODULE += ud3tn_ud3tn
+#USEMODULE += ud3tn_runtime
+USEMODULE += ud3tn_util
+ifneq (0,$(UD3TN_AAP2))
+  USEMODULE += ud3tn_aap2
+  USEMODULE += ud3tn_aap2generated
+  USEPKG += nanopb
+endif
+USEMODULE += ud3tn_agents
+USEMODULE += ud3tn_bundle6
+USEMODULE += ud3tn_bundle7
+USEMODULE += ud3tn_cla
+USEMODULE += ud3tn_cla_riot
+USEMODULE += ud3tn_platform
+USEMODULE += ud3tn_spp
+
+USEMODULE += ztimer_msec
+USEMODULE += sema
+USEMODULE += sock_ip
+USEMODULE += sock_tcp
+USEMODULE += sock_udp
+USEMODULE += gnrc_ipv6_default
+USEMODULE += netdev_default
+USEMODULE += netstats_l2
+USEMODULE += netstats_rpl
+USEMODULE += netstats_ipv6
+
+USEPKG += tinycbor
