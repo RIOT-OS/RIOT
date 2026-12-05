@@ -275,6 +275,9 @@ FEATURES_EXISTING := \
     rust_target \
     sdcard_spi \
     ssp \
+    sx127x_pa_config \
+    sx127x_pa_config_rfo \
+    sx127x_pa_config_pa_boost \
     tinyusb_device \
     trustzone_m \
     vdd_lc_filter_reg0 \
