@@ -132,13 +132,19 @@ class UDPClient(ShellInteraction):
             port_str = f" -p {source_port}"
         delay_str = ""
         if count is not None:
-            if delay_us is None or delay_us == 0:
-                # wait 1 sec per message (+ .1 sec slack)
+            if delay_us is None:
+                # wait 1 sec per message (+ .5 sec slack)
                 timeout = count * 1.5
                 delay_str = f" {count}"
             else:
-                # wait .5 sec more per message
-                timeout = math.ceil((delay_us * count) / 1000000) + (5 * (count / 10))
+                if delay_us > 0:
+                    # wait .5 sec more per message
+                    timeout = math.ceil((delay_us * count) / 1000000) + (
+                        5 * (count / 10)
+                    )
+                else:
+                    # wait 1 sec per message (+ .5 sec slack)
+                    timeout = count * 1.5
                 delay_str = f" {count} {delay_us:d}"
         else:
             # wait 1 sec for output
