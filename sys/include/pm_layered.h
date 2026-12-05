@@ -68,7 +68,7 @@
  * @note    If the power management does not match the model used here, it
  *          can just implement @ref pm_set_lowest directly rather than using
  *          the common infrastructure provided here and just implement a custom
- *          book keeping of which power domains may be safely turned off and
+ *          bookkeeping of which power domains may be safely turned off and
  *          implement @ref pm_set_lowest by hand. (E.g. the MSP430 port does
  *          so.)
  *
