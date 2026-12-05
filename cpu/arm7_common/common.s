@@ -36,8 +36,7 @@
 
 /* Public functions declared in this file */
   .global  arm_irq_handler
-  .global  cpu_switch_context_exit
-  .global  task_return
+  .global  cpu_switch_context_exit_arm
   .global  ctx_switch_from_swi
   .global  ctx_switch_from_irq
 
@@ -81,7 +80,7 @@ ctx_switch_from_irq:
     b       task_return
     /* never coming back */
 
-cpu_switch_context_exit:
+cpu_switch_context_exit_arm:
     mov r0, #NOINT|SVCMODE
     msr cpsr, r0
 

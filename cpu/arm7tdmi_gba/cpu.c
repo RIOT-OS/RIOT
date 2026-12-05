@@ -87,9 +87,10 @@ static void gba_irq_handler(void)
     GBA_IF = GBA_IF_CLEAR_ALL;
 }
 
-static __attribute((naked)) void gba_irq_trap(void)
+static __attribute__((target("arm"), naked)) void gba_irq_trap(void)
 {
     __asm__ volatile (
+        ".arm\n"
         /* Restore regs from what the bios did */
         "ldmfd sp!,{r0,r1,r2,r3,r12,lr}\n"
 
@@ -115,6 +116,7 @@ static __attribute((naked)) void gba_irq_trap(void)
     gba_irq_handler();
 
     __asm__ volatile (
+        ".arm\n"
         /* restore spsr from stack */
         "ldmfd sp!, {r0}\n"
         "msr spsr, r0\n"
@@ -122,6 +124,7 @@ static __attribute((naked)) void gba_irq_trap(void)
 
     if (sched_context_switch_request == 0) {
         __asm__ volatile (
+            ".arm\n"
             /* recover general purpose registers */
             "ldmfd sp!, {r0-r12}\n"
 
@@ -133,6 +136,7 @@ static __attribute((naked)) void gba_irq_trap(void)
         );
     } else {
         __asm__ volatile (
+            ".arm\n"
             /* recover general purpose registers */
             "ldmfd  sp!, {r0-r12}\n"
             "b ctx_switch_from_irq\n" /* does not return */
