@@ -42,7 +42,6 @@
 .set  F_BIT, 0x40                       /* when F bit is set, FIQ is disabled (program status registers) */
 
 .set  REG_IME, 0x4000208
-.set  WAITCNT, 0x4000204
 
 .text
 .arm
@@ -99,13 +98,6 @@ reset_handler:
                 ldr r0, =REG_IME
                 mov r1, #0
                 strh r1, [r0]
-
-                /* Setup wait states for memory access */
-                ldr r0, =WAITCNT
-                mov r1, #0x4000 /* Setting the 14th bit, enables prefetch */
-                /* Cartridge ROM: 3 cycles on non-sequential and 1 cycle for sequential */
-                add r1, r1, #0x14
-                str r1, [r0]
 
                 /* Setup the swi hack to enable SVC for RIOT */
                 bl setup_swi

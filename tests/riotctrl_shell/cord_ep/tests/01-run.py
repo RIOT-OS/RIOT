@@ -19,6 +19,7 @@ import riotctrl_shell.cord_ep
 import riotctrl_shell.od
 
 from riotctrl_shell.sys import Reboot
+from testrunner.spawn import flush_child
 
 import riotctrl_shell_tests.testcase_base
 
@@ -171,11 +172,9 @@ class TestCordEp(riotctrl_shell_tests.testcase_base.TestBase):
         cls.shell = CordEpWithMain(cls.ctrl)
 
     def tearDown(self):
-        def check_reboot_text(res):
-            assert "Starting riotctrl_shell.cord_ep test" in res
-
-        self.restart_node(check_reboot_text)
-        self.flush_term()
+        res = self.shell.reboot()
+        assert "Starting riotctrl_shell.cord_ep test" in res
+        flush_child(self.ctrl.term)
 
     def preload_and_check_response(self, response):
         res = self.shell.response_remote(self.REMOTE_URI)
