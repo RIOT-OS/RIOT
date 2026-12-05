@@ -2,7 +2,8 @@
 TARGET_ARCH_MSP430 ?= msp430-elf
 TARGET_ARCH ?= $(TARGET_ARCH_MSP430)
 
-MSP430_SUPPORT_FILES ?= $(RIOTCPU)/msp430/vendor/msp430-gcc-support-files
+# The vendor headers and linker scripts are fetched by pkg/msp430_support_files
+MSP430_SUPPORT_FILES ?= $(PKGDIRBASE)/msp430_support_files
 
 # define build specific options
 CFLAGS_CPU   = -mmcu=$(CPU_MODEL) -isystem $(MSP430_SUPPORT_FILES)/include
