@@ -14,6 +14,7 @@
  *
  * @}
  */
+
 #include <assert.h>
 
 #include "uart_half_duplex.h"
