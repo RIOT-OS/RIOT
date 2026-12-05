@@ -20,13 +20,13 @@
 #include "net/netdev.h"
 
 #if IS_USED(MODULE_SX127X)
-#include "sx127x.h"
-#include "sx127x_params.h"
+#  include "sx127x.h"
+#  include "sx127x_params.h"
 #elif IS_USED(MODULE_SX126X)
-#include "sx126x.h"
-#include "sx126x_params.h"
+#  include "sx126x.h"
+#  include "sx126x_params.h"
 #else
-#error "This example requires a LoRa radio driver"
+#  error "This example requires a LoRa radio driver"
 #endif
 
 #include "lora.h"

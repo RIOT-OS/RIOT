@@ -39,8 +39,8 @@ static void _print_info(void)
     }
     printf("\nTime: %" PRIu32 "\n", _node->getRTCClock()->getCurrentTime());
     printf("Radio: %" PRIu32 " Hz, %" PRIu32 " Hz bandwidth, SF%u, CR 4/%u, %d dBm\n",
-           params.frequency, lora_bw_to_hz(params.bandwidth), params.spreading_factor,
-           params.coding_rate + 4, params.tx_power);
+           params.frequency, lora_bw_to_hz(static_cast<lora_bw_t>(params.bandwidth)),
+           params.spreading_factor, params.coding_rate + 4, params.tx_power);
 }
 
 static void _print_contacts(void)
