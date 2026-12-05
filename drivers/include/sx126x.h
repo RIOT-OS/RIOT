@@ -21,6 +21,7 @@
 
 #include_next "sx126x.h"
 
+#include "net/lora.h"
 #include "net/netdev.h"
 
 #include "periph/gpio.h"
@@ -220,12 +221,12 @@ uint8_t sx126x_get_bandwidth(const sx126x_t *dev);
 /**
  * @brief   Checks if a LoRa bandwidth is supported by the device
  *
- * @param[in] dev                      Device descriptor of the driver
- * @param[in] bandwidth                The bandwidth, LORA_BW_*
+ * @param[in] dev        Device descriptor of the driver
+ * @param[in] bandwidth  The bandwidth, LORA_BW_*
  *
  * @return true if the bandwidth is supported
  */
-bool sx126x_bandwidth_is_supported(const sx126x_t *dev, uint8_t bandwidth);
+bool sx126x_bandwidth_is_supported(const sx126x_t *dev, lora_bw_t bandwidth);
 
 /**
  * @brief   Sets the LoRa bandwidth

@@ -267,8 +267,7 @@ void sx126x_setup(sx126x_t *dev, const sx126x_params_t *params, uint8_t index)
     netdev_register(&dev->netdev, NETDEV_SX126X, index);
 }
 
-/* Codes of the LoRa bandwidths, indexed by LORA_BW_*: the 2.4 GHz bandwidths,
- * from LORA_BW_200_KHZ to LORA_BW_1600_KHZ, are not supported by the SX126x */
+/* Codes of the LoRa bandwidths, indexed by LORA_BW_* */
 static const sx126x_lora_bw_t _bandwidths[] = {
     [LORA_BW_125_KHZ]   = SX126X_LORA_BW_125,
     [LORA_BW_250_KHZ]   = SX126X_LORA_BW_250,
@@ -282,13 +281,15 @@ static const sx126x_lora_bw_t _bandwidths[] = {
     [LORA_BW_62_5_KHZ]  = SX126X_LORA_BW_062,
 };
 
-static bool _is_2g4_bandwidth(uint8_t bandwidth)
+static inline bool _is_2g4_bandwidth(uint8_t bandwidth)
 {
     return (bandwidth >= LORA_BW_200_KHZ) && (bandwidth <= LORA_BW_1600_KHZ);
 }
 
-bool sx126x_bandwidth_is_supported(const sx126x_t *dev, uint8_t bandwidth)
+bool sx126x_bandwidth_is_supported(const sx126x_t *dev, lora_bw_t bandwidth)
 {
+    /* The 2.4 GHz bandwidths, from LORA_BW_200_KHZ to LORA_BW_1600_KHZ, are not
+     * supported by the SX126x */
     if ((bandwidth >= ARRAY_SIZE(_bandwidths)) || _is_2g4_bandwidth(bandwidth)) {
         return false;
     }
@@ -300,28 +301,24 @@ bool sx126x_bandwidth_is_supported(const sx126x_t *dev, uint8_t bandwidth)
     return true;
 }
 
-static uint32_t _bandwidth_hz(const sx126x_t *dev)
+int sx126x_symbol_to_msec(sx126x_t *dev, uint16_t symbols)
 {
-    return lora_bw_to_hz(sx126x_get_bandwidth(dev));
+    /* Refer section 6.1.4 LoRa Time-on-Air in SX1268 datasheet */
+    return ((uint64_t)symbols * (1UL << dev->mod_params.sf) * MS_PER_SEC) /
+           lora_bw_to_hz(sx126x_get_bandwidth(dev));
 }
 
 static uint8_t _compute_ldro(sx126x_t *dev)
 {
     /* The low data rate optimization is required when a symbol lasts at
      * least 16 ms */
-    uint32_t symbol_len_ms = ((1UL << dev->mod_params.sf) * MS_PER_SEC) / _bandwidth_hz(dev);
+    uint32_t symbol_len_ms = sx126x_symbol_to_msec(dev, 1);
 
     if (symbol_len_ms >= 16) {
         return 0x01;
     }
 
     return 0x00;
-}
-
-int sx126x_symbol_to_msec(sx126x_t *dev, uint16_t symbols)
-{
-    /* Refer section 6.1.4 LoRa Time-on-Air in SX1268 datasheet */
-    return ((uint64_t)symbols * (1UL << dev->mod_params.sf) * MS_PER_SEC) / _bandwidth_hz(dev);
 }
 
 static void sx126x_init_default_config(sx126x_t *dev)
