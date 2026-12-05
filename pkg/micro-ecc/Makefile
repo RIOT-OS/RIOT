@@ -1,6 +1,7 @@
 PKG_NAME=micro-ecc
 PKG_URL=https://github.com/kmackay/micro-ecc.git
-PKG_VERSION=4b1709c17abbe938d6d8811f4c7c5d082a144799
+# v2.1, https://github.com/kmackay/micro-ecc/releases/tag/v2.1
+PKG_VERSION=180c3b8e318209d279a6b65d7fb907c1588fd9ee
 PKG_LICENSE=BSD-2-Clause
 
 include $(RIOTBASE)/pkg/pkg.mk

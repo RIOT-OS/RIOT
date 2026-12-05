@@ -1,0 +1,125 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+Date: Sat, 5 Dec 2026 15:50:12 +0100
+Subject: [PATCH] asm_avr_mmod.inc: fix r28 binding of result pointer on GCC 16
+
+The AVR fast reduction functions bind `result` to r28:r29 via a local
+register variable and pass it as input-only "r" operand. With GCC 16.2.0
+this binding is silently dropped: Y is never loaded with `result`, so
+the inline assembly writes to wherever Y happens to point. This
+corrupts memory and crashes e.g. uECC_shared_secret() on secp256r1.
+
+In addition, vli_mmod_fast_secp256k1() fails to compile with:
+
+    error: 'asm' operand has impossible constraints or there are not
+    enough registers
+
+Passing the register variable as in-out ("+r") operand instead fixes
+both issues; this is also how the other AVR inline assembly in
+asm_avr.inc and asm_avr_safegcd.inc already binds Y and which GCC 16
+honors correctly.
+
+The generator script is updated accordingly.
+---
+ asm_avr_mmod.inc    | 24 ++++++++++++------------
+ scripts/mmod_avr.py |  9 ++++++---
+ 2 files changed, 18 insertions(+), 15 deletions(-)
+
+diff --git a/asm_avr_mmod.inc b/asm_avr_mmod.inc
+index 7cca0d9..3577317 100644
+--- a/asm_avr_mmod.inc
++++ b/asm_avr_mmod.inc
+@@ -395,8 +395,8 @@ static void vli_mmod_fast_secp160r1(uint8_t *result, uint8_t *product) {
+         "ldd r24, Y+19 \n\t"
+         "adc r24, r1 \n\t"
+         "std Y+19, r24 \n\t"
+-        :
+-        : "r" (y_ptr), "z" (product)
++        : "+r" (y_ptr)
++        : "z" (product)
+         : "r0", "r12", "r13", "r14", "r15", "r16", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "cc", "memory"
+     );
+ }
+@@ -833,8 +833,8 @@ static void vli_mmod_fast_secp192r1(uint8_t *result, uint8_t *product) {
+         "ldd r24, Y+23 \n\t"
+         "adc r24, r1 \n\t"
+         "std Y+23, r24 \n\t"
+-        :
+-        : "r" (y_ptr), "z" (product)
++        : "+r" (y_ptr)
++        : "z" (product)
+         : "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "cc", "memory"
+     );
+ }
+@@ -1368,8 +1368,8 @@ static void vli_mmod_fast_secp224r1(uint8_t *result, uint8_t *product) {
+         "ldd r24, Y+27 \n\t"
+         "adc r24, r19 \n\t"
+         "std Y+27, r24 \n\t"
+-        :
+-        : "r" (y_ptr), "z" (product)
++        : "+r" (y_ptr)
++        : "z" (product)
+         : "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "cc", "memory"
+     );
+ }
+@@ -2181,8 +2181,8 @@ static void vli_mmod_fast_secp256r1(uint8_t *result, uint8_t *product) {
+         "ldd r24, Y+31 \n\t"
+         "adc r24, r19 \n\t"
+         "std Y+31, r24 \n\t"
+-        :
+-        : "r" (y_ptr), "z" (product)
++        : "+r" (y_ptr)
++        : "z" (product)
+         : "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "cc", "memory"
+     );
+ }
+@@ -2737,8 +2737,8 @@ static void vli_mmod_fast_secp256r1(uint8_t *result, uint8_t *product) {
+         "std Y+29, r15 \n\t"
+         "std Y+30, r16 \n\t"
+         "std Y+31, r17 \n\t"
+-        :
+-        : "r" (y_ptr), "z" (product)
++        : "+r" (y_ptr)
++        : "z" (product)
+         : "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13",
+           "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "cc", "memory"
+     );
+@@ -3570,8 +3570,8 @@ static void vli_mmod_fast_secp256k1(uint8_t *result, uint8_t *product) {
+         "ldd r24, Y+31 \n\t"
+         "adc r24, r1 \n\t"
+         "std Y+31, r24 \n\t"
+-        :
+-        : "r" (y_ptr), "z" (product)
++        : "+r" (y_ptr)
++        : "z" (product)
+         : "r0", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "cc", "memory"
+     );
+ }
+diff --git a/scripts/mmod_avr.py b/scripts/mmod_avr.py
+index ff73875..e2dfdf1 100644
+--- a/scripts/mmod_avr.py
++++ b/scripts/mmod_avr.py
+@@ -230,6 +230,9 @@ def func(name, comment, body, clobbers, c2=None, signed=False):
+     # noinline + explicit r28 binding: GCC 15+ LRA fails to reload a "y"
+     # constraint when upper LD_REGS (r16..r27) are clobbered; binding
+     # result to r28:r29 explicitly works on both old reload and LRA.
++    # The binding must be an in-out ("+r") operand: GCC 16 silently drops
++    # the r28 binding of an input-only "r" operand (Y is never loaded) and
++    # fails to allocate registers when r26/r27 are clobbered as well.
+     emit("__attribute__((noinline))")
+     emit(f"static void vli_mmod_fast_{name}(uint8_t *result, uint8_t *product) {{")
+     emit('    register uint8_t *y_ptr __asm__("r28") = result;')
+@@ -243,10 +246,10 @@ def func(name, comment, body, clobbers, c2=None, signed=False):
+             emit(f'        "{item} \\n\\t"')
+     if c2 is not None:
+         emit(f'        "mov %[c2], {c2} \\n\\t"')
+-        emit('        : [c2] "=r" (c2)')
++        emit('        : [c2] "=r" (c2), "+r" (y_ptr)')
+     else:
+-        emit("        :")
+-    emit('        : "r" (y_ptr), "z" (product)')
++        emit('        : "+r" (y_ptr)')
++    emit('        : "z" (product)')
+     emit("        : " + ", ".join(f'"{c}"' for c in clobbers) + ', "cc", "memory"')
+     emit("    );")
+     if c2 is not None:

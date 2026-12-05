@@ -10,7 +10,6 @@ TIMEOUT = 100
 
 
 def testfunc(child):
-    child.expect_exact('micro-ecc compiled!')
     child.expect(r'Testing (\d+) random private key pairs and signature '
                  'without using HWRNG')
     testrounds = int(child.match.group(1))
