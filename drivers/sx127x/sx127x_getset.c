@@ -484,8 +484,8 @@ static void _low_datarate_optimize(sx127x_t *dev)
 {
     /* The low data rate optimization is required when a symbol lasts at
      * least 16 ms */
-    uint32_t symbol_len_ms = ((1UL << dev->settings.lora.datarate) * MS_PER_SEC) /
-                             lora_bw_to_hz(dev->settings.lora.bandwidth);
+    uint32_t symbol_len_ms = lora_symbol_to_msec(dev->settings.lora.datarate,
+                                                 dev->settings.lora.bandwidth, 1);
 
     if (symbol_len_ms >= 16) {
         dev->settings.lora.flags |= SX127X_LOW_DATARATE_OPTIMIZE_FLAG;

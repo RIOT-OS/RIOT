@@ -23,7 +23,6 @@
 #include "macros/units.h"
 #include "net/lora.h"
 #include "periph/spi.h"
-#include "timex.h"
 
 #include "sx126x.h"
 #include "sx126x_regs.h"
@@ -303,9 +302,7 @@ bool sx126x_bandwidth_is_supported(const sx126x_t *dev, lora_bw_t bandwidth)
 
 int sx126x_symbol_to_msec(sx126x_t *dev, uint16_t symbols)
 {
-    /* Refer section 6.1.4 LoRa Time-on-Air in SX1268 datasheet */
-    return ((uint64_t)symbols * (1UL << dev->mod_params.sf) * MS_PER_SEC) /
-           lora_bw_to_hz(sx126x_get_bandwidth(dev));
+    return lora_symbol_to_msec(dev->mod_params.sf, sx126x_get_bandwidth(dev), symbols);
 }
 
 static uint8_t _compute_ldro(sx126x_t *dev)
