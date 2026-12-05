@@ -237,7 +237,7 @@ extern "C" {
 /**
  * @brief   LoRa modulation bandwidth.
  */
-enum {
+typedef enum {
     LORA_BW_125_KHZ = 0,               /**< 125 kHz bandwidth */
     LORA_BW_250_KHZ,                   /**< 250 kHz bandwidth */
     LORA_BW_500_KHZ,                   /**< 500 kHz bandwidth */
@@ -252,7 +252,7 @@ enum {
     LORA_BW_31_25_KHZ,                 /**< 31.25 kHz bandwidth, only sub-GHz */
     LORA_BW_41_7_KHZ,                  /**< 41.7 kHz bandwidth, only sub-GHz */
     LORA_BW_62_5_KHZ,                  /**< 62.5 kHz bandwidth, only sub-GHz */
-};
+} lora_bw_t;
 
 /**
  * @brief   LoRa modulation spreading factor rate
@@ -288,9 +288,9 @@ enum {
  * @param[in] bw    LoRa modulation bandwidth, LORA_BW_*
  *
  * @return  the bandwidth in Hz
- * @return  0 if @p bw is unknown
+ * @retval  0 if @p bw is unknown
  */
-static inline uint32_t lora_bw_to_hz(uint8_t bw)
+static inline uint32_t lora_bw_to_hz(lora_bw_t bw)
 {
     switch (bw) {
     case LORA_BW_7_8_KHZ:
