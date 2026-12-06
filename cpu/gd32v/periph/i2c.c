@@ -668,8 +668,8 @@ static inline int _wait_for_bus(i2c_t dev)
 
 static void _irq_handler(unsigned irqn)
 {
-    static_assert(I2C0_ER_IRQn == I2C0_EV_IRQn + 1);
-    static_assert(I2C1_ER_IRQn == I2C1_EV_IRQn + 1);
+    static_assert(I2C0_ER_IRQn == I2C0_EV_IRQn + 1, "unexpected IRQ numbering");
+    static_assert(I2C1_ER_IRQn == I2C1_EV_IRQn + 1, "unexpected IRQ numbering");
 
     i2c_t dev = ((irqn == i2c_config[0].irqn) ||
                  (irqn == (i2c_config[0].irqn + 1))) ? I2C_DEV(0) : I2C_DEV(1);
