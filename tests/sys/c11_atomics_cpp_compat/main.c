@@ -55,6 +55,9 @@ int main(void)
     _Static_assert(ATOMIC_INTPTR_T_SIZE == sizeof(_Atomic(intptr_t)), "Size of type must match define");
     _Static_assert(ATOMIC_UINTPTR_T_SIZE == sizeof(_Atomic(uintptr_t)), "Size of type must match define");
     _Static_assert(ATOMIC_SIZE_T_SIZE == sizeof(_Atomic(size_t)), "Size of type must match define");
+    _Static_assert(ATOMIC_PTRDIFF_T_SIZE == sizeof(_Atomic(ptrdiff_t)), "Size of type must match define");
+    _Static_assert(ATOMIC_INTMAX_T_SIZE == sizeof(_Atomic(intmax_t)), "Size of type must match define");
+    _Static_assert(ATOMIC_UINTMAX_T_SIZE == sizeof(_Atomic(uintmax_t)), "Size of type must match define");
 
     _Static_assert(ATOMIC_BOOL_SIZE == sizeof(ATOMIC_BOOL_SAME_SIZED_TYPE), "Size of type must match define");
     _Static_assert(ATOMIC_CHAR_SIZE == sizeof(ATOMIC_CHAR_SAME_SIZED_TYPE), "Size of type must match define");
@@ -87,6 +90,9 @@ int main(void)
     _Static_assert(ATOMIC_INTPTR_T_SIZE == sizeof(ATOMIC_INTPTR_T_SAME_SIZED_TYPE), "Size of type must match define");
     _Static_assert(ATOMIC_UINTPTR_T_SIZE == sizeof(ATOMIC_UINTPTR_T_SAME_SIZED_TYPE), "Size of type must match define");
     _Static_assert(ATOMIC_SIZE_T_SIZE == sizeof(ATOMIC_SIZE_T_SAME_SIZED_TYPE), "Size of type must match define");
+    _Static_assert(ATOMIC_PTRDIFF_T_SIZE == sizeof(ATOMIC_PTRDIFF_T_SAME_SIZED_TYPE), "Size of type must match define");
+    _Static_assert(ATOMIC_INTMAX_T_SIZE == sizeof(ATOMIC_INTMAX_T_SAME_SIZED_TYPE), "Size of type must match define");
+    _Static_assert(ATOMIC_UINTMAX_T_SIZE == sizeof(ATOMIC_UINTMAX_T_SAME_SIZED_TYPE), "Size of type must match define");
 
     return 0;
 }
