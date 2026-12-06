@@ -44,6 +44,12 @@ ifeq (llvm,$(TOOLCHAIN))
   OT_C_FLAGS += -target $(TARGET_ARCH_LLVM)
   OT_C_FLAGS += $(GCC_C_INCLUDES)
   OT_CXXFLAGS += $(GCC_CXX_INCLUDES)
+  # The Thumb-1 bignum assembly of mbedtls does not build with clang, use the
+  # C implementation instead. Can be dropped with mbedtls >= 2.28.4 / 3.5.0,
+  # which OpenThread ships since 869c2ded9c (#9835).
+  ifneq (,$(filter cortex-m0% cortex-m23,$(CPU_CORE)))
+    OT_C_FLAGS += -DMULADDC_CANNOT_USE_R7
+  endif
 endif
 
 all: $(OT_MODULES_ARCHIVES)
