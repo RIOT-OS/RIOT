@@ -185,6 +185,7 @@ static inline void _rtc_disable(void)
     _wait_syncbusy();
 }
 
+MAYBE_UNUSED
 static inline void _rtt_reset(void)
 {
 #ifdef RTC_MODE0_CTRL_SWRST
