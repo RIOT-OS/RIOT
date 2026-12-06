@@ -39,7 +39,8 @@
 void cpu_init(void)
 {
     /* initialize hf clock */
-static_assert((CLOCK_CORECLOCK == MHZ(128)) || CLOCK_CORECLOCK == MHZ(64));
+static_assert((CLOCK_CORECLOCK == MHZ(128)) || CLOCK_CORECLOCK == MHZ(64),
+              "CLOCK_CORECLOCK must be 64 MHz or 128 MHz");
 #if (CLOCK_CORECLOCK == MHZ(128))
     NRF_CLOCK_S->HFCLKCTRL = CLOCK_HFCLKCTRL_HCLK_Div1;
 #else
