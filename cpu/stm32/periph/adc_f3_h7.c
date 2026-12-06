@@ -23,14 +23,14 @@
 #include "periph_conf.h"
 #include "periph/vbat.h"
 
-#define ADC_SMP_MIN_VAL     (0x2) /*< Sampling time for slow channels
+#define ADC_SMP_MIN_VAL     (0x2) /**< Sampling time for slow channels
                                       (0x2 = 4.5 ADC clock cycles) */
 
 #ifdef CPU_FAM_STM32H7
-#  define ADC_SMP_VBAT_VAL    (0x7) /*< Sampling time when the VBat channel
+#  define ADC_SMP_VBAT_VAL    (0x7) /**< Sampling time when the VBat channel
                                       is read (0x7 = 810.5 ADC clock cycles) */
 #else
-#  define ADC_SMP_VBAT_VAL    (0x5) /*< Sampling time when the VBat channel
+#  define ADC_SMP_VBAT_VAL    (0x5) /**< Sampling time when the VBat channel
                                       is read (0x5 = 61.5 ADC clock cycles) */
 #endif
 
