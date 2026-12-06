@@ -465,7 +465,7 @@ static int _get_bitrate(int argc, char **argv)
     }
 
     printf("Bitrate read: bitrate=%" PRIu32 ", sample_point=%" PRIu32
-           "\nbrp=%" PRIu32 "phase-seg1=%" PRIu32
+           "\nbrp=%" PRIu32 ", phase-seg1=%" PRIu32
            ", phase-seg2=%" PRIu32 ", sjw=%" PRIu32 "\n", bittiming.bitrate,
            bittiming.sample_point, bittiming.brp, bittiming.phase_seg1,
            bittiming.phase_seg2, bittiming.sjw);
@@ -653,8 +653,14 @@ static void *_receive_thread(void *args)
                        raw_can_get_name_by_ifnum(conn[thread_nb].ifnum),
                        frame.can_id,
                        frame.len);
-                for (int i = 0; i < frame.len; i++) {
-                    printf(" %02X", frame.data[i]);
+                if (frame.can_id & CAN_RTR_FLAG) {
+                    /* remote frames don't carry data, len is the DLC */
+                    printf(" RTR");
+                }
+                else {
+                    for (int i = 0; i < frame.len; i++) {
+                        printf(" %02X", frame.data[i]);
+                    }
                 }
                 printf("\n");
             }
