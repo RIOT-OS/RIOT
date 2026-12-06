@@ -93,7 +93,15 @@ ifneq ($(TOOLCHAIN),llvm)
 endif
 CFLAGS_LINK  = -ffunction-sections -fdata-sections
 CFLAGS_DBG  ?= -g3
-CFLAGS_OPT  ?= -Os
+# clang's -Os still inlines and unrolls loops a lot more than GCC's -Os does,
+# -Oz is closer to what GCC does with -Os
+ifeq (llvm,$(TOOLCHAIN))
+  CFLAGS_OPT  ?= -Oz
+else
+  CFLAGS_OPT  ?= -Os
+endif
+# The linker driver is always GCC, which only knows -Oz since GCC 12
+LINKFLAGS_OPT ?= $(patsubst -Oz,-Os,$(CFLAGS_OPT))
 
 LINKFLAGS += -L$(RIOTCPU)/$(CPU)/ldscripts -L$(RIOTCPU)/riscv_common/ldscripts
 ifeq (rv64,$(CPU_ARCH))
@@ -107,7 +115,7 @@ LINKFLAGS += -T$(LINKER_SCRIPT)
 CFLAGS += $(CFLAGS_CPU) $(CFLAGS_DBG) $(CFLAGS_OPT) $(CFLAGS_LINK) $(CFLAGS_NO_ASM)
 ASFLAGS += $(CFLAGS_CPU)
 # export linker flags
-LINKFLAGS += $(CFLAGS_CPU) $(CFLAGS_LINK) $(CFLAGS_DBG) $(CFLAGS_OPT) -nostartfiles -Wl,--gc-sections -static -lgcc
+LINKFLAGS += $(CFLAGS_CPU) $(CFLAGS_LINK) $(CFLAGS_DBG) $(LINKFLAGS_OPT) -nostartfiles -Wl,--gc-sections -static -lgcc
 
 # Platform triple as used by Rust
 ifeq (rv64,$(CPU_ARCH))

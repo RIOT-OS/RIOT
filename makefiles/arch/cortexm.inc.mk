@@ -22,7 +22,19 @@ endif
 
 CFLAGS_LINK  = -ffunction-sections -fdata-sections -fshort-enums
 CFLAGS_DBG  ?= -ggdb -g3
-CFLAGS_OPT  ?= -Os
+# clang's -Os still inlines and unrolls loops a lot more than GCC's -Os does,
+# -Oz is closer to what GCC does with -Os
+ifeq (llvm,$(TOOLCHAIN))
+  CFLAGS_OPT  ?= -Oz
+  # with -Oz clang merges static variables into one section, so a single used
+  # variable keeps all others and everything they reference alive, which
+  # defeats --gc-sections and can pull in unresolvable references
+  CFLAGS_LINK += -mno-global-merge
+else
+  CFLAGS_OPT  ?= -Os
+endif
+# The linker driver is always GCC, which only knows -Oz since GCC 12
+LINKFLAGS_OPT ?= $(patsubst -Oz,-Os,$(CFLAGS_OPT))
 
 CFLAGS += $(CFLAGS_CPU) $(CFLAGS_LINK) $(CFLAGS_DBG) $(CFLAGS_OPT)
 
@@ -31,7 +43,7 @@ LINKFLAGS += -L$(RIOTCPU)/$(CPU)/ldscripts -L$(RIOTCPU)/cortexm_common/ldscripts
 LINKER_SCRIPT ?= $(CPU_MODEL).ld
 LINKFLAGS += -T$(LINKER_SCRIPT) -Wl,--fatal-warnings
 
-LINKFLAGS += $(CFLAGS_CPU) $(CFLAGS_DBG) $(CFLAGS_OPT) -static -lgcc -nostartfiles
+LINKFLAGS += $(CFLAGS_CPU) $(CFLAGS_DBG) $(LINKFLAGS_OPT) -static -lgcc -nostartfiles
 LINKFLAGS += -Wl,--gc-sections
 
 CFLAGS += -DCPU_MODEL_$(call uppercase_and_underscore,$(CPU_MODEL))
