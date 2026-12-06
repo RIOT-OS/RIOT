@@ -12,6 +12,7 @@
  * @author      Joakim Nohlgård <joakim.nohlgard@eistec.se>
  * @}
  */
+#include <inttypes.h>
 #include <stdint.h>
 #include <string.h>
 #include <errno.h>

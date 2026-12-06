@@ -21,6 +21,7 @@
 #include <string.h>
 #include <assert.h>
 #include <errno.h>
+#include <inttypes.h>
 #include <stdarg.h>
 
 #include "net/gnrc/netif/ethernet.h"

@@ -15,6 +15,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <string.h>
 
 #include "mbox.h"

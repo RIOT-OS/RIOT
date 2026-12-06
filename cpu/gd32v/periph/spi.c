@@ -27,6 +27,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 
 #include "bitarithm.h"
 #include "cpu.h"

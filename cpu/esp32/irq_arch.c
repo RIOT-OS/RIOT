@@ -15,6 +15,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "irq_arch.h"
 #include "log.h"
 

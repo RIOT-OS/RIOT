@@ -22,6 +22,7 @@
 #include "net/credman.h"
 #include "mutex.h"
 
+#include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>

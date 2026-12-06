@@ -14,6 +14,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "at86rf215.h"
 #include "at86rf215_internal.h"
 

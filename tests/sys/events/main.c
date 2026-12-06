@@ -17,6 +17,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <stdio.h>
 
 #include "test_utils/expect.h"

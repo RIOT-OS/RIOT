@@ -15,6 +15,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "assert.h"
 #include "bitarithm.h"
 #include "cpu.h"

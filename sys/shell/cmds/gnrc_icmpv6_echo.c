@@ -17,6 +17,7 @@
  */
 
 #ifdef MODULE_GNRC_ICMPV6
+#include <inttypes.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdint.h>

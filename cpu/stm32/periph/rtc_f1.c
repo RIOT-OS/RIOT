@@ -13,6 +13,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <time.h>
 #include "cpu.h"
 #include "periph/rtc.h"

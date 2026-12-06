@@ -15,6 +15,7 @@
  * @author      Martine Lenders <m.lenders@fu-berlin.de>
  */
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <time.h>
 

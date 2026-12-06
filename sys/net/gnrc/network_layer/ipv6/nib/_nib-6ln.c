@@ -11,6 +11,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 #include <kernel_defines.h>
 
 #include "net/gnrc/netif/internal.h"

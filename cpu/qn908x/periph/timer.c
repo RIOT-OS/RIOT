@@ -20,6 +20,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <stdlib.h>
 
 #include "bitarithm.h"

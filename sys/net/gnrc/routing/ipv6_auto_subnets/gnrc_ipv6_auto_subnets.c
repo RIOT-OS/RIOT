@@ -96,6 +96,8 @@
  * @author  Benjamin Valentin <benjamin.valentin@ml-pa.com>
  */
 
+#include <inttypes.h>
+
 #include "compiler_hints.h"
 #include "macros/utils.h"
 #include "net/gnrc/ipv6.h"

@@ -34,6 +34,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "kernel_defines.h"
 
 #include "assert.h"

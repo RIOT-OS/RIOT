@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
+#include <inttypes.h>
 #include <stdio.h>
 
 #include "bit.h"
@@ -38,7 +39,7 @@ void xh3irq_handler(void)
     uint32_t meinext = (read_csr(0xBE4) >> MEINEXT_IRQ_OFFSET) & MEINEXT_MASK;
 
     void (*isr)(void) = (void (*)(void)) vector_cpu[meinext];
-    DEBUG("Calling isr %p for irq %ld\n", isr, meinext);
+    DEBUG("Calling isr %p for irq %" PRIu32 "\n", isr, meinext);
     isr();
 }
 

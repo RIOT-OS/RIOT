@@ -28,6 +28,7 @@
 #pragma GCC diagnostic ignored "-Wsign-compare"
 
 #include <assert.h>
+#include <inttypes.h>
 #include <string.h>
 
 #include "esp_common.h"

@@ -14,6 +14,7 @@
  *
  * @}
  */
+#include <inttypes.h>
 #include <stdint.h>
 #include <sys/unistd.h>
 #include <sys/time.h>

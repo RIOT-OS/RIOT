@@ -13,6 +13,7 @@
  * @author      Silke Hofstra <silke@slxh.eu>
  * @}
  */
+#include <inttypes.h>
 #include <string.h>
 #include "byteorder.h"
 #include "ztimer.h"

@@ -29,6 +29,7 @@
  * transfer functions for better performance and better control.
  */
 #include <errno.h>
+#include <inttypes.h>
 
 #include "gpio_arch.h"
 #include "irq_arch.h"

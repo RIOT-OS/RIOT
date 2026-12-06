@@ -16,6 +16,7 @@
  * @author      Cenk Gündoğan <cenk.guendogan@haw-hamburg.de>
  */
 
+#include <inttypes.h>
 #include <string.h>
 #include <stdio.h>
 

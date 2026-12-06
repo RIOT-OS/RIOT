@@ -18,6 +18,7 @@
  */
 
 #include "periph/wdt.h"
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdbool.h>
 

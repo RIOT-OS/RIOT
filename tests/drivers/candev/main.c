@@ -16,6 +16,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <isrpipe.h>
 #include <stdio.h>
 #include <stdlib.h>

@@ -10,6 +10,7 @@
  * @file
  */
 
+#include <inttypes.h>
 #include <stdint.h>
 
 #include "assert.h"

@@ -20,6 +20,7 @@
 #include "usb/usbus/msc/scsi.h"
 #include "board.h"
 
+#include <inttypes.h>
 #include <string.h>
 #include <errno.h>
 

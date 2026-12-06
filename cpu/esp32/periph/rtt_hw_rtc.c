@@ -16,6 +16,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "stdint.h"
 
 /* RIOT headers have to be included before ESP-IDF headers! */

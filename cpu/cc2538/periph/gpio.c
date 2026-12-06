@@ -19,6 +19,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 #include <stdint.h>
 
 #include "cpu.h"

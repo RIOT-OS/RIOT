@@ -17,6 +17,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 #include <stdint.h>
 
 #include "vendor/hw_gptimer.h"

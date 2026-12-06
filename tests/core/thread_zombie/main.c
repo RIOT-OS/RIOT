@@ -15,6 +15,7 @@
  *
  */
 
+#include <inttypes.h>
 #include <stdio.h>
 #include "thread.h"
 #ifdef MODULE_PS

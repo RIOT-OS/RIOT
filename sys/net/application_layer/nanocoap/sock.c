@@ -19,6 +19,7 @@
  */
 
 #include <errno.h> /* IWYU pragma: keep (exports EINVAL, ...) */
+#include <inttypes.h>
 #include <string.h>
 #include <stdio.h>
 

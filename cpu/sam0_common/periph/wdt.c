@@ -16,6 +16,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <stdint.h>
 #include "periph/wdt.h"
 #include "pm_layered.h"

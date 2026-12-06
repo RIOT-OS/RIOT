@@ -37,6 +37,7 @@
  * the current location can be determined at http://www.magnetic-declination.com/.
  */
 
+#include <inttypes.h>
 #include <math.h>
 #include <stdio.h>
 
