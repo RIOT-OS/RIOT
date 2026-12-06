@@ -25,6 +25,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 
 #include "compiler_hints.h"
 #include "mutex.h"

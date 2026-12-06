@@ -19,6 +19,7 @@
 #include "debug.h"
 
 #include <assert.h>
+#include <inttypes.h>
 #include <string.h>
 
 #include "esp_common.h"

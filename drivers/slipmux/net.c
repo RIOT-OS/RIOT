@@ -13,6 +13,8 @@
  * @author  Bennet Hattesen <bennet.hattesen@haw-hamburg.de>
  */
 
+#include <inttypes.h>
+
 #include "log.h"
 #include "slipdev.h"
 #include "slipdev_internal.h"

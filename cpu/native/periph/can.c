@@ -19,6 +19,7 @@
 
 #include <string.h>
 #include <errno.h>
+#include <inttypes.h>
 #include <sys/ioctl.h>
 #include <net/if.h>
 

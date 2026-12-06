@@ -15,6 +15,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <stdio.h>
 #include "esp/common_macros.h"
 #include "tools.h"

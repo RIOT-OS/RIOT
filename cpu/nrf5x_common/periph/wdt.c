@@ -17,6 +17,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 
 #include "cpu.h"
 #include "timex.h"

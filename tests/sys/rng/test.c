@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
+#include <inttypes.h>
 #include <stdint.h>
 #include <math.h>
 #include <stdio.h>

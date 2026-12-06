@@ -16,6 +16,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <stdio.h>
 
 #include "atomic_utils.h"

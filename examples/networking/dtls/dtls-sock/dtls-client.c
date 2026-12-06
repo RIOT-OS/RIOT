@@ -13,6 +13,7 @@
  * @author      Aiman Ismail <muhammadaimanbin.ismail@haw-hamburg.de>
  */
 
+#include <inttypes.h>
 #include <stdio.h>
 
 #include "kernel_defines.h"

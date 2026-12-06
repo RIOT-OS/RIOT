@@ -10,6 +10,7 @@
  * @author  Martine Lenders <m.lenders@fu-berlin.de>
  */
 
+#include <inttypes.h>
 #include <stddef.h>
 
 #include "irq.h"

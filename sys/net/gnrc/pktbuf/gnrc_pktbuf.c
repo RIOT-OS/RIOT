@@ -10,6 +10,8 @@
  * @author  Martine Lenders <m.lenders@fu-berlin.de>
  */
 
+#include <inttypes.h>
+
 #include "mutex.h"
 #include "net/gnrc/pktbuf.h"
 #include "net/gnrc/tx_sync.h"

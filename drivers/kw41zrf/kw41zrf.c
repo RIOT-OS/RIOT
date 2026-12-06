@@ -12,6 +12,7 @@
  * @author      Joakim Nohlgård <joakim.nohlgard@eistec.se>
  * @}
  */
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -134,7 +135,7 @@ void kw41zrf_print_irq_state(void)
 {
     uint32_t irqsts = ZLL->IRQSTS;
 
-    printf("\n=== ZLL IRQSTS (0x%08lX) ===\n", irqsts);
+    printf("\n=== ZLL IRQSTS (0x%08" PRIX32 ") ===\n", irqsts);
     printf("SEQIRQ:         %s\n", (irqsts & ZLL_IRQSTS_SEQIRQ_MASK) ? "ON" : "OFF");
     printf("TXIRQ:          %s\n", (irqsts & ZLL_IRQSTS_TXIRQ_MASK) ? "ON" : "OFF");
     printf("RXIRQ:          %s\n", (irqsts & ZLL_IRQSTS_RXIRQ_MASK) ? "ON" : "OFF");
@@ -150,7 +151,7 @@ void kw41zrf_print_irq_state(void)
     printf("TMR4IRQ:        %s\n", (irqsts & ZLL_IRQSTS_TMR4IRQ_MASK) ? "ON" : "OFF");
     printf("CRC_VALID:      %s\n", (irqsts & ZLL_IRQSTS_CRCVALID_MASK) ? "ON" : "OFF");
     printf("PI:             %s\n", (irqsts & ZLL_IRQSTS_PI_MASK) ? "ON" : "OFF");
-    printf("SRCADDR:        0x%02lX\n", irqsts & ZLL_IRQSTS_SRCADDR_MASK);
+    printf("SRCADDR:        0x%02" PRIX32 "\n", irqsts & ZLL_IRQSTS_SRCADDR_MASK);
     printf("=============================\n");
 }
 
@@ -158,8 +159,8 @@ void kw41zrf_print_phy_ctrl(void)
 {
     uint32_t phy_ctrl = ZLL->PHY_CTRL;
 
-    printf("\n=== ZLL PHY_CTRL (0x%08lX) ===\n", phy_ctrl);
-    printf("XCVSEQ:          0x%02lX\n", phy_ctrl & ZLL_PHY_CTRL_XCVSEQ_MASK);
+    printf("\n=== ZLL PHY_CTRL (0x%08" PRIX32 ") ===\n", phy_ctrl);
+    printf("XCVSEQ:          0x%02" PRIX32 "\n", phy_ctrl & ZLL_PHY_CTRL_XCVSEQ_MASK);
     printf("AUTOACK:         %s\n", (phy_ctrl & ZLL_PHY_CTRL_AUTOACK_MASK) ? "ON" : "OFF");
     printf("RXACKRQD:        %s\n", (phy_ctrl & ZLL_PHY_CTRL_RXACKRQD_MASK) ? "ON" : "OFF");
     printf("CCABFRTX:        %s\n", (phy_ctrl & ZLL_PHY_CTRL_CCABFRTX_MASK) ? "ON" : "OFF");
@@ -181,7 +182,7 @@ void kw41zrf_print_phy_ctrl(void)
     printf("TMR4CMP_EN:      %s\n", (phy_ctrl & ZLL_PHY_CTRL_TMR4CMP_EN_MASK) ? "ON" : "OFF");
     printf("TC2PRIME_EN:     %s\n", (phy_ctrl & ZLL_PHY_CTRL_TC2PRIME_EN_MASK) ? "ON" : "OFF");
     printf("PROMISCUOUS:     %s\n", (phy_ctrl & ZLL_PHY_CTRL_PROMISCUOUS_MASK) ? "ON" : "OFF");
-    printf("CCATYPE:         0x%02lX\n", phy_ctrl & ZLL_PHY_CTRL_CCATYPE_MASK);
+    printf("CCATYPE:         0x%02" PRIX32 "\n", phy_ctrl & ZLL_PHY_CTRL_CCATYPE_MASK);
     printf("PANCORDNTR0:     %s\n", (phy_ctrl & ZLL_PHY_CTRL_PANCORDNTR0_MASK) ? "ON" : "OFF");
     printf("TC3TMOUT:        %s\n", (phy_ctrl & ZLL_PHY_CTRL_TC3TMOUT_MASK) ? "ON" : "OFF");
     printf("TRCV_MSK:        %s\n", (phy_ctrl & ZLL_PHY_CTRL_TRCV_MSK_MASK) ? "ON" : "OFF");
@@ -192,7 +193,7 @@ void kw41zrf_print_seq_ctrl_sts(void)
 {
     uint32_t seq_ctrl_sts = ZLL->SEQ_CTRL_STS;
 
-    printf("\n=== ZLL SEQ_CTRL_STS (0x%08lX) ===\n", seq_ctrl_sts);
+    printf("\n=== ZLL SEQ_CTRL_STS (0x%08" PRIX32 ") ===\n", seq_ctrl_sts);
     printf("CLR_NEW_SEQ_INHIBIT:    %s\n",
             (seq_ctrl_sts & ZLL_SEQ_CTRL_STS_CLR_NEW_SEQ_INHIBIT_MASK) ? "ON" : "OFF");
     printf("EVENT_TMR_DO_NOT_LATCH: %s\n",
@@ -205,7 +206,7 @@ void kw41zrf_print_seq_ctrl_sts(void)
             (seq_ctrl_sts & ZLL_SEQ_CTRL_STS_FORCE_CRC_ERROR_MASK) ? "ON" : "OFF");
     printf("CONTINUOUS_EN:          %s\n",
             (seq_ctrl_sts & ZLL_SEQ_CTRL_STS_CONTINUOUS_EN_MASK) ? "ON" : "OFF");
-    printf("XCVSEQ_ACTUAL:          0x%03lX\n",
+    printf("XCVSEQ_ACTUAL:          0x%03" PRIX32 "\n",
             seq_ctrl_sts & ZLL_SEQ_CTRL_STS_XCVSEQ_ACTUAL_MASK);
     printf("SEQ_IDLE:               %s\n",
             (seq_ctrl_sts & ZLL_SEQ_CTRL_STS_SEQ_IDLE_MASK) ? "ON" : "OFF");
@@ -217,7 +218,7 @@ void kw41zrf_print_seq_ctrl_sts(void)
             (seq_ctrl_sts & ZLL_SEQ_CTRL_STS_RX_MODE_MASK) ? "ON" : "OFF");
     printf("TMR2_SEQ_TRIG_ARMED:    %s\n",
             (seq_ctrl_sts & ZLL_SEQ_CTRL_STS_TMR2_SEQ_TRIG_ARMED_MASK) ? "ON" : "OFF");
-    printf("SEQ_T_STATUS:           0x%05lX\n",
+    printf("SEQ_T_STATUS:           0x%05" PRIX32 "\n",
             seq_ctrl_sts & ZLL_SEQ_CTRL_STS_SEQ_T_STATUS_MASK);
     printf("SW_ABORTED:             %s\n",
             (seq_ctrl_sts & ZLL_SEQ_CTRL_STS_SW_ABORTED_MASK) ? "ON" : "OFF");

@@ -14,6 +14,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "liblwm2m.h"
 #include "lwm2m_client.h"
 #include "objects/ipso_sensor_base.h"

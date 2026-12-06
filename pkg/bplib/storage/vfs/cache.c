@@ -16,6 +16,7 @@
 #include "cache.h"
 #include "list.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 
 static cache_list_node_t* _get_free_cache_elem(cache_list_t* cache)

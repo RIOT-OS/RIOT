@@ -16,6 +16,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "assert.h"
 #include "byteorder.h"
 #include "mutex.h"

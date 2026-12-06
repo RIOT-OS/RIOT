@@ -16,6 +16,8 @@
  *
  * @}
  */
+#include <inttypes.h>
+
 #include "sctimer.h"
 #include "debugpins.h"
 

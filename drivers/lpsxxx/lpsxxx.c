@@ -22,6 +22,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <stdint.h>
 
 #include "periph/i2c.h"

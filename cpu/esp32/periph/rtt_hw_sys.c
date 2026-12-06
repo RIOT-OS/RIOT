@@ -17,6 +17,8 @@
  */
 
 /* RIOT headers have to be included before ESP-IDF headers! */
+#include <inttypes.h>
+
 #include "cpu.h"
 #include "esp/common_macros.h"
 #include "irq_arch.h"

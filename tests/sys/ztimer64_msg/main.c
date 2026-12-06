@@ -19,6 +19,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <stdio.h>
 
 #include "ztimer64.h"

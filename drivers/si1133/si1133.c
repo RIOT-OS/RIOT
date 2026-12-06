@@ -16,6 +16,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <math.h>
 #include <string.h>
 #include <stdint.h>

@@ -28,6 +28,7 @@
 #include "periph/pwm.h"
 #include "periph/gpio.h"
 #include "periph_conf.h"
+#include <inttypes.h>
 #include <stdio.h>
 
 #define ENABLE_DEBUG 0

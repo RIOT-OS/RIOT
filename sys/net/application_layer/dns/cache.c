@@ -12,6 +12,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "bitfield.h"
 #include "checksum/fletcher32.h"
 #include "mutex.h"

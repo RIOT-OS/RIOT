@@ -43,6 +43,7 @@
 
 #include <assert.h>
 #include <avr/interrupt.h>
+#include <inttypes.h>
 
 #include "byteorder.h"
 #include "cpu.h"

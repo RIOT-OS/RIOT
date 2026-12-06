@@ -19,6 +19,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "div.h"
 #include "irq.h"
 

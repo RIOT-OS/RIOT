@@ -16,6 +16,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <string.h>
 
 #include "kernel_defines.h"

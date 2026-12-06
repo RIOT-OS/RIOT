@@ -18,6 +18,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 
 #include "bitarithm.h"
 #include "mutex.h"

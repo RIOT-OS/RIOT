@@ -15,6 +15,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "bitarithm.h"
 #include "board.h"
 #include "cpu.h"

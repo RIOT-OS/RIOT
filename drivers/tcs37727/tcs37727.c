@@ -18,6 +18,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <string.h>
 
 #include "log.h"

@@ -11,6 +11,7 @@
  *
  * @author      Benjamin Valentin <benjamin.valentin@ml-pa.com>
  */
+#include <inttypes.h>
 #include <stddef.h>
 #include "periph/rtt.h"
 

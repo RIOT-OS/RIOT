@@ -16,6 +16,7 @@
  *              Marc Poulhiès <dkm@kataplop.net>
  */
 
+#include <inttypes.h>
 #include <stdint.h>
 
 #include "cpu.h"
@@ -155,8 +156,8 @@ unsigned int timer_read(tim_t tim)
     } while (high_bits != high_bits_dup);
 
     total = high_bits + low_bits;
-    DEBUG("Combined %lx:%lx\n", (uint32_t)(total>>32),
-                                (uint32_t)(total & 0xFFFFFFFF));
+    DEBUG("Combined %" PRIx32 ":%" PRIx32 "\n",
+          (uint32_t)(total>>32), (uint32_t)(total & 0xFFFFFFFF));
 
     scaled_value = _llvalue_to_scaled_value(total, isr_divisor[tim]);
 

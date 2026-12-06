@@ -17,6 +17,8 @@
  * @}
   */
 
+#include <inttypes.h>
+
 #include "vendor/hw_memmap.h"
 #include "vendor/hw_soc_adc.h"
 

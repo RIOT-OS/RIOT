@@ -13,6 +13,7 @@
 /---------------------------------------------------------------------------*/
 
 #include <assert.h>
+#include <inttypes.h>
 #include <string.h>
 #include "cpu.h"
 #include "VIC.h"

@@ -15,6 +15,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 
 #include "gp2y10xx.h"
 #include "gp2y10xx_params.h"

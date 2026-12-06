@@ -16,6 +16,8 @@
  */
 
 /* RIOT headers have to be included before ESP-IDF headers! */
+#include <inttypes.h>
+
 #include "esp_attr.h"
 #include "gpio_arch.h"
 #include "irq.h"

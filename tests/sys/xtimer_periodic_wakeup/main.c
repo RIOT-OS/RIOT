@@ -15,6 +15,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <stdio.h>
 #include "xtimer.h"
 #include "periph_conf.h"

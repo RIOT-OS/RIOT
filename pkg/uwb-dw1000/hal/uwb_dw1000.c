@@ -14,6 +14,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "dpl/dpl.h"
 #include "dw1000/dw1000_phy.h"
 #include "dw1000/dw1000_hal.h"

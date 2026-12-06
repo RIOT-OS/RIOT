@@ -85,6 +85,7 @@
  *   runtime.
  */
 
+#include <inttypes.h>
 #include <stdio.h>
 
 #include "thread.h"

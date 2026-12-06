@@ -17,6 +17,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 
 #include "esp_common.h"
 #include "cpu.h"

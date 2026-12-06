@@ -16,6 +16,7 @@
 
 #include "can/can.h"
 #include <assert.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <string.h>
 

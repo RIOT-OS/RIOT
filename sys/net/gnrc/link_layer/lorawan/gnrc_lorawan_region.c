@@ -9,6 +9,8 @@
  * @file
  * @author  José Ignacio Alamos <jose.alamos@haw-hamburg.de>
  */
+#include <inttypes.h>
+
 #include "bitarithm.h"
 #include "kernel_defines.h"
 #include "macros/utils.h"

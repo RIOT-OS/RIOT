@@ -16,6 +16,7 @@
 #define USB_H_USER_IS_RIOT_INTERNAL
 
 #include <assert.h>
+#include <inttypes.h>
 #include <string.h>
 
 #include "tsrb.h"

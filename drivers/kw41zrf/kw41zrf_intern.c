@@ -14,6 +14,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 #include "log.h"
 #include "irq.h"
 #include "panic.h"

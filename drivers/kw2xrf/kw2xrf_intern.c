@@ -13,6 +13,8 @@
  * @}
  */
 
+#include <inttypes.h>
+
 #include "panic.h"
 #include "kw2xrf.h"
 #include "kw2xrf_spi.h"
