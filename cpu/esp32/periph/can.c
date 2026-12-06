@@ -860,21 +860,28 @@ static void IRAM_ATTR _esp_can_intr_handler(void *arg)
             /* prepare the CAN frame from ESP32 CAN frame */
             struct can_frame frame = {};
 
+            /* DLC values 9...15 of classic CAN frames mean 8 data bytes
+             * (ISO 11898-1), CAN FD frames are not supported */
+            frame.len = (esp_frame.dlc > CAN_MAX_DLEN) ? CAN_MAX_DLEN
+                                                       : esp_frame.dlc;
+            /* RTR frames don't carry data, the data bytes of the RX buffer
+             * are stale in that case */
+            uint8_t data_len = esp_frame.rtr ? 0 : frame.len;
+
             if (esp_frame.frame_format) {
                 frame.can_id = esp_frame.extended.id[0];
                 frame.can_id = (frame.can_id << 8) | esp_frame.extended.id[1];
                 frame.can_id = (frame.can_id << 8) | esp_frame.extended.id[2];
                 frame.can_id = (frame.can_id << 5) | (esp_frame.extended.id[3] >> 3);
-                memcpy(frame.data, &esp_frame.extended.data, CAN_MAX_DLEN);
+                memcpy(frame.data, &esp_frame.extended.data, data_len);
             }
             else {
                 frame.can_id = esp_frame.standard.id[0];
                 frame.can_id = (frame.can_id << 3) | (esp_frame.standard.id[1] >> 5);
-                memcpy(frame.data, &esp_frame.standard.data, CAN_MAX_DLEN);
+                memcpy(frame.data, &esp_frame.standard.data, data_len);
             }
             frame.can_id |= esp_frame.rtr ? CAN_RTR_FLAG : 0;
             frame.can_id |= esp_frame.frame_format ? CAN_EFF_FLAG : 0;
-            frame.len = esp_frame.dlc;
 
             /* apply acceptance filters only if they are set */
             bool accepted = (dev->rx_filter_num == 0);
