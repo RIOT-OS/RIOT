@@ -271,8 +271,8 @@ void timer_start(tim_t tim)
 /**
  * @brief   Timer interrupt handler
  *
- * @param[in] tim   index of the timer
- * @param[in] chn   channel number (0=A, 1=B)
+ * @param[in] tim       index of the timer
+ * @param[in] channel   channel number (0=A, 1=B)
  */
 static void irq_handler(tim_t tim, int channel)
 {
