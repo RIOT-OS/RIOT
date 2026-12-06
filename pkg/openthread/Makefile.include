@@ -1,6 +1,6 @@
 OPENTHREAD_DIR = $(RIOTBASE)/pkg/openthread
 
-INCLUDES += -I$(PKGDIRBASE)/openthread/include
+INCLUDES += -isystem$(PKGDIRBASE)/openthread/include
 INCLUDES += -I$(OPENTHREAD_DIR)/include
 
 ifneq (,$(filter openthread_contrib,$(USEMODULE)))
