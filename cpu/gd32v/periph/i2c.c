@@ -345,7 +345,7 @@ int _i2c_read_cmd(i2c_t dev, uint8_t *data)
     /* clear error flags */
     i2c->STAT0 &= ~I2C_ERROR_FLAGS;
 
-    if (i2c->STAT0 & (I2C_STAT0_RBNE_Msk || I2C_STAT0_BTC_Msk)) {
+    if (i2c->STAT0 & (I2C_STAT0_RBNE_Msk | I2C_STAT0_BTC_Msk)) {
         _i2c_dev[dev].state = I2C_RXB_NOT_EMPTY;
     }
     else {
