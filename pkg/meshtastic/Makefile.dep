@@ -21,10 +21,6 @@ FEATURES_OPTIONAL += periph_hwrng
 USEMODULE += core_thread_flags
 USEMODULE += random
 
-# RadioLib
-USEPKG += radiolib
-USEMODULE += auto_init_radiolib
-
 
 # The node stores its settings in the EEPROM, when the board has one
 ifneq (,$(filter meshtastic_node,$(USEMODULE)))

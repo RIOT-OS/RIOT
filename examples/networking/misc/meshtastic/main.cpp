@@ -7,7 +7,6 @@
 #include "board.h"
 #include "radiolib_riotos.h"
 #include "radiolib_riotos_params.h"
-#include "sx127x_params.h"
 #include "ztimer.h"
 
 // Offered by RadioLib
@@ -88,7 +87,7 @@ int main(void)
     printf("Meshtastic node number: %lx\n", (long)mesh.getNodeNum());
     LED1_TOGGLE;
     printf("Waiting for next packets...\n");
-
+    // mesh.setNodeInfoInterval(2);
     while (1) {
         mesh.update();
         if (mesh.available()) {
