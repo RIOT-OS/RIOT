@@ -322,8 +322,12 @@ picolibc_variant_useful() {
         info-features-used 2> /dev/null | grep -q -x picolibc
 }
 
-# print the build variants of app "$1" for board "$2", one per line, either as
-# "$toolchain" (default libc) or as "$toolchain:$libc".
+# print the build variants of app "$1" for board "$2", one per line, as
+# "$board[--$libc]:$toolchain", e.g., "samr21-xpro:gnu" (default libc) or
+# "samr21-xpro--picolibc:llvm".
+# The libc is appended to the board rather than given as separate field, as
+# the result processing of Murdock only knows about "$board:$toolchain" and
+# only allows "[a-z]+" for the toolchain. No board name contains "--".
 get_build_variants() {
     local appdir=$1
     local board=$2
@@ -335,8 +339,8 @@ get_build_variants() {
     fi
 
     for toolchain in ${toolchains}; do
-        echo ${toolchain}
-        [ ${picolibc} -eq 1 ] && echo ${toolchain}:picolibc
+        echo ${board}:${toolchain}
+        [ ${picolibc} -eq 1 ] && echo ${board}--picolibc:${toolchain}
     done
 }
 
@@ -359,8 +363,8 @@ setup_libc() {
     esac
 }
 
-# given an app dir as parameter, print "$appdir $board:$toolchain[:$libc]" for
-# each supported board and build variant. Only print for boards in $BOARDS.
+# given an app dir as parameter, print "$appdir $variant" for each supported
+# board and build variant (see get_build_variants()). Only print for boards in $BOARDS.
 # if extra args are given, they will be prepended to each output line.
 get_app_board_toolchain_pairs() {
     local appdir=$1
@@ -379,7 +383,7 @@ get_app_board_toolchain_pairs() {
     do
         for variant in $(get_build_variants $appdir $board)
         do
-            echo $prefix $appdir $board:$variant
+            echo $prefix $appdir $variant
         done
     done | $(_greplist $BOARDS)
 }
@@ -429,9 +433,10 @@ test_cache_put() {
 # libc). delete intermediates.
 compile() {
     local appdir=$1
-    local board=$(echo $2 | cut -f 1 -d':')
-    local toolchain=$(echo $2 | cut -f 2 -d':')
-    local libc=$(echo $2 | cut -f 3 -d':')
+    local target=${2%%:*}
+    local board=${target%%--*}
+    local toolchain=${2#*:}
+    local libc=$(echo ${target} | sed -n 's/^.*--//p')
 
     [ "$board" = "makefile_broken" ] && {
         echo "$0: There seems to be a problem in \"$appdir\" while getting supported boards!"
@@ -451,7 +456,7 @@ compile() {
     print_worker
 
     # sanity checks
-    [ $# -ne 2 ] && error "$0: compile: invalid parameters (expected \$appdir \$board:\$toolchain[:\$libc])"
+    [ $# -ne 2 ] && error "$0: compile: invalid parameters (expected \$appdir \$board[--\$libc]:\$toolchain)"
     [ ! -d "$appdir" ] && error "$0: compile: error: application directory \"$appdir\" doesn't exist"
 
     setup_libc "${libc}"
@@ -524,7 +529,7 @@ test_job() {
     local toolchain=$(echo $2 | cut -f 2 -d':')
     # "make test-murdock" only passes "$board:$toolchain", the libc variant is
     # passed via environment from compile()
-    local variant="${board}:${toolchain}${MURDOCK_LIBC:+:${MURDOCK_LIBC}}"
+    local variant="${board}${MURDOCK_LIBC:+--${MURDOCK_LIBC}}:${toolchain}"
 
     # this points to the dwq checkout root folder
     local basedir="$(pwd)"
@@ -556,9 +561,10 @@ test_job() {
 
 run_test() {
     local appdir=$1
-    local board=$(echo $2 | cut -f 1 -d':')
-    local toolchain=$(echo $2 | cut -f 2 -d':')
-    local libc=$(echo $2 | cut -f 3 -d':')
+    local target=${2%%:*}
+    local board=${target%%--*}
+    local toolchain=${2#*:}
+    local libc=$(echo ${target} | sed -n 's/^.*--//p')
 
     # set build directory to match the builder
     export BINDIR="$(pwd)/build"
