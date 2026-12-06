@@ -262,8 +262,8 @@ static int _esp_can_send(candev_t *candev, const struct can_frame *frame)
     twai_hal_frame_t esp_frame = { };
 
     esp_frame.dlc = frame->len;
-    esp_frame.rtr = (frame->can_id & CAN_RTR_FLAG);
-    esp_frame.frame_format = (frame->can_id & CAN_EFF_FLAG);
+    esp_frame.rtr = (frame->can_id & CAN_RTR_FLAG) ? 1 : 0;
+    esp_frame.frame_format = (frame->can_id & CAN_EFF_FLAG) ? 1 : 0;
 
     /* esp_frame is a union that provides two views on the same memory: one
      * tailored for efficient access and the other for readable code. Likely
