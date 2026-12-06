@@ -20,7 +20,15 @@
 #include "periph/init.h"
 #include "stdio_base.h"
 #if IS_USED(MODULE_CC26X0_DRIVERLIB)
-#include "vendor/driverlib/setup.h"
+/* vendor headers: do not check their doxygen comments */
+#  ifdef __clang__
+#    pragma clang diagnostic push
+#    pragma clang diagnostic ignored "-Wdocumentation"
+#  endif
+#  include "vendor/driverlib/setup.h"
+#  ifdef __clang__
+#    pragma clang diagnostic pop
+#  endif
 #endif
 
 #ifndef HF_CLOCK_SOURCE

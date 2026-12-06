@@ -172,7 +172,7 @@ static void char2buf(char c, uint8_t *buf)
 /**
  * @brief   Shift out and replace an image with the next, column by column
  *
- * @param[in|out] cur   current 'image', will be overwritten
+ * @param[in,out] cur   current 'image', will be overwritten
  * @param[in] next      image to shift in
  * @param[in] delay     delay between each column
  */
