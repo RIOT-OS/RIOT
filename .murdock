@@ -80,6 +80,10 @@ export DLCACHE_DIR=${DLCACHE_DIR:-~/.dlcache}
 export ENABLE_TEST_CACHE=${ENABLE_TEST_CACHE:-1}
 export MURDOCK_REDIS_HOST=${MURDOCK_REDIS_HOST:-127.0.0.1}
 
+# DELETEME
+NIGHTLY=1
+NIGHTLY_EXTENDED=1
+
 NIGHTLY=${NIGHTLY:-0}
 
 # Sunday Nightlies build an extended matrix: *all* boards are additionally
