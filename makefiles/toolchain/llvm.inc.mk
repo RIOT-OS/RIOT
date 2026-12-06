@@ -70,8 +70,22 @@ ifneq (,$(TARGET_ARCH))
   GCC_C_INCLUDE_DIRS   = $(call gcc_include_dirs,c)
   GCC_CXX_INCLUDE_DIRS = $(call gcc_include_dirs,c++)
 
-  GCC_C_INCLUDES   = $(addprefix -isystem ,$(GCC_C_INCLUDE_DIRS))
-  GCC_CXX_INCLUDES = $(addprefix -isystem ,$(GCC_CXX_INCLUDE_DIRS))
+  # The GCC include directories contain GCC's compiler specific headers
+  # (lib/gcc/<target>/<version>/include{,-fixed}, e.g. arm_acle.h or
+  # stdatomic.h) that use GCC builtins unknown to (or different in) clang.
+  # Drop them and use clang's own builtin headers instead, which would not be
+  # found at all otherwise, as newlib adds -nostdinc. For C++ they have to
+  # come after the libstdc++ headers, as these rely on #include_next.
+  CLANG_RESOURCE_INCLUDE_DIR := $(realpath $(shell $(CC) -print-resource-dir 2>/dev/null)/include)
+  _no_gcc_dirs  = $(foreach d,$1,$(if $(findstring /lib/gcc/,$d),,$d))
+  _cxx_dirs     = $(foreach d,$1,$(if $(findstring /c++/,$d),$d))
+  _non_cxx_dirs = $(foreach d,$(call _no_gcc_dirs,$1),$(if $(findstring /c++/,$d),,$d))
+
+  GCC_C_INCLUDES   = $(addprefix -isystem ,$(CLANG_RESOURCE_INCLUDE_DIR) \
+                                           $(call _no_gcc_dirs,$(GCC_C_INCLUDE_DIRS)))
+  GCC_CXX_INCLUDES = $(addprefix -isystem ,$(call _cxx_dirs,$(GCC_CXX_INCLUDE_DIRS)) \
+                                           $(CLANG_RESOURCE_INCLUDE_DIR) \
+                                           $(call _non_cxx_dirs,$(GCC_CXX_INCLUDE_DIRS)))
 
   INCLUDES    += $(GCC_C_INCLUDES)
   CXXINCLUDES += $(GCC_CXX_INCLUDES)
