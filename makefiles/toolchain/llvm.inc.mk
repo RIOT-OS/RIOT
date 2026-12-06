@@ -9,7 +9,8 @@ endif
 CC          = clang
 CXX         = clang++
 CCAS       ?= $(CC)
-AS          = $(LLVMPREFIX)as
+# llvm-as assembles LLVM IR, not target assembly: use GNU as for *.s files
+AS          = $(PREFIX)as
 AR          = $(LLVMPREFIX)ar
 NM          = $(LLVMPREFIX)nm
 # LLVM does have a linker, however, it is not entirely
