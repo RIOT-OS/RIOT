@@ -623,12 +623,12 @@ static void _wait_for_irq(i2c_t dev)
 {
 #if defined(MODULE_ZTIMER_USEC)
     ztimer_t timer = { .callback = _i2c_transfer_timeout,
-                       .arg = (void *)dev };
+                       .arg = (void *)(uintptr_t)dev };
     uint32_t timeout = ((I2C_TIMEOUT_CYCLES * MHZ(1)) / i2c_config[dev].speed) + 1;
     ztimer_set(ZTIMER_USEC, &timer, timeout);
 #elif defined(MODULE_ZTIMER_MSEC)
     ztimer_t timer = { .callback = _i2c_transfer_timeout,
-                       .arg = (void *)dev };
+                       .arg = (void *)(uintptr_t)dev };
     uint32_t timeout = ((I2C_TIMEOUT_CYCLES * KHZ(1)) / i2c_config[dev].speed) + 1;
     ztimer_set(ZTIMER_MSEC, &timer, timeout);
 #else
