@@ -88,14 +88,14 @@ static inline void kw2xrf_mask_irq_b(kw2xrf_t *dev)
 void kw2xrf_disable_interrupts(kw2xrf_t *dev);
 
 /**
- * @brief
+ * @brief   Write the vendor recommended register overwrites
  *
  * @param[in] dev       kw2xrf device descriptor
  */
 void kw2xrf_update_overwrites(kw2xrf_t *dev);
 
 /**
- * @brief
+ * @brief   Check the CLK_OUT setting of the transceiver
  *
  * @param[in] dev       kw2xrf device descriptor
  */
@@ -110,11 +110,13 @@ void kw2xrf_set_out_clk(kw2xrf_t *dev);
 void kw2xrf_set_power_mode(kw2xrf_t *dev, kw2xrf_powermode_t pm);
 
 /**
- * @brief
+ * @brief   Check if the transceiver can be switched to idle
  *
- * @param[in] dev
+ * @param[in] dev       kw2xrf device descriptor
  *
- * @return
+ * @retval  1   no TX sequence is running
+ * @retval  0   otherwise
+
  */
 int kw2xrf_can_switch_to_idle(kw2xrf_t *dev);
 
