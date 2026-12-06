@@ -231,7 +231,7 @@ static BPLib_Status_t _destroy_iterator(bundle_path_iterator_t* iterator)
 /**
  * @brief Advance the iterator to the next bundle path
  *
- * @param[inout] iterator Iterator over the whole storage
+ * @param[in,out] iterator Iterator over the whole storage
  * @param[in] dest_eids Destination EID patterns to filter by
  * @param num_eids Number of EID entries in dest_eids
  * @retval 0 when one bundle has been read
