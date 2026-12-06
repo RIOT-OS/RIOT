@@ -57,6 +57,7 @@
 
 #include "timex.h"
 #include "ztimer.h"
+#include "net/lora.h"
 #include "net/netdev.h"
 #include "periph/gpio.h"
 #include "periph/spi.h"
@@ -470,6 +471,18 @@ uint8_t sx127x_get_bandwidth(const sx127x_t *dev);
  * @param[in] bandwidth                The new bandwidth
  */
 void sx127x_set_bandwidth(sx127x_t *dev, uint8_t bandwidth);
+
+/**
+ * @brief   Checks if a LoRa bandwidth is supported
+ *
+ * The SX1272 supports 125, 250 and 500 kHz, the SX1276 also supports
+ * 62.5 kHz.
+ *
+ * @param[in] bandwidth  The bandwidth, LORA_BW_*
+ *
+ * @return true if the bandwidth is supported
+ */
+bool sx127x_bandwidth_is_supported(lora_bw_t bandwidth);
 
 /**
  * @brief   Gets the SX127X LoRa spreading factor
