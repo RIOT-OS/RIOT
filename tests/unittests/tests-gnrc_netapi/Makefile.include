@@ -1,0 +1,4 @@
+USEMODULE += gnrc_netapi
+USEMODULE += gnrc_netapi_notify
+USEMODULE += gnrc_netreg
+USEMODULE += gnrc_pktbuf_static

@@ -115,7 +115,10 @@ static int _dispatch_single(gnrc_netreg_entry_t *sendto, uint16_t cmd, void *dat
         break;
     }
 #else
-    status = _gnrc_netapi_send_recv(sendto->target.pid, data, cmd);
+    if (_gnrc_netapi_send_recv(sendto->target.pid, data, cmd) < 1) {
+        /* unable to dispatch packet */
+        status = -EIO;
+    }
 #endif
     return status;
 }
