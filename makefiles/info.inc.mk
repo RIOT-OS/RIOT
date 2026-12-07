@@ -78,6 +78,8 @@ info-build:
 	@echo 'FEATURES_CONFLICT_MSG: $(FEATURES_CONFLICT_MSG)'
 	@echo 'FEATURES_CONFLICTING:'
 	@echo '         $(or $(FEATURES_CONFLICTING), -none-)'
+	@echo 'FEATURES_CONFLICTING_MSG:'
+	@echo '         $(or $(FEATURES_CONFLICTING_MSG), -none-)'
 	@echo ''
 	@echo -e 'INCLUDES:$(patsubst %, \n\t%, $(INCLUDES))'
 	@echo ''
