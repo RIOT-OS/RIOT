@@ -45,3 +45,22 @@ ifneq (,$(filter xtimer,$(USEMODULE)))
     USEMODULE += div
   endif
 endif
+
+# Map deprecated netdev_ieee802154_* PHY modules to their replacements. This is
+# done here, after DEFAULT_MODULEs were added, to also catch deprecated
+# DEFAULT_MODULEs (see sys/Makefile.dep)
+ifneq (,$(filter netdev_ieee802154_oqpsk,$(USEMODULE)))
+  USEMODULE += $(filter-out $(DISABLE_MODULE),ieee802154_phy_oqpsk)
+endif
+ifneq (,$(filter netdev_ieee802154_mr_oqpsk,$(USEMODULE)))
+  USEMODULE += $(filter-out $(DISABLE_MODULE),ieee802154_phy_mr_oqpsk)
+endif
+ifneq (,$(filter netdev_ieee802154_mr_ofdm,$(USEMODULE)))
+  USEMODULE += $(filter-out $(DISABLE_MODULE),ieee802154_phy_mr_ofdm)
+endif
+ifneq (,$(filter netdev_ieee802154_mr_fsk,$(USEMODULE)))
+  USEMODULE += $(filter-out $(DISABLE_MODULE),ieee802154_phy_mr_fsk)
+endif
+ifneq (,$(filter netdev_ieee802154_multimode,$(USEMODULE)))
+  USEMODULE += $(filter-out $(DISABLE_MODULE),ieee802154_multimode)
+endif

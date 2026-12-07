@@ -320,6 +320,7 @@ PSEUDOMODULES += gnrc_sock_async
 PSEUDOMODULES += gnrc_sock_check_reuse
 PSEUDOMODULES += gnrc_txtsnd
 
+PSEUDOMODULES += ieee802154_multimode
 PSEUDOMODULES += ieee802154_phy_%
 PSEUDOMODULES += ieee802154_rx_timestamp
 PSEUDOMODULES += ieee802154_security
@@ -375,6 +376,41 @@ PSEUDOMODULES += nanocoap_fileserver_put
 PSEUDOMODULES += netdev_default
 PSEUDOMODULES += netdev_ieee802154
 PSEUDOMODULES += netdev_ieee802154_%
+## @defgroup pseudomodule_netdev_ieee802154_mr_fsk netdev_ieee802154_mr_fsk
+## @ingroup drivers_netdev_ieee802154
+## @{
+## @deprecated Use `ieee802154_phy_mr_fsk` instead. Will be removed after
+##             the 2027.04 release.
+PSEUDOMODULES += netdev_ieee802154_mr_fsk
+## @}
+## @defgroup pseudomodule_netdev_ieee802154_mr_ofdm netdev_ieee802154_mr_ofdm
+## @ingroup drivers_netdev_ieee802154
+## @{
+## @deprecated Use `ieee802154_phy_mr_ofdm` instead. Will be removed after
+##             the 2027.04 release.
+PSEUDOMODULES += netdev_ieee802154_mr_ofdm
+## @}
+## @defgroup pseudomodule_netdev_ieee802154_mr_oqpsk netdev_ieee802154_mr_oqpsk
+## @ingroup drivers_netdev_ieee802154
+## @{
+## @deprecated Use `ieee802154_phy_mr_oqpsk` instead. Will be removed after
+##             the 2027.04 release.
+PSEUDOMODULES += netdev_ieee802154_mr_oqpsk
+## @}
+## @defgroup pseudomodule_netdev_ieee802154_multimode netdev_ieee802154_multimode
+## @ingroup drivers_netdev_ieee802154
+## @{
+## @deprecated Use `ieee802154_multimode` instead. Will be removed after
+##             the 2027.04 release.
+PSEUDOMODULES += netdev_ieee802154_multimode
+## @}
+## @defgroup pseudomodule_netdev_ieee802154_oqpsk netdev_ieee802154_oqpsk
+## @ingroup drivers_netdev_ieee802154
+## @{
+## @deprecated Use `ieee802154_phy_oqpsk` instead. Will be removed after
+##             the 2027.04 release.
+PSEUDOMODULES += netdev_ieee802154_oqpsk
+## @}
 PSEUDOMODULES += netdev_ieee802154_rx_timestamp
 NO_PSEUDOMODULES += netdev_ieee802154_submac
 PSEUDOMODULES += netdev_eth
