@@ -882,6 +882,13 @@ int _nib_get_route(const ipv6_addr_t *dst, gnrc_pktsnip_t *pkt,
 void _nbr_flush_pktqueue(_nib_onl_entry_t *node);
 
 /**
+ * @brief Send the packet queue of a on-link neighbor.
+ *
+ * @param node neighbor entry whose queued packets are to be sent
+ */
+void _nbr_send_pktqueue(_nib_onl_entry_t *node);
+
+/**
  * @brief Remove oldest packet from a on-link neighbor's packet queue.
  *
  * @param node neighbor entry
@@ -904,6 +911,7 @@ gnrc_pktqueue_t *_nbr_pop_pkt(_nib_onl_entry_t *node);
 void _nbr_push_pkt(_nib_onl_entry_t *node, gnrc_pktqueue_t *pkt);
 #else
 #define _nbr_flush_pktqueue(node) ((void)node)
+#define _nbr_send_pktqueue(node) ((void)node)
 #define _nbr_pop_pkt(node) ((void)node, NULL)
 #define _nbr_push_pkt(node, pkt) ((void)node, (void)pkt)
 #endif
