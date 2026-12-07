@@ -15,6 +15,7 @@
  * @}
  */
 
+#include <inttypes.h>
 #include <stddef.h>
 #include <stdbool.h>
 #include <stdlib.h>
@@ -35,7 +36,7 @@ int main(void)
 
     /* Measure in blocking mode */
     if (!freqm_frequency_get(0, &freq_hz, period_us)) {
-        printf("Measured Clock Frequency: %ld Hz\n", freq_hz);
+        printf("Measured Clock Frequency: %" PRIu32 " Hz\n", freq_hz);
     }
     else {
         puts("Overflow occurred to the FREQM value counter!");
