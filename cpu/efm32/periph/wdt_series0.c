@@ -79,7 +79,7 @@ void wdt_setup_reboot(uint32_t min_time, uint32_t max_time)
 
     DEBUG("[wdt_series0] wdt_setup_reboot: prescaler=%d calculated_time=%" PRIu32 "\n",
           (int) init.perSel,
-          ((1 << (3 + (int)init.perSel)) + 1 ) / WDT_CLOCK_HZ * MS_PER_SEC);
+          (uint32_t)(((1 << (3 + (int)init.perSel)) + 1 ) / WDT_CLOCK_HZ * MS_PER_SEC));
 
     WDOGn_Init(WDOG, &init);
 }
