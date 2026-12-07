@@ -32,7 +32,7 @@
 #  include "at86rf2xx_aes.h"
 #endif
 
-#define ENABLE_DEBUG 0
+#define ENABLE_DEBUG (0)
 #include "debug.h"
 
 /**
@@ -266,10 +266,7 @@ static int _request_on(ieee802154_dev_t *hal)
     at86rf2xx_t *dev = hal->priv;
     mutex_lock(&dev->lock);
 
-    if (!dev->sleep) {
-        mutex_unlock(&dev->lock);
-        return -EALREADY;
-    }
+    assert(!dev->sleep);
 
 #if !AT86RF2XX_IS_PERIPH
     /* needed to receive AWAKE_END */
@@ -1014,6 +1011,7 @@ AVR8_ISR(TRX24_XAH_AMI_vect, txr24_xah_ami_handler)
  */
 static inline void txr24_tx_end_handler(void)
 {
+
     uint8_t status = *AT86RF2XX_REG__TRX_STATE & AT86RF2XX_TRX_STATUS_MASK__TRX_STATUS;
     DEBUG("TRX24_TX_END 0x%x\n", status);
 
@@ -1022,9 +1020,10 @@ static inline void txr24_tx_end_handler(void)
     if (status != AT86RF2XX_PHY_STATE_RX) {
         at86rf2xx_periph->cb(at86rf2xx_periph, IEEE802154_RADIO_CONFIRM_TX_DONE);
     }
+
+
 }
 AVR8_ISR(TRX24_TX_END_vect, txr24_tx_end_handler);
-
 /**
  * @brief ISR for transceiver's wakeup finished interrupt
  *
