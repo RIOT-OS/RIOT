@@ -97,12 +97,12 @@ static void *_openthread_event_loop(void *arg)
     /* Init default parameters */
     otPanId panid = OPENTHREAD_PANID;
     uint8_t channel = OPENTHREAD_CHANNEL;
-    otLinkSetPanId(sInstance, panid);
-    otLinkSetChannel(sInstance, channel);
+    (void)otLinkSetPanId(sInstance, panid);
+    (void)otLinkSetChannel(sInstance, channel);
     /* Bring up the IPv6 interface  */
-    otIp6SetEnabled(sInstance, true);
+    (void)otIp6SetEnabled(sInstance, true);
     /* Start Thread protocol operation */
-    otThreadSetEnabled(sInstance, true);
+    (void)otThreadSetEnabled(sInstance, true);
 #else
     /* enable OpenThread UART */
     otPlatUartEnable();
