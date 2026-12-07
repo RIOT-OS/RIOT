@@ -40,4 +40,4 @@ ifneq (esp32h2,$(CPU_FAM))
 endif
 
 FEATURES_CONFLICT += esp_wifi_ap:esp_now
-FEATURES_CONFLICT_MSG += "ESP_NOW and ESP_WIFI_AP can not be used at the same time."
+FEATURES_CONFLICT_MSG_esp_wifi_ap_esp_now := "ESP_NOW and ESP_WIFI_AP can not be used at the same time."

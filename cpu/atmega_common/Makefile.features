@@ -23,9 +23,9 @@ FEATURES_PROVIDED += periph_timer_query_freqs
 FEATURES_PROVIDED += periph_wdt
 FEATURES_PROVIDED += puf_sram
 ifneq (atmega8, $(CPU_FAM))
-FEATURES_PROVIDED += dbgpin
-FEATURES_PROVIDED += periph_cpuid
+  FEATURES_PROVIDED += dbgpin
+  FEATURES_PROVIDED += periph_cpuid
 endif
 
 FEATURES_CONFLICT += periph_rtc:periph_rtt
-FEATURES_CONFLICT_MSG += "On ATmega, the RTC and RTT use to the same hardware timer."
+FEATURES_CONFLICT_MSG_periph_rtc_periph_rtt := "On ATmega, the RTC and RTT use the same hardware timer."

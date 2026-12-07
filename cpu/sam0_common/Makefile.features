@@ -45,9 +45,6 @@ FEATURES_PROVIDED += periph_uart_tx_ondemand
 FEATURES_PROVIDED += periph_wdt periph_wdt_cb periph_wdt_warning_period
 
 FEATURES_CONFLICT += periph_rtc:periph_rtt
-FEATURES_CONFLICT_MSG += "The RTC and RTT map to the same hardware peripheral."
-
-FEATURES_CONFLICT += periph_gpio_irq:periph_gpio_ll_irq
-FEATURES_CONFLICT_MSG += "GPIO IRQs can only be managed with one API."
+FEATURES_CONFLICT_MSG_periph_rtc_periph_rtt := "The RTC and RTT map to the same hardware peripheral."
 
 include $(RIOTCPU)/cortexm_common/Makefile.features

@@ -88,6 +88,21 @@ FEATURES_CONFLICTING := $(sort $(foreach conflict,\
                                  $(FEATURES_CONFLICT),\
                                  $(call _features_conflicting,$(conflict))))
 
+# Entries of FEATURES_CONFLICT (feature1:feature2) that are actually conflicting
+FEATURES_CONFLICTING_ENTRIES = $(sort $(foreach conflict,\
+                                        $(FEATURES_CONFLICT),\
+                                        $(if $(call _features_conflicting,$(conflict)),$(conflict))))
+
+# Return the rationale for a conflict, given as feature1:feature2.
+# The rationale is stored in FEATURES_CONFLICT_MSG_feature1_feature2.
+#   $1: feature1:feature2
+_features_conflict_msg = $(strip $(FEATURES_CONFLICT_MSG_$(subst :,_,$1)))
+
+# Rationales of all conflicts that actually occur
+FEATURES_CONFLICTING_MSG = $(strip $(foreach conflict,\
+                                     $(FEATURES_CONFLICTING_ENTRIES),\
+                                     $(call _features_conflict_msg,$(conflict))))
+
 # Features that are used by the application but blacklisted by the BSP.
 # Having blacklisted features may cause the build to fail.
 FEATURES_USED_BLACKLISTED := $(sort $(filter $(FEATURES_USED), $(FEATURES_BLACKLIST)))

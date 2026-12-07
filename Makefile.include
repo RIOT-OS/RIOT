@@ -944,8 +944,13 @@ ifeq (, $(filter clean distclean generate-Makefile.ci help, $(MAKECMDGOALS)))
   ifneq (,$(FEATURES_CONFLICTING))
     $(call echoinfo,($(call c_red,"The following features conflict:")\
                      "$(FEATURES_CONFLICTING)"))
-    ifneq (, $(FEATURES_CONFLICT_MSG))
-        $(call echoinfo,($(call c_yellow,"Rationale: ")"$(FEATURES_CONFLICT_MSG)"))
+    $(foreach conflict,$(FEATURES_CONFLICTING_ENTRIES),\
+      $(if $(call _features_conflict_msg,$(conflict)),\
+        $(call echoinfo,($(call c_yellow,"Rationale for $(conflict):")\
+                         "$(subst ",,$(call _features_conflict_msg,$(conflict)))"))))
+    # Legacy: FEATURES_CONFLICT_MSG can not be mapped to a specific conflict
+    ifneq (, $(strip $(FEATURES_CONFLICT_MSG)))
+        $(call echoinfo,($(call c_yellow,"Rationale: ")"$(subst ",,$(FEATURES_CONFLICT_MSG))"))
     endif
     EXPECT_ERRORS := 1
   endif

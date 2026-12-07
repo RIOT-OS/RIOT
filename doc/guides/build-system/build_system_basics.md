@@ -49,7 +49,15 @@ For a `FEATURE` to be provided by a `board` it must meet 2 criteria, and for
   a board.
 
 - `FEATURES_CONFLICT` are a series of `FEATURES` that can't be used at the same
-  time for a particular `BOARD`.
+  time for a particular `BOARD`. Each entry has the form `feature1:feature2`.
+  The rationale for a conflict is given in the variable
+  `FEATURES_CONFLICT_MSG_feature1_feature2` (the `:` replaced by `_`) and is
+  only printed when that specific conflict occurs, e.g.:
+
+  ```make
+  FEATURES_CONFLICT += periph_rtc:periph_rtt
+  FEATURES_CONFLICT_MSG_periph_rtc_periph_rtt := "The RTC and RTT map to the same hardware peripheral."
+  ```
 
 - `FEATURES_REQUIRED` are `FEATURES` that are needed by a `MODULE` or `APPLICATION`
   to work.
@@ -71,7 +79,7 @@ For a `FEATURE` to be provided by a `board` it must meet 2 criteria, and for
 
 ### Where to define FEATURES\_%
 
-- `FEATURES_PROVIDED`, `FEATURES_CONFLICT` and `FEATURES_CONFLICT_MSG` are
+- `FEATURES_PROVIDED`, `FEATURES_CONFLICT` and `FEATURES_CONFLICT_MSG_%` are
   defined in `Makefile.features`
 
 - `FEATURES_REQUIRED`, `FEATURES_OPTIONAL`, `FEATURES_REQUIRED_ANY`,

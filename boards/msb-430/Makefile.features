@@ -5,7 +5,7 @@ FEATURES_PROVIDED += periph_timer
 FEATURES_PROVIDED += periph_uart
 
 FEATURES_CONFLICT += periph_spi:periph_uart
-FEATURES_CONFLICT_MSG += "Both SPI and UART are provided by the same USART peripheral"
+FEATURES_CONFLICT_MSG_periph_spi_periph_uart := "Both SPI and UART are provided by the same USART peripheral"
 
 # Various other features (if any)
 
