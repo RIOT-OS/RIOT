@@ -236,7 +236,6 @@ struct ieee802154_submac {
     ieee802154_phy_pib_t phy_conf;      /**< Current PHY Configuration */
     ieee802154_fsm_t fsm;               /**< FSM of the SubMAC */
     int32_t fsm_context_res;            /**< Result of the proceeded fsm action */
-    ieee802154_phy_mode_t phy_mode;     /**< IEEE 802.15.4 PHY mode */
     const iolist_t *psdu;               /**< stores the current PSDU */
     uint8_t tx_ftype;                   /**< frame type of the current TX frame */
 };
