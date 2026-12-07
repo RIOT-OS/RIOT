@@ -30,10 +30,10 @@ FEATURES_PROVIDED += periph_uart_modecfg
 FEATURES_PROVIDED += periph_wdt
 
 FEATURES_CONFLICT += periph_rtc:periph_rtt
-FEATURES_CONFLICT_MSG += "On the EFM32, the RTC and RTT map to the same hardware peripheral."
+FEATURES_CONFLICT_MSG_periph_rtc_periph_rtt := "On the EFM32, the RTC and RTT map to the same hardware peripheral."
 
 FEATURES_CONFLICT += cortexm_fpu:gecko_sdk_librail_nonfpu
-FEATURES_CONFLICT_MSG += "Using librail with the FPU enabled is not supported on this CPU."
+FEATURES_CONFLICT_MSG_cortexm_fpu_gecko_sdk_librail_nonfpu := "Using librail with the FPU enabled is not supported on this CPU."
 
 ifeq (1,$(EFM32_TRNG))
   FEATURES_PROVIDED += periph_hwrng

@@ -22,4 +22,4 @@ FEATURES_PROVIDED += highlevel_stdio
 
 # TODO: re-think concept for conflicts based on actual used peripherals...
 FEATURES_CONFLICT += periph_spi:periph_dac
-FEATURES_CONFLICT_MSG += "On stm32f4discovery boards there are the same pins for the DAC and/or SPI_0."
+FEATURES_CONFLICT_MSG_periph_spi_periph_dac := "On stm32f4discovery boards there are the same pins for the DAC and/or SPI_0."
