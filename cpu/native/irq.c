@@ -19,6 +19,7 @@
 #include <ucontext.h>
 #include <unistd.h>
 
+#include "container.h"
 #include "irq.h"
 #include "cpu.h"
 #include "periph/pm.h"
@@ -435,17 +436,23 @@ void native_interrupt_init(void)
         err(EXIT_FAILURE, "native_interrupt_init: pipe");
     }
 
-    /* allow for ctrl+c to shut down gracefully always */
-    //native_register_interrupt(SIGINT, native_shutdown);
+    /* Allow for ctrl+c, kill and closing the terminal to always shut down
+     * gracefully. As all host threads but the CPU owner block every signal,
+     * these must not be blocked by the CPU owner either, otherwise the
+     * process could not be terminated without SIGKILL. */
+    static const int shutdown_signals[] = { SIGINT, SIGTERM, SIGHUP };
     sa.sa_sigaction = native_shutdown;
-    if (sigdelset(&_native_sig_set, SIGINT) == -1) {
-        err(EXIT_FAILURE, "native_interrupt_init: sigdelset");
-    }
-    if (sigdelset(&_native_sig_set_dint, SIGINT) == -1) {
-        err(EXIT_FAILURE, "native_interrupt_init: sigdelset");
-    }
-    if (sigaction(SIGINT, &sa, NULL)) {
-        err(EXIT_FAILURE, "native_interrupt_init: sigaction");
+    for (unsigned i = 0; i < ARRAY_SIZE(shutdown_signals); i++) {
+        int sig = shutdown_signals[i];
+        if (sigdelset(&_native_sig_set, sig) == -1) {
+            err(EXIT_FAILURE, "native_interrupt_init: sigdelset");
+        }
+        if (sigdelset(&_native_sig_set_dint, sig) == -1) {
+            err(EXIT_FAILURE, "native_interrupt_init: sigdelset");
+        }
+        if (sigaction(sig, &sa, NULL)) {
+            err(EXIT_FAILURE, "native_interrupt_init: sigaction");
+        }
     }
 
     puts("RIOT native interrupts/signals initialized.");
