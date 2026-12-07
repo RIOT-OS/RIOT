@@ -12,6 +12,7 @@
  */
 
 #include <err.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -34,8 +35,28 @@ unsigned _native_retval = EXIT_SUCCESS;
 
 static void _native_sleep(void)
 {
+    sigset_t all, prev;
+
     _native_pending_syscalls_up(); /* no switching here */
-    real_pause();
+
+    /* A signal may already have been accepted, but not handled yet:
+     * native_signal_action() only records signals that arrive while
+     * _native_in_isr is set (e.g. at the end of an ISR, after the last check
+     * for pending signals) or while _native_pending_syscalls is set (e.g.
+     * just before we go to sleep here). Check for those with all signals
+     * blocked, and let sigsuspend() unblock and wait atomically, so no
+     * signal can be recorded between the check and the wait. */
+    sigfillset(&all);
+    if (sigprocmask(SIG_SETMASK, &all, &prev) == -1) {
+        err(EXIT_FAILURE, "_native_sleep: sigprocmask");
+    }
+    if (_native_pending_signals == 0) {
+        sigsuspend(&prev);
+    }
+    if (sigprocmask(SIG_SETMASK, &prev, NULL) == -1) {
+        err(EXIT_FAILURE, "_native_sleep: sigprocmask");
+    }
+
     _native_pending_syscalls_down();
 
     if (_native_pending_signals > 0) {
