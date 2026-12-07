@@ -1,8 +1,8 @@
 PKG_NAME=msp430_support_files
 # TI only provides a .zip download, use a git mirror instead
-PKG_URL=https://github.com/carloscn/msp430-gcc-support-files
+PKG_URL=https://github.com/RIOT-OS/msp430-support-files/
 # Build 1.212 (GCC)
-PKG_VERSION=7e5eb0e1ba07546f8799628e1db197cfc0aa6481
+PKG_VERSION=baec64e691f186dea732dddb196bb8df983ea150828655f48e3676fd507241ca
 PKG_LICENSE=BSD-3-Clause
 
 # Only fetch the files required for all the MSP430 MCUs supported.
