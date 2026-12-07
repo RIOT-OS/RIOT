@@ -64,7 +64,7 @@ static int _init(int argc, char **argv)
 {
     int device = 0;
 
-    if ((argc == 2)) {
+    if (argc == 2) {
         device = atoi(argv[1]);
     }
 
