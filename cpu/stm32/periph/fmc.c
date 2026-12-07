@@ -16,6 +16,7 @@
  */
 
 #include <assert.h>
+#include <inttypes.h>
 
 #include "log.h"
 #include "periph/gpio.h"
@@ -260,7 +261,7 @@ static void _fmc_init_nor_sram_bank(const fmc_bank_conf_t *bank_conf)
     /* enable Memory Bank 1 */
     *bcr |= FMC_BCRx_MBKEN;         /* Memory Bank Enable = enabled */
 
-    DEBUG("[%s] FMC BCRx=%08lx BTRx=%08lx BWTR=%08lx\n",
+    DEBUG("[%s] FMC BCRx=%08" PRIx32 " BTRx=%08" PRIx32 " BWTR=%08" PRIx32 "\n",
           __func__, *bcr, *btr, *bwtr);
 }
 #endif /* MODULE_PERIPH_FMC_NOR_SRAM */
@@ -449,7 +450,8 @@ static void _fmc_init_sdram_bank(const fmc_bank_conf_t *bank_conf)
     /* write register SDTRx */
     FMC_Bank5_6->SDTR[bank] = sdtr;
 
-    DEBUG("[%s] DMC SDCR%d=%08lx SDTR%d=%08lx SDCMR=%08lx SDRTR=%08lx SDSR=%08lx\n",
+    DEBUG("[%s] DMC SDCR%d=%08" PRIx32 " SDTR%d=%08" PRIx32
+          " SDCMR=%08" PRIx32 " SDRTR=%08" PRIx32 " SDSR=%08" PRIx32 "\n",
           __func__,
           bank, FMC_Bank5_6->SDCR[bank],
           bank, FMC_Bank5_6->SDTR[bank],
