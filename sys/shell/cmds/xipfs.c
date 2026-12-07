@@ -16,6 +16,7 @@
  */
 
 #if defined(MODULE_XIPFS_FS) || defined(MODULE_XIPFS)
+#include <inttypes.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <limits.h>
@@ -101,7 +102,7 @@ static int _create_executable_file(int argc, char **argv) {
     }
     file_size = strtoul(argv[2], NULL, 10);
     if (file_size >= (unsigned long)UINT32_MAX) {
-        printf("Error : xipfs_executable_file_bytesize must be less than %lu.\n", UINT32_MAX);
+        printf("Error : xipfs_executable_file_bytesize must be less than %" PRIu32 ".\n", UINT32_MAX);
         print_create_executable_file_usage(argc, argv);
         return 3;
     }
