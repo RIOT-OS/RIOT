@@ -127,22 +127,26 @@ class UDPClient(ShellInteraction):
         delay_us: Optional[int] = None,
         async_: bool = False,
     ):
+        # delay_us may only be not None when count is also not None
+        # (count is None) -> (delay is None) == (count is not None) -> (delay is None)
+        assert count is not None or delay_us is None
         port_str = ""
         if source_port is not None:
             port_str = f" -p {source_port}"
         delay_str = ""
         if count is not None:
-            if delay_us is None or delay_us == 0:
-                # wait 1 sec per message (+ .1 sec slack)
-                timeout = count * 1.5
-                delay_str = f" {count}"
-            else:
-                # wait .5 sec more per message
-                timeout = math.ceil((delay_us * count) / 1000000) + (5 * (count / 10))
-                delay_str = f" {count} {delay_us:d}"
+            # wait 1 sec per message (+ .5 sec slack)
+            timeout = count * 1.5
+            delay_str = f" {count}"
         else:
             # wait 1 sec for output
             timeout = 1
+        if delay_us is not None:
+            delay_str = f" {count} {delay_us}"
+            if delay_us > 0:
+                # wait .5 sec more per message
+                timeout = math.ceil((delay_us * count) / 1000000) + (5 * (count / 10))
+            # else: timeout was set in `count is not None` branch
         if re.match(r"^\d+(\.\d+){3}$", str(dest_addr).strip()):
             # dest_addr is IPv4 address
             addr_type = "ipv4"

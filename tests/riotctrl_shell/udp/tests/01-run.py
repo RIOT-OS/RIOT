@@ -315,6 +315,25 @@ class TestUDP(WithUDPParsers):
                 assert stats[i]["sport"] is None
             assert (stop - start) >= (count - 1) * timeout / 1_000_000
 
+    def test_udp_client_send_delay_0(self):
+        payload = b"abcdef"
+        count = 20
+        timeout = 0
+
+        res = self.shell.udp_client_send(
+            "2001:db8::1", 5683, payload, count=count, delay_us=timeout
+        )
+        stats = self.udp_parser.parse(res)
+        byts = self.od_parser.parse_multiple(res)
+        assert len(byts) == count
+        assert len(stats) == count
+        for i in range(count):
+            assert byts[i] == payload
+            assert stats[i]["payload_len"] == len(payload)
+            assert stats[i]["dst"] == "2001:db8::1"
+            assert stats[i]["dport"] == 5683
+            assert stats[i]["sport"] is None
+
 
 class TestUDPSendGenerated(WithUDPParsers):
     @classmethod
@@ -405,6 +424,25 @@ class TestUDPSendGenerated(WithUDPParsers):
                 assert stats[i]["dport"] == 5683
                 assert stats[i]["sport"] == 61616
             assert (stop - start) >= (count - 1) * timeout / 1_000_000
+
+    def test_udp_client_send_delay_0(self):
+        payload_len = 16
+        count = 20
+        timeout = 0
+
+        res = self.shell.udp_client_send(
+            "2001:db8::1", 5683, payload_len, count=count, delay_us=timeout
+        )
+        stats = self.udp_parser.parse(res)
+        byts = self.od_parser.parse_multiple(res)
+        assert len(byts) == count
+        assert len(stats) == count
+        for i in range(count):
+            assert byts[i] == (i.to_bytes(1) * payload_len)
+            assert stats[i]["payload_len"] == payload_len
+            assert stats[i]["dst"] == "2001:db8::1"
+            assert stats[i]["dport"] == 5683
+            assert stats[i]["sport"] is None
 
 
 class UDPServerTestShell(
