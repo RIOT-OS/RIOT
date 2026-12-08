@@ -41,9 +41,6 @@
 
 #define NIMBLE_MAX_PAYLOAD  MYNEWT_VAL(BLE_LL_MAX_PKT_SIZE)
 
-/* Nimble uses ZTIMER_MSEC => 1 tick equals 1 ms */
-#define CALLOUT_TICKS_MS    1
-
 enum {
     STDIO_NIMBLE_DISCONNECTED,
     STDIO_NIMBLE_CONNECTED,
@@ -63,11 +60,16 @@ static uint8_t _stdout_write_buf[NIMBLE_MAX_PAYLOAD];
 /* information about bluetooth connection */
 static uint16_t _conn_handle;
 static uint16_t _val_handle_stdout;
+/* only written by the NimBLE host thread */
 static volatile uint8_t _status = STDIO_NIMBLE_DISCONNECTED;
 
 /* nimble related structs */
-static struct ble_npl_callout _send_stdout_callout;
 static struct ble_gap_event_listener _gap_event_listener;
+
+/* Both are handled by the NimBLE host thread, so _send_stdout() never runs in
+ * interrupt context and never concurrently to the GAP event callback. */
+static struct ble_npl_event _send_stdout_ev;
+static struct ble_npl_callout _send_stdout_callout;
 
 #if IS_USED(MODULE_STDIO_NIMBLE_DEBUG)
 #define DEBUG_PRINTF_BUFSIZE  512
@@ -178,37 +180,42 @@ static void _purge_buffer(void)
     tsrb_clear(&_tsrb_stdout);
 }
 
+/* schedule _send_stdout() in the NimBLE host thread, safe to call from any context */
+static void _trigger_send(void)
+{
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &_send_stdout_ev);
+}
+
+/* runs in the NimBLE host thread only */
 static void _send_stdout(struct ble_npl_event *ev)
 {
     (void)ev;
 
-    /* rearm callout */
-    ble_npl_callout_reset(&_send_stdout_callout, CALLOUT_TICKS_MS);
+    /* not subscribed or an indication is still waiting for its confirmation */
+    if (_status != STDIO_NIMBLE_SUBSCRIBED) {
+        return;
+    }
 
-    if (_status == STDIO_NIMBLE_SUBSCRIBED) {
-        _status = STDIO_NIMBLE_SENDING;
-        int to_send = tsrb_peek(&_tsrb_stdout, _stdout_write_buf, NIMBLE_MAX_PAYLOAD);
+    int to_send = tsrb_peek(&_tsrb_stdout, _stdout_write_buf, sizeof(_stdout_write_buf));
+    if (to_send <= 0) {
+        return;
+    }
 
-        if (to_send > 0) {
-            struct os_mbuf *om = ble_hs_mbuf_from_flat(_stdout_write_buf, to_send);
-            if (om != NULL) {
-                int rc = ble_gattc_indicate_custom(_conn_handle, _val_handle_stdout, om);
-                if (rc == 0) {
-                    /* bytes were successfully sent, so drop them from the buffer */
-                    tsrb_drop(&_tsrb_stdout, to_send);
-                    _debug_printf("%d bytes sent successfully\n", to_send);
-                }
-                else {
-                    _status = STDIO_NIMBLE_SUBSCRIBED;
-                }
-            }
-            else {
-                _status = STDIO_NIMBLE_SUBSCRIBED;
-            }
-        }
-        else {
-            _status = STDIO_NIMBLE_SUBSCRIBED;
-        }
+    struct os_mbuf *om = ble_hs_mbuf_from_flat(_stdout_write_buf, to_send);
+    if (om == NULL) {
+        /* out of buffers, try again later */
+        ble_npl_callout_reset(&_send_stdout_callout, CONFIG_STDIO_NIMBLE_RETRY_DELAY_MS);
+        return;
+    }
+
+    _status = STDIO_NIMBLE_SENDING;
+
+    /* NimBLE reports the result synchronously via BLE_GAP_EVENT_NOTIFY_TX,
+     * failures are handled there */
+    if (ble_gatts_indicate_custom(_conn_handle, _val_handle_stdout, om) == 0) {
+        /* bytes were successfully handed over to NimBLE, so drop them from the buffer */
+        tsrb_drop(&_tsrb_stdout, to_send);
+        _debug_printf("%d bytes sent successfully\n", to_send);
     }
 }
 
@@ -237,6 +244,7 @@ static int _gap_event_cb(struct ble_gap_event *event, void *arg)
         if (event->disconnect.conn.conn_handle == _conn_handle) {
             _status = STDIO_NIMBLE_DISCONNECTED;
             _conn_handle = 0;
+            ble_npl_callout_stop(&_send_stdout_callout);
         }
         break;
 
@@ -246,22 +254,36 @@ static int _gap_event_cb(struct ble_gap_event *event, void *arg)
             if (event->subscribe.cur_indicate == 1) {
                 _status = STDIO_NIMBLE_SUBSCRIBED;
                 _conn_handle = event->subscribe.conn_handle;
+                /* This event is emitted while NimBLE processes the CCCD write,
+                 * i.e. before the write response is sent. Going through the
+                 * event queue defers sending the buffered data until after
+                 * the response (plus an optional grace period). */
+                ble_npl_callout_reset(&_send_stdout_callout,
+                                      CONFIG_STDIO_NIMBLE_SUBSCRIBE_DELAY_MS);
             }
             else {
                 _status = STDIO_NIMBLE_CONNECTED;
                 _conn_handle = 0;
+                ble_npl_callout_stop(&_send_stdout_callout);
             }
         }
         break;
 
     case BLE_GAP_EVENT_NOTIFY_TX:
-        _debug_printf("BLE_GAP_EVENT_NOTIFY_TX %d\n", event->notify_tx.conn_handle);
+        _debug_printf("BLE_GAP_EVENT_NOTIFY_TX %d: status %d\n", event->notify_tx.conn_handle,
+                      event->notify_tx.status);
         if (event->notify_tx.indication == 1 && (event->notify_tx.conn_handle == _conn_handle)) {
+            /* 0: indication was sent, wait for the confirmation
+             * BLE_HS_EDONE: confirmation received, send the next chunk
+             * anything else: indication failed or timed out, retry later */
             if (event->notify_tx.status == BLE_HS_EDONE) {
                 _status = STDIO_NIMBLE_SUBSCRIBED;
+                _trigger_send();
             }
             else if (event->notify_tx.status != 0) {
                 _status = STDIO_NIMBLE_SUBSCRIBED;
+                ble_npl_callout_reset(&_send_stdout_callout,
+                                      CONFIG_STDIO_NIMBLE_RETRY_DELAY_MS);
             }
         }
         break;
@@ -298,29 +320,28 @@ static void _init(void)
     uart_init(STDIO_UART_DEV, STDIO_UART_BAUDRATE, NULL, NULL);
 #endif
 
+    ble_npl_event_init(&_send_stdout_ev, _send_stdout, NULL);
     ble_npl_callout_init(&_send_stdout_callout, nimble_port_get_dflt_eventq(),
                          _send_stdout, NULL);
 }
 
 static ssize_t _write(const void *buffer, size_t len)
 {
-    unsigned state = irq_disable();
-
 #if IS_USED(MODULE_STDIO_NIMBLE_DEBUG)
+    unsigned state = irq_disable();
     uart_write(STDIO_UART_DEV, (const uint8_t *)PREFIX_STDOUT, strlen(PREFIX_STDOUT));
     uart_write(STDIO_UART_DEV, (const uint8_t *)buffer, len);
     uart_write(STDIO_UART_DEV, (const uint8_t *)"\n", 1);
-#endif
-
     irq_restore(state);
+#endif
 
     unsigned int consumed = tsrb_add(&_tsrb_stdout, buffer, len);
 
-    if (_status == STDIO_NIMBLE_SUBSCRIBED || _status == STDIO_NIMBLE_SENDING) {
-        if (!ble_npl_callout_is_active(&_send_stdout_callout)) {
-            /* bootstrap callout */
-            ble_npl_callout_reset(&_send_stdout_callout, CALLOUT_TICKS_MS);
-        }
+    /* While an indication is in flight (STDIO_NIMBLE_SENDING), its
+     * confirmation triggers the next transmission. Posting only when
+     * subscribed also ensures that the NimBLE event queue is initialized. */
+    if (_status == STDIO_NIMBLE_SUBSCRIBED) {
+        _trigger_send();
     }
 
     return consumed;

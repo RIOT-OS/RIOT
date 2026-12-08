@@ -16,14 +16,14 @@
  *
  * @note         'stdio_read' blocks until at least one character was read.
  *
- * @note         'stdio_write' is considered non-blocking even though it uses a mutex to protect the
- *               write buffer since only 'stdio_write' uses this mutex. Characters will be written
- *               in FIFO mode. Characters that do not fit in the buffer will be dropped.
+ * @note         'stdio_write' is non-blocking and may be called from any context,
+ *               including interrupts. Characters are written to a buffer in FIFO
+ *               mode, characters that do not fit in the buffer are dropped.
  *
  * This module uses NimBLE for stdio. The bluetooth characteristic for
  * stdin is writable and the characteristic for stdout uses the indicate
- * mechanism to publish the system's output to a connected device. Data will be
- * sent out asynchronously via callout functions.
+ * mechanism to publish the system's output to a connected device. Data is
+ * sent out asynchronously by the NimBLE host thread, one indication at a time.
  *
  * To use this module, add
  * ```
@@ -190,6 +190,26 @@ extern "C" {
  */
 #ifndef CONFIG_STDIO_NIMBLE_STDOUT_BUFSIZE
 #  define CONFIG_STDIO_NIMBLE_STDOUT_BUFSIZE 2048
+#endif
+
+/**
+ * @brief Delay in ms between a client subscribing to stdout and sending the
+ *        data buffered until then.
+ *
+ * Sending is always deferred until NimBLE has answered the subscription
+ * request. This adds an extra grace period for clients that need more time
+ * before they accept indications.
+ */
+#ifndef CONFIG_STDIO_NIMBLE_SUBSCRIBE_DELAY_MS
+#  define CONFIG_STDIO_NIMBLE_SUBSCRIBE_DELAY_MS 0
+#endif
+
+/**
+ * @brief Delay in ms before retrying a failed transmission, e.g. when NimBLE
+ *        is temporarily out of buffers.
+ */
+#ifndef CONFIG_STDIO_NIMBLE_RETRY_DELAY_MS
+#  define CONFIG_STDIO_NIMBLE_RETRY_DELAY_MS 10
 #endif
 
 #ifdef __cplusplus
