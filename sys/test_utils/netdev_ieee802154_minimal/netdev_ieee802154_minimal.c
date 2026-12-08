@@ -92,7 +92,7 @@ void _recv(netdev_t *dev)
     putchar('\n');
     /* receive the frame */
     data_len = dev->driver->recv(dev, _buffer, sizeof(_buffer), &rx_info);
-    mhr_len = ieee802154_get_frame_hdr_len(_buffer);
+    mhr_len = ieee802154_check_hdr(_buffer);
     if (mhr_len == 0) {
         puts("Unexpected MHR for incoming packet");
         return;

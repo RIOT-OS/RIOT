@@ -633,16 +633,34 @@ size_t ieee802154_set_frame_hdr(uint8_t *buf, const uint8_t *src, size_t src_len
                                 uint8_t flags, uint8_t seq);
 
 /**
- * @brief   Get length of MAC header.
+ * @brief   Check a MAC header and get its length.
  *
  * @todo include security header implications
  *
  * @param[in] mhr   MAC header.
  *
  * @return  Length of MAC header on success.
- * @return  0, on error (source mode or destination mode set to reserved).
+ * @return  0, if the frame control field describes a malformed header (e.g.
+ *          source mode or destination mode set to reserved, or address
+ *          fields in an Imm-Ack).
  */
-size_t ieee802154_get_frame_hdr_len(const uint8_t *mhr);
+size_t ieee802154_check_hdr(const uint8_t *mhr);
+
+/**
+ * @brief   Get length of MAC header.
+ *
+ * @deprecated  Use @ref ieee802154_check_hdr instead. This function will be
+ *              removed after the 2027.04 release.
+ *
+ * @param[in] mhr   MAC header.
+ *
+ * @return  Length of MAC header on success.
+ * @return  0, on error.
+ */
+static inline size_t ieee802154_get_frame_hdr_len(const uint8_t *mhr)
+{
+    return ieee802154_check_hdr(mhr);
+}
 
 /**
  * @brief   Get length of source address.
