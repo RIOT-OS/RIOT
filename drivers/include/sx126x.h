@@ -170,6 +170,27 @@ struct sx126x {
 };
 
 /**
+ * @brief   Get the nominal LPA configuration for SX1261 based variants
+ *
+ * @return pointer to the nominal LPA configuration
+ */
+const sx126x_pa_cfg_params_t *sx126x_get_nominal_lpa_config(void);
+
+/**
+ * @brief   Get the nominal HPA configuration for SX1262 based variants
+ *
+ * @return pointer to the nominal HPA configuration
+ */
+const sx126x_pa_cfg_params_t *sx126x_get_nominal_hpa_config(void);
+
+/**
+ * @brief   Get the nominal HPA configuration for SX1268 based variants
+ *
+ * @return pointer to the nominal HPA configuration
+ */
+const sx126x_pa_cfg_params_t *sx1268_get_nominal_hpa_config(void);
+
+/**
  * @brief   Setup the radio device
  *
  * @param[in] dev                       Device descriptor

@@ -48,7 +48,6 @@
 #define CONFIG_SX126X_RAMP_TIME_DEFAULT         (SX126X_RAMP_10_US)
 #endif
 
-#if IS_USED(MODULE_SX1268)
 /* sx1268 */
 const sx126x_pa_cfg_params_t sx1268_pa_cfg[] = {
     /* 10 dBm */
@@ -87,9 +86,7 @@ const sx126x_pa_cfg_params_t sx1268_pa_cfg[] = {
         .pa_lut = 0x01
     },
 };
-#endif
 
-#if IS_USED(MODULE_SX1261) || IS_USED(MODULE_SX126X_STM32WL)
 /* sx1261 */
 const sx126x_pa_cfg_params_t lpa_cfg[] = {
     /* 10 dBm */
@@ -114,9 +111,7 @@ const sx126x_pa_cfg_params_t lpa_cfg[] = {
         .pa_lut = 0x01
     },
 };
-#endif
 
-#if IS_USED(MODULE_SX1262) || IS_USED(MODULE_LLCC68) || IS_USED(MODULE_SX126X_STM32WL)
 /* sx1262, llcc68 */
 const sx126x_pa_cfg_params_t hpa_cfg[] = {
     /* 14 dBm */
@@ -148,7 +143,21 @@ const sx126x_pa_cfg_params_t hpa_cfg[] = {
         .pa_lut = 0x01
     }
 };
-#endif
+
+const sx126x_pa_cfg_params_t *sx126x_get_nominal_lpa_config(void)
+{
+    return &lpa_cfg[1];
+}
+
+const sx126x_pa_cfg_params_t *sx126x_get_nominal_hpa_config(void)
+{
+    return &hpa_cfg[3];
+}
+
+const sx126x_pa_cfg_params_t *sx1268_get_nominal_hpa_config(void)
+{
+    return &sx1268_pa_cfg[4];
+}
 
 /* Configure PA optimal settings for maximum output power.
  * These values are defined by Semtech in the respective IC datasheet,
