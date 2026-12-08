@@ -47,6 +47,26 @@ extern "C" {
 #endif
 
 /**
+ * @brief   Minimum LPA transmission power
+ */
+#define SX126X_RF_LPA_MIN_POWER     (-17)
+
+/**
+ * @brief   Maximum LPA transmission power
+ */
+#define SX126X_RF_LPA_MAX_POWER     (14)
+
+/**
+ * @brief   Minimum HPA transmission power
+ */
+#define SX126X_RF_HPA_MIN_POWER     (-9)
+
+/**
+ * @brief   Maximum HPA transmission power
+ */
+#define SX126X_RF_HPA_MAX_POWER     (22)
+
+/**
  * * @note Forward declaration of the SX126x device descriptor
  */
 typedef struct sx126x sx126x_t;
@@ -189,6 +209,32 @@ const sx126x_pa_cfg_params_t *sx126x_get_nominal_hpa_config(void);
  * @return pointer to the nominal HPA configuration
  */
 const sx126x_pa_cfg_params_t *sx1268_get_nominal_hpa_config(void);
+
+/**
+ * @brief Check whether a given transmission power is valid when using LPA
+ *
+ * @param[in]   Transmission power
+ *
+ * @return whether the power is valid
+ */
+static inline bool sx126x_lpa_power_is_valid(int8_t tx_power_dbm)
+{
+    return ((tx_power_dbm >= SX126X_RF_LPA_MIN_POWER) &&
+            (tx_power_dbm <= SX126X_RF_LPA_MAX_POWER));
+}
+
+/**
+ * @brief Check whether a given transmission power is valid when using HPA
+ *
+ * @param[in]   Transmission power
+ *
+ * @return whether the power is valid
+ */
+static inline bool sx126x_hpa_power_is_valid(int8_t tx_power_dbm)
+{
+    return ((tx_power_dbm >= SX126X_RF_HPA_MIN_POWER) &&
+            (tx_power_dbm <= SX126X_RF_HPA_MAX_POWER));
+}
 
 /**
  * @brief   Setup the radio device
