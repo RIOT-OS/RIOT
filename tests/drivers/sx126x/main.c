@@ -202,6 +202,7 @@ static int sx126x_set_cmd(netdev_t *netdev, int argc, char **argv)
         for (unsigned i = 0; i < ARRAY_SIZE(_bandwidths); i++) {
             if (!strcmp(_bandwidths[i].name, argv[3])) {
                 bw = _bandwidths[i].bw;
+                break;
             }
         }
         if (bw == UINT8_MAX) {

@@ -583,6 +583,8 @@ uint8_t sx126x_get_bandwidth(const sx126x_t *dev)
             return bw;
         }
     }
+    /* unreachable: mod_params.bw is only set from _bandwidths */
+    assert(false);
     return LORA_BW_125_KHZ;
 }
 
