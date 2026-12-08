@@ -74,7 +74,7 @@ by navigating to the application directory and running:
 make flash BOARD=<CC26xx-or-CC13xx-based-board>
 ```
 
-@warning    A reliable and robust sequence to reset the CC26xx / CC13xx from
+@warning    A reliable and robust sequence to reset the CC26x0 / CC13x0 from
             upstream OpenOCD is not yet implemented. As a result, OpenOCD will
             halt the MCU for flashing without reset. This may result in IRQ
             handlers being already set up and responding to IRQs that trigger
@@ -83,6 +83,11 @@ make flash BOARD=<CC26xx-or-CC13xx-based-board>
 @note       By default the XDS110 debug adapter is used, which is the debugger
             TI integrates into is developments boards. This can be overwritten
             by setting `OPENOCD_DEBUG_ADAPTER` to a different debugger.
+
+@note       OpenOCD uses 4-pin JTAG, so on the LaunchPads the TDI and TDO
+            jumpers of the XDS110 header have to be in place. Without them it
+            fails with "JTAG scan chain interrogation failed: all zeroes",
+            while UniFlash may still work over 2-pin cJTAG.
 
 ### Using TI's OpenOCD Fork
 
