@@ -8,7 +8,6 @@
 
 #include "platform/posix/simple_queue.h"
 
-#include <fcntl.h>
 #include "thread.h"
 #include "sema.h"
 
