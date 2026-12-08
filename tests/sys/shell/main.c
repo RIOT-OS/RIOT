@@ -117,7 +117,10 @@ static int print_burst(int argc, char **argv)
     return 0;
 }
 
-static char _stack[THREAD_STACKSIZE_SMALL];
+/* the thread prints, and stdio may block (and switch context) deep inside the
+ * output functions, e.g. with stdio_nimble */
+static char _stack[THREAD_STACKSIZE_SMALL + THREAD_EXTRA_STACKSIZE_PRINTF];
+
 static struct {
     uint16_t period_ms;
     uint16_t reps;
