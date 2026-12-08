@@ -17,12 +17,12 @@
  * @}
  */
 
-#include <math.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <inttypes.h>
 
+#include "macros/math.h"
 #include "modules.h"
 #include "ztimer.h"
 
@@ -138,46 +138,20 @@ void sx127x_set_channel(sx127x_t *dev, uint32_t channel)
 
 uint32_t sx127x_get_time_on_air(const sx127x_t *dev, uint8_t pkt_len)
 {
-    uint32_t air_time = 0;
-
-    switch (dev->settings.modem) {
-    case SX127X_MODEM_FSK:
-        /* todo */
-        break;
-    case SX127X_MODEM_LORA:
-    {
-        double bw = lora_bw_to_hz(dev->settings.lora.bandwidth);
-
-        /* Symbol rate : time for one symbol [secs] */
-        double rs = bw / (1 << dev->settings.lora.datarate);
-        double ts = 1 / rs;
-
-        /* time of preamble */
-        double t_preamble = (dev->settings.lora.preamble_len + 4.25) * ts;
-
-        /* Symbol length of payload and time */
-        double tmp =
-            ceil(
-                (8 * pkt_len - 4 * dev->settings.lora.datarate + 28
-                 + 16 * (dev->settings.lora.flags & SX127X_ENABLE_CRC_FLAG)
-                 - (!(dev->settings.lora.flags & SX127X_ENABLE_FIXED_HEADER_LENGTH_FLAG) ? 20 : 0))
-                / (double)(4 * dev->settings.lora.datarate
-                           - (((dev->settings.lora.flags & SX127X_LOW_DATARATE_OPTIMIZE_FLAG)
-                               > 0) ? 2 : 0)))
-            * (dev->settings.lora.coderate + 4);
-        double n_payload = 8 + ((tmp > 0) ? tmp : 0);
-        double t_payload = n_payload * ts;
-
-        /* Time on air */
-        double t_on_air = t_preamble + t_payload;
-
-        /* return milli seconds */
-        air_time = floor(t_on_air * 1e3 + 0.999);
-    }
-    break;
+    if (dev->settings.modem != SX127X_MODEM_LORA) {
+        /* todo: FSK */
+        return 0;
     }
 
-    return air_time;
+    const sx127x_lora_settings_t *lora = &dev->settings.lora;
+    uint32_t time_us = lora_time_on_air_us(
+        pkt_len, lora->datarate, lora->bandwidth, lora->coderate, lora->preamble_len,
+        (lora->flags & SX127X_ENABLE_FIXED_HEADER_LENGTH_FLAG) != 0,
+        (lora->flags & SX127X_ENABLE_CRC_FLAG) != 0,
+        (lora->flags & SX127X_LOW_DATARATE_OPTIMIZE_FLAG) != 0);
+
+    /* the API returns milliseconds, rounded up */
+    return DIV_ROUND_UP(time_us, US_PER_MS);
 }
 
 void sx127x_set_sleep(sx127x_t *dev)
