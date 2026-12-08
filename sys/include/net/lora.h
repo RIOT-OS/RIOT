@@ -369,8 +369,7 @@ static inline bool lora_ldro_required(uint8_t sf, lora_bw_t bw)
  *
  * The formula is the one of the section 4.1.1.7 "Time on air" of the
  * SX1276/77/78/79 datasheet and of the section 6.1.4 "LoRa Time-on-Air" of the
- * SX1261/2 datasheet, with the spreading factors 7 to 12. The SX126x adds a
- * few symbols with the spreading factors 5 and 6, which aren't counted.
+ * SX1261/2 datasheet, which also covers the spreading factors 5 and 6.
  *
  * @param[in] len               length of the payload, in bytes
  * @param[in] sf                spreading factor, LORA_SF*
@@ -394,18 +393,27 @@ static inline uint32_t lora_time_on_air_us(size_t len, uint8_t sf, lora_bw_t bw,
         return 0;
     }
 
-    int32_t num = (8 * (int32_t)len) - (4 * sf) + 28 + (crc ? 16 : 0) -
-                  (implicit_header ? 20 : 0);
+    /* the spreading factors 5 and 6 have a longer preamble and no extra
+     * 8 bits in the payload */
+    bool low_sf = (sf < LORA_SF7);
+    int32_t crc_bits = crc ? 16 : 0;
+    int32_t header_bits = implicit_header ? 0 : 20;
+    int32_t extra_bits = low_sf ? 0 : 8;
+    /* in quarters of symbol: the preamble lasts preamble_len + 6.25 symbols
+     * with SF5 and SF6, preamble_len + 4.25 symbols otherwise */
+    uint32_t preamble_quarters = ((uint32_t)preamble_len * 4) + (low_sf ? 25 : 17);
+
+    int32_t num = (8 * (int32_t)len) + crc_bits - (4 * sf) + extra_bits + header_bits;
     int32_t den = 4 * (sf - (ldro ? 2 : 0));
     uint32_t payload_symbols = 8;
     if (num > 0) {
+        /* rounded up */
         payload_symbols += ((num + den - 1) / den) * (cr + 4);
     }
 
-    /* in quarters of symbol: the preamble lasts (preamble_len + 4.25) symbols */
-    uint64_t quarters = ((uint64_t)preamble_len * 4) + 17 + ((uint64_t)payload_symbols * 4);
+    uint64_t quarters = preamble_quarters + ((uint64_t)payload_symbols * 4);
 
-    return (quarters * (1UL << sf) * 1000000) / (4 * (uint64_t)bw_hz);
+    return (quarters * (1UL << sf) * US_PER_SEC) / (4 * (uint64_t)bw_hz);
 }
 
 #ifdef __cplusplus
