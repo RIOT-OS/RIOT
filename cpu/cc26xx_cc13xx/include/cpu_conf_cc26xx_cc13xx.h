@@ -109,7 +109,7 @@ extern "C" {
 
 #if IS_ACTIVE(CONFIG_CC26XX_CC13XX_FORCE_VDDR_HH)
 #define SET_MODE_CONF_1_ALT_DCDC_VMIN               0xC  /**< 2.5V */
-#define SET_MODE_CONF_VDDR_EXT_LOAD                 0x1  /**< Special setting */
+#define SET_MODE_CONF_VDDR_EXT_LOAD                 0x0  /**< Special setting */
 #endif
 
 #endif /* IS_ACTIVE(CONFIG_CPU_FAM_CC13XX) */
@@ -355,17 +355,17 @@ extern "C" {
 #endif
 
 /**
- * @brief   Reserved for future use byte TI. However it's used to
- *          enable VDDR_HH setting, with an "special value".
+ * @brief   VDDR high setting, also called "boost mode".
+ * @details 0h = VDDR high, if @ref SET_MODE_CONF_VDDS_BOD_LEVEL is 1h.
+ *          1h = Default VDDR (default).
  */
 #ifndef SET_MODE_CONF_VDDR_EXT_LOAD
-#define SET_MODE_CONF_VDDR_EXT_LOAD                 0x0
+#  define SET_MODE_CONF_VDDR_EXT_LOAD               0x1
 #endif
 
 /**
  * @brief   VDDS BOD level.
- * @details 0h = VDDS BOD level is 2.0V (necessary for external load mode, or
- *               for maximum PA output power on CC13xx).
+ * @details 0h = VDDS BOD level is 2.0V (necessary for external load mode).
  *          1h = VDDS BOD level is 1.8V (or 1.65V for external regulator mode)
  *               (default).
  */
