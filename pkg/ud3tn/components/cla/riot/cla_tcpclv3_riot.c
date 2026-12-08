@@ -505,7 +505,7 @@ static void launch_connection_management_task(
             return;
         }
 
-        contact_params->cla_addr = cla_get_connect_addr(cla_addr, "tcpclv3_riot");
+        contact_params->cla_addr = cla_get_connect_addr(cla_addr, "tcpclv3-riot");
 
         if (!contact_params->cla_addr) {
             UD3TN_LOG_ERROR("TCPCLv3: Invalid address");
@@ -744,7 +744,7 @@ static enum ud3tn_result tcpclv3_start_scheduled_contact(
             if (param->cla_addr) {
                 free(param->cla_addr);
             }
-            param->cla_addr = cla_get_connect_addr(cla_addr, "tcpclv3_riot");
+            param->cla_addr = cla_get_connect_addr(cla_addr, "tcpclv3-riot");
 
             if (!param->cla_addr) {
                 UD3TN_LOG_WARN("TCPCLv3: Invalid address");
