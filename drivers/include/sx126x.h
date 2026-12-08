@@ -140,6 +140,13 @@ typedef struct {
 #endif
     sx126x_reg_mod_t regulator;         /**< Power regulator mode */
     sx126x_type_t type;                 /**< Variant of sx126x */
+    /**
+     * @ brief  Interface to get the PA configuration.
+     *
+     * @return pointer to the stored PA configuration
+     * @return NULL if no configuration is feasible for the given TX power
+     */
+    const sx126x_pa_cfg_params_t* (*get_pa_config)(sx126x_t *dev, int8_t tx_power_dbm);
 #if IS_USED(MODULE_SX126X_RF_SWITCH)
     /**
      * @ brief  Interface to set RF switch parameters
@@ -361,6 +368,16 @@ bool sx126x_get_lora_iq_invert(const sx126x_t *dev);
  * @param[in] iq_invert                The LoRa IQ inverted mode
  */
 void sx126x_set_lora_iq_invert(sx126x_t *dev, bool iq_invert);
+
+/** @brief  Get the PA configuration for a given TX power
+ *
+ * @param[in] dev                       Device descriptor of the driver
+ * @param[in] tx_power_dbm              Transmission power in dBm
+ *
+ * @return the PA configuration
+ * @return NULL if no configuration is feasible for the given TX power
+ */
+const sx126x_pa_cfg_params_t *sx126x_get_default_pa_cfg(sx126x_t *dev, int8_t tx_power_dbm);
 
 #ifdef __cplusplus
 }

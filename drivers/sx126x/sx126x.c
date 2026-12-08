@@ -566,7 +566,8 @@ void sx126x_set_coding_rate(sx126x_t *dev, uint8_t cr)
 void sx126x_set_tx_power(sx126x_t *dev, int8_t power_dbm, sx126x_ramp_time_t ramp_time)
 {
     DEBUG("[sx126x]: sx126x_set_tx_power %ddBm\n", power_dbm);
-    const sx126x_pa_cfg_params_t *pa_cfg = sx126x_get_default_pa_cfg(dev, power_dbm);
+    assert(dev->params->get_pa_config);
+    const sx126x_pa_cfg_params_t *pa_cfg = dev->params->get_pa_config(dev, power_dbm);
     if (!pa_cfg) {
         DEBUG("[sx126x]: couldn't set TX power\n");
         return;
