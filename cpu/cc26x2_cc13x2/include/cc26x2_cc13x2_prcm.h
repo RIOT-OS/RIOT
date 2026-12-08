@@ -30,7 +30,7 @@ typedef struct {
     reg32_t AMPCOMPTH1; /**< Amplitude Compensation Threshold 1 */
     reg32_t AMPCOMPTH2; /**< Amplitude Compensation Threshold 2 */
     reg32_t ANABYPASSVAL1; /**< Analog Bypass Values 1 */
-    reg32_t ANABYPASSVAL2; /**< Internal */
+    reg32_t ANABYPASSVAL2; /**< Analog Bypass Values 2 */
     reg32_t ATESTCTL; /**< Analog Test Control */
     reg32_t ADCDOUBLERNANOAMPCTL; /**< ADC Doubler Nanoamp Control */
     reg32_t XOSCHFCTL; /**< XOSCHF Control */
@@ -54,7 +54,7 @@ typedef struct {
     reg32_m16_t AMPCOMPTH1; /**< Amplitude Compensation Threshold 1 */
     reg32_m16_t AMPCOMPTH2; /**< Amplitude Compensation Threshold 2 */
     reg32_m16_t ANABYPASSVAL1; /**< Analog Bypass Values 1 */
-    reg32_m16_t ANABYPASSVAL2; /**< Internal */
+    reg32_m16_t ANABYPASSVAL2; /**< Analog Bypass Values 2 */
     reg32_m16_t ATESTCTL; /**< Analog Test Control */
     reg32_m16_t ADCDOUBLERNANOAMPCTL; /**< ADC Doubler Nanoamp Control */
     reg32_m16_t XOSCHFCTL; /**< XOSCHF Control */
@@ -80,14 +80,14 @@ typedef struct {
 #define DDI_0_OSC_CTL0_ACLK_TDC_SRC_SEL         0x00000180 /**< ACLK_TDC source select mask */
 #define DDI_0_OSC_CTL0_CLK_LOSS_EN              0x00000200 /**< Clock loss detection enable */
 #define DDI_0_OSC_CTL0_XOSC_LF_DIG_BYPASS       0x00000400 /**< Bypass XOSC_LF */
-#define DDI_0_OSC_CTL0_XOSC_HF_POWER_MODE       0x00000800 /**< Internal */
-#define DDI_0_OSC_CTL0_RCOSC_LF_TRIMMED         0x00001000 /**< Internal */
+#define DDI_0_OSC_CTL0_XOSC_HF_POWER_MODE       0x00000800 /**< XOSC_HF low power mode */
+#define DDI_0_OSC_CTL0_RCOSC_LF_TRIMMED         0x00001000 /**< RCOSC_LF trimmed */
 #define DDI_0_OSC_CTL0_HPOSC_MODE_EN            0x00004000 /**< HPOSC mode enable */
 #define DDI_0_OSC_CTL0_CLK_DCDC_SRC_SEL_m       0x01000000 /**< DCDC clock source select mask */
-#define DDI_0_OSC_CTL0_DOUBLER_RESET_DURATION   0x02000000 /**< Internal */
-#define DDI_0_OSC_CTL0_DOUBLER_START_DURATION   0x0C000000 /**< Internal */
-#define DDI_0_OSC_CTL0_BYPASS_RCOSC_LF_CLK_QUAL 0x10000000 /**< Internal */
-#define DDI_0_OSC_CTL0_BYPASS_XOSC_LF_CLK_QUAL  0x20000000 /**< Internal */
+#define DDI_0_OSC_CTL0_DOUBLER_RESET_DURATION   0x02000000 /**< Doubler reset duration */
+#define DDI_0_OSC_CTL0_DOUBLER_START_DURATION   0x0C000000 /**< Doubler start duration mask */
+#define DDI_0_OSC_CTL0_BYPASS_RCOSC_LF_CLK_QUAL 0x10000000 /**< Bypass RCOSC_LF qualification */
+#define DDI_0_OSC_CTL0_BYPASS_XOSC_LF_CLK_QUAL  0x20000000 /**< Bypass XOSC_LF qualification */
 #define DDI_0_OSC_CTL0_XTAL_IS_24M              0x80000000 /**< High frequency XTAL is 24 MHz */
 #define DDI_0_OSC_STAT0_PENDINGSCLKHFSWITCHING  0x00000001 /**< SCLK_HF source ready to switch */
 #define DDI_0_OSC_STAT0_SCLK_HF_SRC_m           0x10000000 /**< SCLK_HF source mask */
