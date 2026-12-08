@@ -21,6 +21,13 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+
+#include "cond.h"
+#include "irq.h"
+#include "macros/utils.h"
+#include "mutex.h"
+#include "thread.h"
 
 #include "nimble_riot.h"
 #include "nimble/nimble_port.h"
@@ -33,7 +40,6 @@
 #include "services/gatt/ble_svc_gatt.h"
 
 #if IS_USED(MODULE_STDIO_NIMBLE_DEBUG)
-#  include "macros/utils.h"
 #  include "stdio_uart.h"
 #  include "periph/uart.h"
 #endif
@@ -72,6 +78,13 @@ static struct ble_gap_event_listener _gap_event_listener;
  * interrupt context and never concurrently to the GAP event callback. */
 static struct ble_npl_event _send_stdout_ev;
 static struct ble_npl_callout _send_stdout_callout;
+
+/* writers wait here for free space in the stdout buffer */
+static mutex_t _space_lock = MUTEX_INIT;
+static cond_t _space_cond = COND_INIT;
+
+/* NimBLE host thread, must never wait for free space */
+static kernel_pid_t _host_pid = KERNEL_PID_UNDEF;
 
 #if IS_USED(MODULE_STDIO_NIMBLE_DEBUG)
 /* The console itself is mirrored to stdio_uart by stdio_dispatch. The events
@@ -184,6 +197,13 @@ static void _purge_buffer(void)
 }
 
 /* schedule _send_stdout() in the NimBLE host thread, safe to call from any context */
+static void _wake_writers(void)
+{
+    mutex_lock(&_space_lock);
+    cond_broadcast(&_space_cond);
+    mutex_unlock(&_space_lock);
+}
+
 static void _trigger_send(void)
 {
     ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &_send_stdout_ev);
@@ -228,6 +248,7 @@ static void _send_stdout(struct ble_npl_event *ev)
     if (ble_gatts_indicate_custom(_conn_handle, _val_handle_stdout, om) == 0) {
         /* bytes were successfully handed over to NimBLE, so drop them from the buffer */
         tsrb_drop(&_tsrb_stdout, to_send);
+        _wake_writers();
         _debug_printf("%d bytes sent successfully\n", to_send);
     }
 }
@@ -235,6 +256,9 @@ static void _send_stdout(struct ble_npl_event *ev)
 static int _gap_event_cb(struct ble_gap_event *event, void *arg)
 {
     (void)arg;
+
+    /* GAP events are always dispatched by the NimBLE host thread */
+    _host_pid = thread_getpid();
 
     switch (event->type) {
 
@@ -258,6 +282,7 @@ static int _gap_event_cb(struct ble_gap_event *event, void *arg)
             _status = STDIO_NIMBLE_DISCONNECTED;
             _conn_handle = BLE_HS_CONN_HANDLE_NONE;
             ble_npl_callout_stop(&_send_stdout_callout);
+            _wake_writers();
         }
         break;
 
@@ -278,6 +303,7 @@ static int _gap_event_cb(struct ble_gap_event *event, void *arg)
                 _status = STDIO_NIMBLE_CONNECTED;
                 _conn_handle = BLE_HS_CONN_HANDLE_NONE;
                 ble_npl_callout_stop(&_send_stdout_callout);
+                _wake_writers();
             }
         }
         break;
@@ -336,7 +362,8 @@ static void _init(void)
 
 static ssize_t _write(const void *buffer, size_t len)
 {
-    unsigned int consumed = tsrb_add(&_tsrb_stdout, buffer, len);
+    const uint8_t *data = buffer;
+    size_t done = tsrb_add(&_tsrb_stdout, data, len);
 
     /* While an indication is in flight (STDIO_NIMBLE_SENDING), its
      * confirmation triggers the next transmission. Posting only when
@@ -345,7 +372,48 @@ static ssize_t _write(const void *buffer, size_t len)
         _trigger_send();
     }
 
-    return consumed;
+    /* Wait for free space while a client is subscribed, it is either sent
+     * eventually or the connection breaks down. Without a client, the buffer
+     * keeps its content and the rest is dropped, so that output never blocks
+     * forever. Interrupts and the NimBLE host thread itself can't wait. */
+    if (done < len && !irq_is_in() && irq_is_enabled()
+            && thread_getpid() != _host_pid) {
+        mutex_lock(&_space_lock);
+        while (done < len) {
+            /* The caller's buffer may be shared with other threads while
+             * this thread sleeps, e.g. the one byte buffer of an unbuffered
+             * stdout that is not locked (as on ESP32x). Wait with a copy. */
+            uint8_t chunk[16];
+            size_t chunk_len = MIN(len - done, sizeof(chunk));
+            size_t added = 0;
+            memcpy(chunk, data + done, chunk_len);
+
+            while (1) {
+                /* retry under the lock, so that no wake-up is missed */
+                added += tsrb_add(&_tsrb_stdout, chunk + added, chunk_len - added);
+                if (added == chunk_len || (_status != STDIO_NIMBLE_SUBSCRIBED
+                                           && _status != STDIO_NIMBLE_SENDING)) {
+                    break;
+                }
+                if (_status == STDIO_NIMBLE_SUBSCRIBED) {
+                    _trigger_send();
+                }
+                cond_wait(&_space_cond, &_space_lock);
+            }
+
+            done += added;
+            if (added < chunk_len) {
+                /* the client is gone, drop the rest */
+                break;
+            }
+        }
+        mutex_unlock(&_space_lock);
+    }
+
+    /* Always report everything as written: whatever did not fit has been
+     * dropped deliberately, a short count would make the libc retry in a
+     * busy loop. */
+    return len;
 }
 
 /* is going to be called by auto_init */

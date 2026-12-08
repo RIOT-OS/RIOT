@@ -16,9 +16,18 @@
  *
  * @note         'stdio_read' blocks until at least one character was read.
  *
- * @note         'stdio_write' is non-blocking and may be called from any context,
- *               including interrupts. Characters are written to a buffer in FIFO
- *               mode, characters that do not fit in the buffer are dropped.
+ * @note         'stdio_write' adds the characters to a buffer in FIFO mode. If
+ *               the buffer is full while a client is subscribed to stdout, it
+ *               blocks until everything fits, so no output is lost. Without a
+ *               subscribed client, the buffer keeps its content and characters
+ *               that do not fit are dropped, so that output never blocks
+ *               forever. 'stdio_write' may be called from any context, but in
+ *               interrupt context, with interrupts disabled and from the NimBLE
+ *               host thread it never blocks and drops what does not fit.
+ *
+ * @warning      Since 'stdio_write' may block (and thus switch context) deep
+ *               inside 'printf', threads that print need
+ *               @ref THREAD_EXTRA_STACKSIZE_PRINTF.
  *
  * This module uses NimBLE for stdio. The bluetooth characteristic for
  * stdin is writable and the characteristic for stdout uses the indicate
