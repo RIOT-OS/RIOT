@@ -159,90 +159,30 @@ const sx126x_pa_cfg_params_t *sx1268_get_nominal_hpa_config(void)
     return &sx1268_pa_cfg[4];
 }
 
-/* Configure PA optimal settings for maximum output power.
- * These values are defined by Semtech in the respective IC datasheet,
- * section 13.1.14 SetPaConfig.
- * and are optimal for respectively desired TX output power. */
-
 const sx126x_pa_cfg_params_t *sx126x_get_default_pa_cfg(sx126x_t *dev, int8_t tx_power_dbm)
 {
 #if IS_USED(MODULE_SX126X_STM32WL)
     if (sx126x_is_stm32wl(dev)) {
-        if (tx_power_dbm <= 10) {
-            return &lpa_cfg[0];
-        }
-        else if (tx_power_dbm <= 14) {
-#if IS_USED(MODULE_SX126X_RF_SWITCH)
-            /* Only lora-e5 and nucleo-wl55jc are using this module
-            I think the parameter was introduced because 14dbm can be
-            achieved with both LPA and HPA settings. */
-            if (dev->params->tx_pa_mode == SX126X_RF_MODE_TX_LPA) {
-                return &lpa_cfg[1];
-            }
-            else {
-                return &hpa_cfg[0];
-            }
-#else
-            return &hpa_cfg[0];
-#endif
-        }
-        else if (tx_power_dbm <= 17) {
-            return &hpa_cfg[1];
-        }
-        else if (tx_power_dbm <= 20) {
-            return &hpa_cfg[2];
-        }
-        else {
-            return &hpa_cfg[3];
-        }
+        /* STM32WL should use a tailored get_pa_config callback */
+        (void) tx_power_dbm;
+        assert(false);
+        return NULL;
     }
 #endif
 #if IS_USED(MODULE_SX1261)
-    if (sx126x_is_sx1261(dev)) {
-        if (tx_power_dbm <= 10) {
-            return &lpa_cfg[0];
-        }
-        else if (tx_power_dbm <= 14) {
-            return &lpa_cfg[1];
-        }
-        else {
-            return &lpa_cfg[2];
-        }
+    if (sx126x_is_sx1261(dev) && sx126x_lpa_power_is_valid(tx_power_dbm)) {
+        return sx126x_get_nominal_lpa_config();
     }
 #endif
 #if IS_USED(MODULE_SX1262) || IS_USED(MODULE_LLCC68)
-    if (sx126x_is_sx1262(dev) || sx126x_is_llcc68(dev)) {
-        if (tx_power_dbm <= 14) {
-            return &hpa_cfg[0];
-        }
-        else if (tx_power_dbm <= 17) {
-            return &hpa_cfg[1];
-        }
-        else if (tx_power_dbm <= 20) {
-            return &hpa_cfg[2];
-        }
-        else {
-            return &hpa_cfg[3];
-        }
+    if ((sx126x_is_sx1262(dev) || sx126x_is_llcc68(dev)) &&
+        sx126x_hpa_power_is_valid(tx_power_dbm)) {
+        return sx126x_get_nominal_hpa_config();
     }
 #endif
 #if IS_USED(MODULE_SX1268)
-    if (sx126x_is_sx1268(dev)) {
-        if (tx_power_dbm <= 10) {
-            return &sx1268_pa_cfg[0];
-        }
-        else if (tx_power_dbm <= 14) {
-            return &sx1268_pa_cfg[1];
-        }
-        else if (tx_power_dbm <= 17) {
-            return &sx1268_pa_cfg[2];
-        }
-        else if (tx_power_dbm <= 20) {
-            return &sx1268_pa_cfg[3];
-        }
-        else {
-            return &sx1268_pa_cfg[4];
-        }
+    if (sx126x_is_sx1268(dev) && sx126x_hpa_power_is_valid(tx_power_dbm)) {
+        return sx1268_get_nominal_hpa_config();
     }
 #endif
     return NULL; /* should not be return if any available driver is used */
