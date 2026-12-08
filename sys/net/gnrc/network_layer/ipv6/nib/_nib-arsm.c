@@ -100,6 +100,8 @@ void _handle_sl2ao(gnrc_netif_t *netif, const ipv6_hdr_t *ipv6,
         return;
     }
 #if IS_ACTIVE(CONFIG_GNRC_IPV6_NIB_ARSM)
+    bool send_queued = false;
+
     if ((nce != NULL) &&
         ((nce->l2addr_len != l2addr_len) ||
          (memcmp(nce->l2addr, sl2ao + 1, nce->l2addr_len) != 0)) &&
@@ -107,6 +109,20 @@ void _handle_sl2ao(gnrc_netif_t *netif, const ipv6_hdr_t *ipv6,
          * see https://tools.ietf.org/html/rfc6775#section-6.3 */
         !_rtr_sol_on_6lr(netif, icmpv6)) {
         DEBUG("nib: L2 address differs. Setting STALE\n");
+        /* An INCOMPLETE entry learning its link-layer address this way
+         * must send its queued packets (RFC 4861, Appendix C).
+         *
+         * >  INCOMPLETE  NS, RS, RA, Redirect  Record link-layer    STALE
+         * >                                    address. Send queued
+         * >                                    packets.
+         *
+         * Otherwise, they stay queued until the entry becomes UNREACHABLE or is
+         * removed, which may never happen while the neighbor is in use:
+         * once the entry is not INCOMPLETE anymore, an NA only sends them
+         * if it has the Override flag set or changes the link-layer
+         * address, and the NAs answering unicast NUD probes do neither. */
+        send_queued = (_get_nud_state(nce) ==
+                       GNRC_IPV6_NIB_NC_INFO_NUD_STATE_INCOMPLETE);
         evtimer_del(&_nib_evtimer, &nce->nud_timeout.event);
         _set_nud_state(netif, nce, GNRC_IPV6_NIB_NC_INFO_NUD_STATE_STALE);
     }
@@ -155,6 +171,9 @@ void _handle_sl2ao(gnrc_netif_t *netif, const ipv6_hdr_t *ipv6,
         if (!_rtr_sol_on_6lr(netif, icmpv6)) {
             nce->l2addr_len = l2addr_len;
             memcpy(nce->l2addr, sl2ao + 1, l2addr_len);
+        }
+        if (send_queued) {
+            _nbr_send_pktqueue(nce);
         }
 #endif  /* CONFIG_GNRC_IPV6_NIB_ARSM */
     }
@@ -382,18 +401,7 @@ void _handle_adv_l2(gnrc_netif_t *netif, _nib_onl_entry_t *nce,
                 nce->info &= ~GNRC_IPV6_NIB_NC_INFO_IS_ROUTER;
             }
         }
-        /* send queued packets */
-        gnrc_pktqueue_t *ptr;
-        DEBUG("nib: Sending queued packets\n");
-        while ((ptr = _nbr_pop_pkt(nce)) != NULL) {
-            if (!gnrc_netapi_dispatch_send(GNRC_NETTYPE_IPV6,
-                                           GNRC_NETREG_DEMUX_CTX_ALL,
-                                           ptr->pkt)) {
-                DEBUG("nib: No receivers for packet\n");
-                gnrc_pktbuf_release_error(ptr->pkt, EBADF);
-            }
-            ptr->pkt = NULL;
-        }
+        _nbr_send_pktqueue(nce);
 
         if ((icmpv6->type == ICMPV6_NBR_ADV) &&
             !_sflag_set((ndp_nbr_adv_t *)icmpv6) &&

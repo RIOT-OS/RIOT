@@ -505,6 +505,20 @@ static void test_pkt_is_nbr_adv(gnrc_pktsnip_t *pkt, const ipv6_addr_t *dst,
     TEST_ASSERT_NULL(options->next);
 }
 
+static void test_pkt_is_nbr_sol(gnrc_pktsnip_t *pkt)
+{
+    gnrc_pktsnip_t *icmpv6_snip;
+
+    TEST_ASSERT_NOT_NULL(pkt);
+
+    icmpv6_snip = gnrc_pktsnip_search_type(pkt, GNRC_NETTYPE_ICMPV6);
+    TEST_ASSERT_NOT_NULL(icmpv6_snip);
+    TEST_ASSERT_NOT_NULL(icmpv6_snip->data);
+    TEST_ASSERT(icmpv6_snip->size >= sizeof(icmpv6_hdr_t));
+    icmpv6_hdr_t *icmpv6_hdr = icmpv6_snip->data;
+    TEST_ASSERT_EQUAL_INT(ICMPV6_NBR_SOL, icmpv6_hdr->type);
+}
+
 static void test_handle_pkt__nbr_sol__invalid_sl2ao(void)
 {
     msg_t msg;
@@ -588,6 +602,73 @@ static void test_handle_pkt__nbr_sol__ll_src_unmanaged_nce(void)
     /* unmanaged entry stays unmanaged */
     test_handle_pkt__nbr_sol__ll_src(GNRC_IPV6_NIB_NC_INFO_NUD_STATE_UNMANAGED,
                                      GNRC_IPV6_NIB_NC_INFO_AR_STATE_MANUAL);
+}
+
+static void test_handle_pkt__nbr_sol__incomplete_nce_staled_by_solicit(void)
+{
+    msg_t msg;
+    gnrc_ipv6_nib_nc_t nce;
+    void *state = NULL;
+    gnrc_netreg_entry_t ipv6_entry = GNRC_NETREG_ENTRY_INIT_PID(
+            GNRC_NETREG_DEMUX_CTX_ALL, thread_getpid()
+        );
+    gnrc_pktsnip_t *triggering_pkt = gnrc_pktbuf_add(NULL, NULL, sizeof(ipv6_hdr_t),
+                                                     GNRC_NETTYPE_IPV6);
+    size_t icmpv6_len;
+
+    TEST_ASSERT_NOT_NULL(triggering_pkt);
+    /* queue packet for address resolution => INCOMPLETE NCE + NS */
+    TEST_ASSERT_EQUAL_INT(-EHOSTUNREACH,
+                          gnrc_ipv6_nib_get_next_hop_l2addr(&_rem_ll,
+                                                            _mock_netif,
+                                                            triggering_pkt, &nce));
+    /* nce is only set on success, so get the entry from the NC instead */
+    TEST_ASSERT_MESSAGE(gnrc_ipv6_nib_nc_iter(0, &state, &nce),
+                        "Expected neighbor cache entry");
+    TEST_ASSERT_MESSAGE(ipv6_addr_equal(&_rem_ll, &nce.ipv6),
+                        "_rem_ll != nce.ipv6");
+    TEST_ASSERT_EQUAL_INT(GNRC_IPV6_NIB_NC_INFO_NUD_STATE_INCOMPLETE,
+                          gnrc_ipv6_nib_nc_get_nud_state(&nce));
+    TEST_ASSERT_EQUAL_INT(0, nce.l2addr_len);
+    state = NULL;
+
+    TEST_ASSERT_EQUAL_INT(1, msg_avail());
+    msg_receive(&msg);
+    TEST_ASSERT_EQUAL_INT(GNRC_NETAPI_MSG_TYPE_SND, msg.type);
+    test_pkt_is_nbr_sol(msg.content.ptr);
+    gnrc_pktbuf_release(msg.content.ptr);
+    /* packet is queued */
+    TEST_ASSERT(!gnrc_pktbuf_is_empty());
+
+    /* neighbor solicits us before answering our NS */
+    gnrc_netreg_register(GNRC_NETTYPE_IPV6, &ipv6_entry);
+    icmpv6_len = _set_nbr_sol(&_rem_ll, &_loc_sol_nodes, NDP_HOP_LIMIT, 0U,
+                              &_loc_ll, _rem_l2, sizeof(_rem_l2));
+    gnrc_ipv6_nib_handle_pkt(_mock_netif, ipv6, icmpv6, icmpv6_len);
+    gnrc_netreg_unregister(GNRC_NETTYPE_IPV6, &ipv6_entry);
+
+    TEST_ASSERT_MESSAGE(gnrc_ipv6_nib_nc_iter(0, &state, &nce),
+                        "Expected neighbor cache entry");
+    TEST_ASSERT_EQUAL_INT(sizeof(_rem_l2), nce.l2addr_len);
+    TEST_ASSERT_MESSAGE(memcmp(_rem_l2, nce.l2addr, nce.l2addr_len) == 0,
+                        "_rem_l2 != nce.l2addr");
+    TEST_ASSERT_EQUAL_INT(GNRC_IPV6_NIB_NC_INFO_NUD_STATE_STALE,
+                          gnrc_ipv6_nib_nc_get_nud_state(&nce));
+    /* queued packet was sent, followed by the NA */
+    TEST_ASSERT_EQUAL_INT(2, msg_avail());
+    msg_receive(&msg);
+    TEST_ASSERT_EQUAL_INT(GNRC_NETAPI_MSG_TYPE_SND, msg.type);
+    TEST_ASSERT_NOT_NULL(msg.content.ptr);
+    TEST_ASSERT(((gnrc_pktsnip_t *)msg.content.ptr)->next == triggering_pkt);
+    gnrc_pktbuf_release(msg.content.ptr);
+
+    /* check for follow-up NA */
+    msg_receive(&msg);
+    TEST_ASSERT_EQUAL_INT(GNRC_NETAPI_MSG_TYPE_SND, msg.type);
+    test_pkt_is_nbr_adv(msg.content.ptr, &_rem_ll, &_loc_ll, _loc_l2,
+                        sizeof(_loc_l2));
+    gnrc_pktbuf_release(msg.content.ptr);
+    TEST_ASSERT(gnrc_pktbuf_is_empty());
 }
 
 static void test_handle_pkt__nbr_sol__ll_src_no_sl2ao(void)
@@ -1464,6 +1545,7 @@ static Test *tests_gnrc_ipv6_nib(void)
         /* TODO add tests for unspecified source (involves SLAAC) */
         new_TestFixture(test_handle_pkt__nbr_sol__ll_src_empty_nc),
         new_TestFixture(test_handle_pkt__nbr_sol__ll_src_unmanaged_nce),
+        new_TestFixture(test_handle_pkt__nbr_sol__incomplete_nce_staled_by_solicit),
         new_TestFixture(test_handle_pkt__nbr_sol__ll_src_no_sl2ao),
         new_TestFixture(test_handle_pkt__nbr_adv__invalid_hl),
         new_TestFixture(test_handle_pkt__nbr_adv__invalid_code),

@@ -1894,5 +1894,21 @@ void _nbr_flush_pktqueue(_nib_onl_entry_t *node)
         entry->pkt = NULL;
     }
 }
+
+void _nbr_send_pktqueue(_nib_onl_entry_t *node)
+{
+    gnrc_pktqueue_t *entry;
+
+    DEBUG("nib: Sending queued packets\n");
+    while ((entry = _nbr_pop_pkt(node))) {
+        if (!gnrc_netapi_dispatch_send(GNRC_NETTYPE_IPV6,
+                                       GNRC_NETREG_DEMUX_CTX_ALL,
+                                       entry->pkt)) {
+            DEBUG("nib: No receivers for packet\n");
+            gnrc_pktbuf_release_error(entry->pkt, EBADF);
+        }
+        entry->pkt = NULL;
+    }
+}
 #endif  /* CONFIG_GNRC_IPV6_NIB_QUEUE_PKT */
 /** @} */
