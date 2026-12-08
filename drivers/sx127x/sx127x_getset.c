@@ -236,32 +236,32 @@ void sx127x_set_rx(sx127x_t *dev)
                            SX127X_IQ_INVERTED_FLAG) ? SX127X_RF_LORA_INVERTIQ2_ON :
                           SX127X_RF_LORA_INVERTIQ2_OFF));
 
-#if defined(MODULE_SX1276)
-        /* ERRATA 2.3 - Receiver Spurious Reception of a LoRa Signal */
-        if (dev->settings.lora.bandwidth != LORA_BW_500_KHZ) {
-            sx127x_reg_write(dev, SX127X_REG_LR_DETECTOPTIMIZE,
-                             sx127x_reg_read(dev, SX127X_REG_LR_DETECTOPTIMIZE) & 0x7F);
-            sx127x_reg_write(dev, SX127X_REG_LR_TEST30, 0x00);
-            switch (dev->settings.lora.bandwidth) {
-            case LORA_BW_62_5_KHZ:        /* 62.5 kHz */
-                sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
-                break;
-            case LORA_BW_125_KHZ:         /* 125 kHz */
-                sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
-                break;
-            case LORA_BW_250_KHZ:         /* 250 kHz */
-                sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
-                break;
+        if (IS_USED(MODULE_SX1276)) {
+            /* ERRATA 2.3 - Receiver Spurious Reception of a LoRa Signal */
+            if (dev->settings.lora.bandwidth != LORA_BW_500_KHZ) {
+                sx127x_reg_write(dev, SX127X_REG_LR_DETECTOPTIMIZE,
+                                 sx127x_reg_read(dev, SX127X_REG_LR_DETECTOPTIMIZE) & 0x7F);
+                sx127x_reg_write(dev, SX127X_REG_LR_TEST30, 0x00);
+                switch (dev->settings.lora.bandwidth) {
+                case LORA_BW_62_5_KHZ:        /* 62.5 kHz */
+                    sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
+                    break;
+                case LORA_BW_125_KHZ:         /* 125 kHz */
+                    sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
+                    break;
+                case LORA_BW_250_KHZ:         /* 250 kHz */
+                    sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
+                    break;
 
-            default:
-                break;
+                default:
+                    break;
+                }
+            }
+            else {
+                sx127x_reg_write(dev, SX127X_REG_LR_DETECTOPTIMIZE,
+                                 sx127x_reg_read(dev, SX127X_REG_LR_DETECTOPTIMIZE) | 0x80);
             }
         }
-        else {
-            sx127x_reg_write(dev, SX127X_REG_LR_DETECTOPTIMIZE,
-                             sx127x_reg_read(dev, SX127X_REG_LR_DETECTOPTIMIZE) | 0x80);
-        }
-#endif
 
         /* Setup interrupts */
         if (dev->settings.lora.flags & SX127X_CHANNEL_HOPPING_FLAG) {
