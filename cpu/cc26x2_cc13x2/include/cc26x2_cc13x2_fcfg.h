@@ -42,8 +42,8 @@ typedef struct {
     reg32_t CONFIG_SYNTH_DIV4_CC26; /**< Config of synthesizer in divide-by-4-mode */
     reg32_t CONFIG_SYNTH_DIV4_CC13; /**< Config of synthesizer in divide-by-4-mode */
     reg32_t CONFIG_SYNTH_DIV5; /**< Config of synthesizer in divide-by-5-mode */
-    reg32_t CONFIG_SYNTH_DIV6_CC26; /**< Config of synthesizer in divide-by-5-mode */
-    reg32_t CONFIG_SYNTH_DIV6_CC13; /**< Config of synthesizer in divide-by-5-mode */
+    reg32_t CONFIG_SYNTH_DIV6_CC26; /**< Config of synthesizer in divide-by-6-mode */
+    reg32_t CONFIG_SYNTH_DIV6_CC13; /**< Config of synthesizer in divide-by-6-mode */
     reg32_t CONFIG_SYNTH_DIV10; /**< Config of synthesizer in divide-by-10-mode */
     reg32_t CONFIG_SYNTH_DIV12_CC26; /**< Config of synthesizer in divide-by-12-mode */
     reg32_t CONFIG_SYNTH_DIV12_CC13; /**< Config of synthesizer in divide-by-12-mode */
@@ -65,7 +65,7 @@ typedef struct {
     reg32_t FLASH_VHV_PV; /**< Internal */
     reg32_t FLASH_V; /**< Internal */
     reg32_t __reserved5[0x3E]; /**< Reserved */
-    reg32_t USER_ID; /* User identification */
+    reg32_t USER_ID; /**< User identification */
     reg32_t __reserved6[0x6]; /**< Reserved */
     reg32_t FLASH_OTP_DATA3; /**< Internal */
     reg32_t ANA2_TRIM; /**< Internal */
@@ -82,7 +82,7 @@ typedef struct {
     reg32_t __reserved9; /**< Reserved */
     reg32_t ICEPICK_DEVICE_ID; /**< IcePick Device Identification */
     reg32_t FCFG1_REVISION; /**< Factory configuration revision */
-    reg32_t MISC_OTP_DATA; /**< Miscelanous OTP data */
+    reg32_t MISC_OTP_DATA; /**< Miscellaneous OTP data */
     reg32_t __reserved10[0x8]; /**< Reserved */
     reg32_t IOCONF; /**< I/O Configuration */
     reg32_t __reserved11; /**< Reserved */
@@ -128,11 +128,11 @@ typedef struct {
  * @brief   FCFG1 register values
  * @{
  */
-#define FCFG1_DAC_BIAS_CNF_LPM_TRIM_IOUT_m       0x0003F000
-#define FCFG1_DAC_BIAS_CNF_LPM_TRIM_IOUT_s       12
-#define FCFG1_DAC_BIAS_CNF_LPM_BIAS_WIDTH_TRIM_m 0x00000E00
-#define FCFG1_DAC_BIAS_CNF_LPM_BIAS_WIDTH_TRIM_s 9
-#define FCFG1_DAC_BIAS_CNF_LPM_BIAS_BACKUP_EN    0x00000100
+#define FCFG1_DAC_BIAS_CNF_LPM_TRIM_IOUT_m       0x0003F000 /**< LPM_TRIM_IOUT mask */
+#define FCFG1_DAC_BIAS_CNF_LPM_TRIM_IOUT_s       12         /**< LPM_TRIM_IOUT shift */
+#define FCFG1_DAC_BIAS_CNF_LPM_BIAS_WIDTH_TRIM_m 0x00000E00 /**< LPM_BIAS_WIDTH_TRIM mask */
+#define FCFG1_DAC_BIAS_CNF_LPM_BIAS_WIDTH_TRIM_s 9          /**< LPM_BIAS_WIDTH_TRIM shift */
+#define FCFG1_DAC_BIAS_CNF_LPM_BIAS_BACKUP_EN    0x00000100 /**< LPM_BIAS_BACKUP_EN bit */
 /** @} */
 
 /**
