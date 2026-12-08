@@ -360,14 +360,14 @@ bool ieee802154_frame_filter(const ieee802154_frame_filter_conf_t *conf, const u
 
     /* a) The Frame Type field shall not contain a reserved frame type. */
     switch (type) {
-        case IEEE802154_FCF_TYPE_BEACON:
-        case IEEE802154_FCF_TYPE_DATA:
-        case IEEE802154_FCF_TYPE_ACK:
-        case IEEE802154_FCF_TYPE_MACCMD:
-            break;
-        /* 0b100: reserved, 0b101 to 0b111: not supported */
-        default:
-            return false;
+    case IEEE802154_FCF_TYPE_BEACON:
+    case IEEE802154_FCF_TYPE_DATA:
+    case IEEE802154_FCF_TYPE_ACK:
+    case IEEE802154_FCF_TYPE_MACCMD:
+        break;
+    /* 0b100: reserved, 0b101 to 0b111: not supported */
+    default:
+        return false;
     }
 
     /* b) The Frame Version field shall not contain a reserved value. (reserved is 0b11) */
