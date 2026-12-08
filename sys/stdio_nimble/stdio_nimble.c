@@ -58,7 +58,7 @@ static uint8_t _stdin_read_buf[NIMBLE_MAX_PAYLOAD];
 static uint8_t _stdout_write_buf[NIMBLE_MAX_PAYLOAD];
 
 /* information about bluetooth connection */
-static uint16_t _conn_handle;
+static uint16_t _conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static uint16_t _val_handle_stdout;
 /* only written by the NimBLE host thread */
 static volatile uint8_t _status = STDIO_NIMBLE_DISCONNECTED;
@@ -237,14 +237,14 @@ static int _gap_event_cb(struct ble_gap_event *event, void *arg)
 
     case BLE_GAP_EVENT_CONNECT:
         _debug_printf("BLE_GAP_EVENT_CONNECT handle: %d\n", event->connect.conn_handle);
-        if (event->connect.status == 0 && _conn_handle == 0) {
+        if (event->connect.status == 0 && _conn_handle == BLE_HS_CONN_HANDLE_NONE) {
             _status = STDIO_NIMBLE_CONNECTED;
             if (CONFIG_STDIO_NIMBLE_CLEAR_BUFFER_ON_CONNECT) {
                 _purge_buffer();
             }
         }
         else if (event->connect.conn_handle == _conn_handle) {
-            _conn_handle = 0;
+            _conn_handle = BLE_HS_CONN_HANDLE_NONE;
             _status = STDIO_NIMBLE_DISCONNECTED;
         }
         break;
@@ -253,7 +253,7 @@ static int _gap_event_cb(struct ble_gap_event *event, void *arg)
         _debug_printf("BLE_GAP_EVENT_DISCONNECT %d\n", event->disconnect.conn.conn_handle);
         if (event->disconnect.conn.conn_handle == _conn_handle) {
             _status = STDIO_NIMBLE_DISCONNECTED;
-            _conn_handle = 0;
+            _conn_handle = BLE_HS_CONN_HANDLE_NONE;
             ble_npl_callout_stop(&_send_stdout_callout);
         }
         break;
@@ -273,7 +273,7 @@ static int _gap_event_cb(struct ble_gap_event *event, void *arg)
             }
             else {
                 _status = STDIO_NIMBLE_CONNECTED;
-                _conn_handle = 0;
+                _conn_handle = BLE_HS_CONN_HANDLE_NONE;
                 ble_npl_callout_stop(&_send_stdout_callout);
             }
         }
