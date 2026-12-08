@@ -12,7 +12,9 @@
  * RIOT-specific sources are located in `pkg/ud3tn`, and patches in
  * `pkg/ud3tn/patches` adapt the pinned upstream revision.
  *
- * The POSIX AAP1 agent is not available in this port. The RIOT AAP2 agent
- * listens on IPv6 TCP port 4242 on all interfaces; restrict network access
- * where necessary.
+ * The POSIX AAP1 agent is not available in this port. The optional RIOT AAP2
+ * agent can be enabled by adding `USEMODULE += ud3tn_aap2` to the application's
+ * Makefile. When enabled, it listens on IPv6 TCP port 4242 (`[::]:4242`,
+ * configurable via `UD3TN_AAP2_ADDR` and `UD3TN_AAP2_PORT`) on all interfaces;
+ * restrict network access where necessary.
  */
