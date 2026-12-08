@@ -155,14 +155,12 @@ const sx126x_pa_cfg_params_t hpa_cfg[] = {
  * section 13.1.14 SetPaConfig.
  * and are optimal for respectively desired TX output power. */
 
-static int8_t _select_pa_cfg(sx126x_t *dev, int8_t tx_power_dbm,
-                             const sx126x_pa_cfg_params_t **pa_cfg)
+const sx126x_pa_cfg_params_t *sx126x_get_default_pa_cfg(sx126x_t *dev, int8_t tx_power_dbm)
 {
 #if IS_USED(MODULE_SX126X_STM32WL)
     if (sx126x_is_stm32wl(dev)) {
         if (tx_power_dbm <= 10) {
-            *pa_cfg = &lpa_cfg[0];
-            return 10;
+            return &lpa_cfg[0];
         }
         else if (tx_power_dbm <= 14) {
 #if IS_USED(MODULE_SX126X_RF_SWITCH)
@@ -170,91 +168,75 @@ static int8_t _select_pa_cfg(sx126x_t *dev, int8_t tx_power_dbm,
             I think the parameter was introduced because 14dbm can be
             achieved with both LPA and HPA settings. */
             if (dev->params->tx_pa_mode == SX126X_RF_MODE_TX_LPA) {
-                *pa_cfg = &lpa_cfg[1];
+                return &lpa_cfg[1];
             }
             else {
-                *pa_cfg = &hpa_cfg[0];
+                return &hpa_cfg[0];
             }
 #else
-            *pa_cfg = &hpa_cfg[0];
+            return &hpa_cfg[0];
 #endif
-            return 14;
         }
         else if (tx_power_dbm <= 17) {
-            *pa_cfg = &hpa_cfg[1];
-            return 17;
+            return &hpa_cfg[1];
         }
         else if (tx_power_dbm <= 20) {
-            *pa_cfg = &hpa_cfg[2];
-            return 20;
+            return &hpa_cfg[2];
         }
         else {
-            *pa_cfg = &hpa_cfg[3];
-            return 22;
+            return &hpa_cfg[3];
         }
     }
 #endif
 #if IS_USED(MODULE_SX1261)
     if (sx126x_is_sx1261(dev)) {
         if (tx_power_dbm <= 10) {
-            *pa_cfg = &lpa_cfg[0];
-            return 10;
+            return &lpa_cfg[0];
         }
         else if (tx_power_dbm <= 14) {
-            *pa_cfg = &lpa_cfg[1];
-            return 14;
+            return &lpa_cfg[1];
         }
         else {
-            *pa_cfg = &lpa_cfg[2];
-            return 15;
+            return &lpa_cfg[2];
         }
     }
 #endif
 #if IS_USED(MODULE_SX1262) || IS_USED(MODULE_LLCC68)
     if (sx126x_is_sx1262(dev) || sx126x_is_llcc68(dev)) {
         if (tx_power_dbm <= 14) {
-            *pa_cfg = &hpa_cfg[0];
-            return 14;
+            return &hpa_cfg[0];
         }
         else if (tx_power_dbm <= 17) {
-            *pa_cfg = &hpa_cfg[1];
-            return 17;
+            return &hpa_cfg[1];
         }
         else if (tx_power_dbm <= 20) {
-            *pa_cfg = &hpa_cfg[2];
-            return 20;
+            return &hpa_cfg[2];
         }
         else {
-            *pa_cfg = &hpa_cfg[3];
-            return 22;
+            return &hpa_cfg[3];
         }
     }
 #endif
 #if IS_USED(MODULE_SX1268)
     if (sx126x_is_sx1268(dev)) {
         if (tx_power_dbm <= 10) {
-            *pa_cfg = &sx1268_pa_cfg[0];
-            return 10;
+            return &sx1268_pa_cfg[0];
         }
         else if (tx_power_dbm <= 14) {
-            *pa_cfg = &sx1268_pa_cfg[1];
-            return 14;
+            return &sx1268_pa_cfg[1];
         }
         else if (tx_power_dbm <= 17) {
-            *pa_cfg = &sx1268_pa_cfg[2];
-            return 17;
+            return &sx1268_pa_cfg[2];
         }
         else if (tx_power_dbm <= 20) {
-            *pa_cfg = &sx1268_pa_cfg[3];
-            return 20;
+            return &sx1268_pa_cfg[3];
         }
         else {
-            *pa_cfg = &sx1268_pa_cfg[4];
-            return 22;
+            return &sx1268_pa_cfg[4];
         }
     }
 #endif
-    return -1; /* should not be return if any available driver is used */
+    return NULL; /* should not be return if any available driver is used */
 }
 
 void sx126x_setup(sx126x_t *dev, const sx126x_params_t *params, uint8_t index)
@@ -584,12 +566,13 @@ void sx126x_set_coding_rate(sx126x_t *dev, uint8_t cr)
 void sx126x_set_tx_power(sx126x_t *dev, int8_t power_dbm, sx126x_ramp_time_t ramp_time)
 {
     DEBUG("[sx126x]: sx126x_set_tx_power %ddBm\n", power_dbm);
-    const sx126x_pa_cfg_params_t *pa_cfg;
-    int8_t pow = _select_pa_cfg(dev, power_dbm, &pa_cfg);
-    if (pow > 0) {
-        sx126x_set_pa_cfg(dev, pa_cfg);
-        sx126x_set_tx_params(dev, pow, ramp_time);
+    const sx126x_pa_cfg_params_t *pa_cfg = sx126x_get_default_pa_cfg(dev, power_dbm);
+    if (!pa_cfg) {
+        DEBUG("[sx126x]: couldn't set TX power\n");
+        return;
     }
+    sx126x_set_pa_cfg(dev, pa_cfg);
+    sx126x_set_tx_params(dev, power_dbm, ramp_time);
 }
 
 uint8_t sx126x_get_lora_payload_length(const sx126x_t *dev)
