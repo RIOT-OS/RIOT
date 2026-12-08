@@ -42,8 +42,8 @@ typedef struct {
     reg32_t IO5PSEL; /**< I/O 5 peripheral select */
     reg32_t IO6PSEL; /**< I/O 6 peripheral select */
     reg32_t IO7PSEL; /**< I/O 7 peripheral select */
-    reg32_t IOMODEH; /**< Input output mode high */
     reg32_t IOMODEL; /**< Input output mode low */
+    reg32_t IOMODEH; /**< Input output mode high */
 } aux_aiodio_regs_t;
 
 /**
@@ -258,14 +258,14 @@ void aux_sysif_opmode_change(uint32_t target_opmode);
  * @brief   AUX_TIMER01 registers
  */
 typedef struct {
-    reg32_t T0CFG; /**< Timer 0 Configuration */
-    reg32_t T0CTL; /**< Timer 0 Control */
+    reg32_t T0CFG;    /**< Timer 0 Configuration */
+    reg32_t T0CTL;    /**< Timer 0 Control */
     reg32_t T0TARGET; /**< Timer 0 Target */
-    reg32_t T0CNTR; /**< Timer 0 Counter */
-    reg32_t T1CFG; /**< Timer 1 Configuration */
+    reg32_t T0CNTR;   /**< Timer 0 Counter */
+    reg32_t T1CFG;    /**< Timer 1 Configuration */
+    reg32_t T1CTL;    /**< Timer 1 Control */
     reg32_t T1TARGET; /**< Timer 1 Target */
-    reg32_t T1CTL; /**< Timer 1 Control */
-    reg32_t T1CNTR; /**< Timer 0 Counter */
+    reg32_t T1CNTR;   /**< Timer 1 Counter */
 } aux_timer01_regs_t;
 
 /**
@@ -397,38 +397,40 @@ typedef struct {
  * @brief   ADI_4_AUX registers
  */
 typedef struct {
-    reg8_t MUX0; /**< Multiplexer 0 */
-    reg8_t MUX1; /**< Multiplexer 1 */
-    reg8_t MUX2; /**< Multiplexer 2 */
-    reg8_t MUX3; /**< Multiplexer 3 */
-    reg8_t ISRC; /**< Current Source */
-    reg8_t COMP; /**< Comparator */
-    reg8_t MUX4; /**< Multiplexer 4 */
-    reg8_t ADC0; /**< ADC Control 0 */
-    reg8_t ADC1; /**< ADC Control 1 */
-    reg8_t ADCREF0; /**< ADC Reference 0 */
-    reg8_t ADCREF1; /**< ADC Reference 1 */
-    reg8_t __reserved1[0x3]; /**< Reserved */
-    reg8_t LPMBIAS; /**< Internal */
+    reg8_t MUX0;           /**< Multiplexer 0 */
+    reg8_t MUX1;           /**< Multiplexer 1 */
+    reg8_t MUX2;           /**< Multiplexer 2 */
+    reg8_t MUX3;           /**< Multiplexer 3 */
+    reg8_t ISRC;           /**< Current Source */
+    reg8_t COMP;           /**< Comparator */
+    reg8_t __reserved1;    /**< Reserved */
+    reg8_t MUX4;           /**< Multiplexer 4 */
+    reg8_t ADC0;           /**< ADC Control 0 */
+    reg8_t ADC1;           /**< ADC Control 1 */
+    reg8_t ADCREF0;        /**< ADC Reference 0 */
+    reg8_t ADCREF1;        /**< ADC Reference 1 */
+    reg8_t __reserved2[2]; /**< Reserved */
+    reg8_t LPMBIAS;        /**< Internal */
 } adi_4_aux_regs_t;
 
 /**
  * @brief   ADI_4_AUX registers using masked 8-bit access
  */
 typedef struct {
-    reg8_m8_t MUX0; /**< Multiplexer 0 */
-    reg8_m8_t MUX1; /**< Multiplexer 1 */
-    reg8_m8_t MUX2; /**< Multiplexer 2 */
-    reg8_m8_t MUX3; /**< Multiplexer 3 */
-    reg8_m8_t ISRC; /**< Current Source */
-    reg8_m8_t COMP; /**< Comparator */
-    reg8_m8_t MUX4; /**< Multiplexer 4 */
-    reg8_m8_t ADC0; /**< ADC Control 0 */
-    reg8_m8_t ADC1; /**< ADC Control 1 */
-    reg8_m8_t ADCREF0; /**< ADC Reference 0 */
-    reg8_m8_t ADCREF1; /**< ADC Reference 1 */
-    reg8_m8_t __reserved1[0x3]; /**< Reserved */
-    reg8_m8_t LPMBIAS; /**< Internal */
+    reg8_m8_t MUX0;           /**< Multiplexer 0 */
+    reg8_m8_t MUX1;           /**< Multiplexer 1 */
+    reg8_m8_t MUX2;           /**< Multiplexer 2 */
+    reg8_m8_t MUX3;           /**< Multiplexer 3 */
+    reg8_m8_t ISRC;           /**< Current Source */
+    reg8_m8_t COMP;           /**< Comparator */
+    reg8_m8_t __reserved1;    /**< Reserved */
+    reg8_m8_t MUX4;           /**< Multiplexer 4 */
+    reg8_m8_t ADC0;           /**< ADC Control 0 */
+    reg8_m8_t ADC1;           /**< ADC Control 1 */
+    reg8_m8_t ADCREF0;        /**< ADC Reference 0 */
+    reg8_m8_t ADCREF1;        /**< ADC Reference 1 */
+    reg8_m8_t __reserved2[2]; /**< Reserved */
+    reg8_m8_t LPMBIAS;        /**< Internal */
 } adi_4_aux_regs_m8_t;
 
 /**
