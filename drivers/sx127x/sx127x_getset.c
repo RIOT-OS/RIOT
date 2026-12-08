@@ -482,12 +482,7 @@ bool sx127x_bandwidth_is_supported(lora_bw_t bandwidth)
 
 static void _low_datarate_optimize(sx127x_t *dev)
 {
-    /* The low data rate optimization is required when a symbol lasts at
-     * least 16 ms */
-    uint32_t symbol_len_ms = lora_symbol_to_msec(dev->settings.lora.datarate,
-                                                 dev->settings.lora.bandwidth, 1);
-
-    if (symbol_len_ms >= 16) {
+    if (lora_ldro_required(dev->settings.lora.datarate, dev->settings.lora.bandwidth)) {
         dev->settings.lora.flags |= SX127X_LOW_DATARATE_OPTIMIZE_FLAG;
     }
     else {

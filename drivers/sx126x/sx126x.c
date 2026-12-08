@@ -302,16 +302,12 @@ bool sx126x_bandwidth_is_supported(const sx126x_t *dev, lora_bw_t bandwidth)
 
 int sx126x_symbol_to_msec(sx126x_t *dev, uint16_t symbols)
 {
-    return lora_symbol_to_msec(dev->mod_params.sf, sx126x_get_bandwidth(dev), symbols);
+    return lora_symbol_to_usec(dev->mod_params.sf, sx126x_get_bandwidth(dev), symbols) / US_PER_MS;
 }
 
 static uint8_t _compute_ldro(sx126x_t *dev)
 {
-    /* The low data rate optimization is required when a symbol lasts at
-     * least 16 ms */
-    uint32_t symbol_len_ms = sx126x_symbol_to_msec(dev, 1);
-
-    if (symbol_len_ms >= 16) {
+    if (lora_ldro_required(dev->mod_params.sf, sx126x_get_bandwidth(dev))) {
         return 0x01;
     }
 
