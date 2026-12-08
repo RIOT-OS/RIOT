@@ -417,7 +417,7 @@ static int _get(netdev_t *netdev, netopt_t opt, void *val, size_t max_len)
             *((int8_t *)val) = at86rf215_get_phy_mode(dev);
             res = max_len;
             break;
-#ifdef MODULE_NETDEV_IEEE802154_MR_FSK
+#ifdef MODULE_IEEE802154_PHY_MR_FSK
         case NETOPT_MR_FSK_MODULATION_INDEX:
             assert(max_len >= sizeof(int8_t));
             *((int8_t *)val) = at86rf215_FSK_get_mod_idx(dev);
@@ -450,8 +450,8 @@ static int _get(netdev_t *netdev, netopt_t opt, void *val, size_t max_len)
             *((uint16_t *)val) = at86rf215_get_channel_spacing(dev);
             res = max_len;
             break;
-#endif /* MODULE_NETDEV_IEEE802154_MR_FSK */
-#ifdef MODULE_NETDEV_IEEE802154_MR_OFDM
+#endif /* MODULE_IEEE802154_PHY_MR_FSK */
+#ifdef MODULE_IEEE802154_PHY_MR_OFDM
         case NETOPT_MR_OFDM_OPTION:
             assert(max_len >= sizeof(int8_t));
             *((int8_t *)val) = at86rf215_OFDM_get_option(dev);
@@ -463,8 +463,8 @@ static int _get(netdev_t *netdev, netopt_t opt, void *val, size_t max_len)
             *((int8_t *)val) = at86rf215_OFDM_get_scheme(dev);
             res = max_len;
             break;
-#endif /* MODULE_NETDEV_IEEE802154_MR_OFDM */
-#ifdef MODULE_NETDEV_IEEE802154_MR_OQPSK
+#endif /* MODULE_IEEE802154_PHY_MR_OFDM */
+#ifdef MODULE_IEEE802154_PHY_MR_OQPSK
         case NETOPT_MR_OQPSK_CHIPS:
             assert(max_len >= sizeof(int16_t));
             switch (at86rf215_OQPSK_get_chips(dev)) {
@@ -481,14 +481,14 @@ static int _get(netdev_t *netdev, netopt_t opt, void *val, size_t max_len)
             *((int8_t *)val) = at86rf215_OQPSK_get_mode(dev);
             res = max_len;
             break;
-#endif /* MODULE_NETDEV_IEEE802154_MR_OQPSK */
-#ifdef MODULE_NETDEV_IEEE802154_OQPSK
+#endif /* MODULE_IEEE802154_PHY_MR_OQPSK */
+#ifdef MODULE_IEEE802154_PHY_OQPSK
         case NETOPT_OQPSK_RATE:
             assert(max_len >= sizeof(int8_t));
             *((int8_t *)val) = at86rf215_OQPSK_get_mode_legacy(dev);
             res = max_len;
             break;
-#endif /* MODULE_NETDEV_IEEE802154_OQPSK */
+#endif /* MODULE_IEEE802154_PHY_OQPSK */
         default:
             res = -ENOTSUP;
             break;
@@ -629,29 +629,29 @@ static int _set(netdev_t *netdev, netopt_t opt, const void *val, size_t len)
         case NETOPT_IEEE802154_PHY:
             assert(len <= sizeof(uint8_t));
             switch (*(uint8_t *)val) {
-#ifdef MODULE_NETDEV_IEEE802154_OQPSK
+#ifdef MODULE_IEEE802154_PHY_OQPSK
             case IEEE802154_PHY_OQPSK:
                 at86rf215_configure_legacy_OQPSK(dev, at86rf215_OQPSK_get_mode_legacy(dev));
                 res = sizeof(uint8_t);
                 break;
-#endif /* MODULE_NETDEV_IEEE802154_OQPSK */
-#ifdef MODULE_NETDEV_IEEE802154_MR_OQPSK
+#endif /* MODULE_IEEE802154_PHY_OQPSK */
+#ifdef MODULE_IEEE802154_PHY_MR_OQPSK
             case IEEE802154_PHY_MR_OQPSK:
                 at86rf215_configure_OQPSK(dev,
                                           at86rf215_OQPSK_get_chips(dev),
                                           at86rf215_OQPSK_get_mode(dev));
                 res = sizeof(uint8_t);
                 break;
-#endif /* MODULE_NETDEV_IEEE802154_MR_OQPSK */
-#ifdef MODULE_NETDEV_IEEE802154_MR_OFDM
+#endif /* MODULE_IEEE802154_PHY_MR_OQPSK */
+#ifdef MODULE_IEEE802154_PHY_MR_OFDM
             case IEEE802154_PHY_MR_OFDM:
                 at86rf215_configure_OFDM(dev,
                                          at86rf215_OFDM_get_option(dev),
                                          at86rf215_OFDM_get_scheme(dev));
                 res = sizeof(uint8_t);
                 break;
-#endif /* MODULE_NETDEV_IEEE802154_MR_OFDM */
-#ifdef MODULE_NETDEV_IEEE802154_MR_FSK
+#endif /* MODULE_IEEE802154_PHY_MR_OFDM */
+#ifdef MODULE_IEEE802154_PHY_MR_FSK
             case IEEE802154_PHY_MR_FSK:
                 at86rf215_configure_FSK(dev,
                                         at86rf215_FSK_get_srate(dev),
@@ -660,13 +660,13 @@ static int _set(netdev_t *netdev, netopt_t opt, const void *val, size_t len)
                                         at86rf215_FSK_get_fec(dev));
                 res = sizeof(uint8_t);
                 break;
-#endif /* MODULE_NETDEV_IEEE802154_MR_FSK */
+#endif /* MODULE_IEEE802154_PHY_MR_FSK */
             default:
                 return -ENOTSUP;
             }
             break;
 
-#ifdef MODULE_NETDEV_IEEE802154_MR_FSK
+#ifdef MODULE_IEEE802154_PHY_MR_FSK
         case NETOPT_MR_FSK_MODULATION_INDEX:
             if (at86rf215_get_phy_mode(dev) != IEEE802154_PHY_MR_FSK) {
                 return -ENOTSUP;
@@ -737,8 +737,8 @@ static int _set(netdev_t *netdev, netopt_t opt, const void *val, size_t len)
                 res = -ERANGE;
             }
             break;
-#endif /* MODULE_NETDEV_IEEE802154_MR_FSK */
-#ifdef MODULE_NETDEV_IEEE802154_MR_OFDM
+#endif /* MODULE_IEEE802154_PHY_MR_FSK */
+#ifdef MODULE_IEEE802154_PHY_MR_OFDM
         case NETOPT_MR_OFDM_OPTION:
             if (at86rf215_get_phy_mode(dev) != IEEE802154_PHY_MR_OFDM) {
                 return -ENOTSUP;
@@ -764,8 +764,8 @@ static int _set(netdev_t *netdev, netopt_t opt, const void *val, size_t len)
                 res = -ERANGE;
             }
             break;
-#endif /* MODULE_NETDEV_IEEE802154_MR_OFDM */
-#ifdef MODULE_NETDEV_IEEE802154_MR_OQPSK
+#endif /* MODULE_IEEE802154_PHY_MR_OFDM */
+#ifdef MODULE_IEEE802154_PHY_MR_OQPSK
         case NETOPT_MR_OQPSK_CHIPS:
             if (at86rf215_get_phy_mode(dev) != IEEE802154_PHY_MR_OQPSK) {
                 return -ENOTSUP;
@@ -805,8 +805,8 @@ static int _set(netdev_t *netdev, netopt_t opt, const void *val, size_t len)
                 res = -ERANGE;
             }
             break;
-#endif /* MODULE_NETDEV_IEEE802154_MR_OQPSK */
-#ifdef MODULE_NETDEV_IEEE802154_OQPSK
+#endif /* MODULE_IEEE802154_PHY_MR_OQPSK */
+#ifdef MODULE_IEEE802154_PHY_OQPSK
         case NETOPT_OQPSK_RATE:
             if (at86rf215_get_phy_mode(dev) != IEEE802154_PHY_OQPSK) {
                 return -ENOTSUP;
@@ -819,7 +819,7 @@ static int _set(netdev_t *netdev, netopt_t opt, const void *val, size_t len)
                 res = -ERANGE;
             }
             break;
-#endif /* MODULE_NETDEV_IEEE802154_OQPSK */
+#endif /* MODULE_IEEE802154_PHY_OQPSK */
         default:
             break;
     }
@@ -1089,12 +1089,12 @@ static void _isr(netdev_t *netdev)
         rx_ack_req = 0;
     }
 
-#ifdef MODULE_NETDEV_IEEE802154_MR_FSK
+#ifdef MODULE_IEEE802154_PHY_MR_FSK
     /* listen for short preamble in RX */
     if (bb_irq_mask & BB_IRQ_TXFE && dev->fsk_pl) {
         at86rf215_FSK_prepare_rx(dev);
     }
-#endif /* MODULE_NETDEV_IEEE802154_MR_FSK */
+#endif /* MODULE_IEEE802154_PHY_MR_FSK */
 
     if (dev->flags & AT86RF215_OPT_CCA_PENDING) {
 
@@ -1119,12 +1119,12 @@ static void _isr(netdev_t *netdev)
         /* start transmitting the frame */
         if (rf_irq_mask & RF_IRQ_TRXRDY) {
 
-#ifdef MODULE_NETDEV_IEEE802154_MR_FSK
+#ifdef MODULE_IEEE802154_PHY_MR_FSK
             /* send long preamble in TX */
             if (dev->fsk_pl) {
                 at86rf215_FSK_prepare_tx(dev);
             }
-#endif /* MODULE_NETDEV_IEEE802154_MR_FSK */
+#endif /* MODULE_IEEE802154_PHY_MR_FSK */
 
             /* automatically switch to RX when TX is done */
             _enable_tx2rx(dev);

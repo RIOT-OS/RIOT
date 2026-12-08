@@ -74,6 +74,26 @@ ifneq (,$(filter sys_bus_%,$(USEMODULE)))
   USEMODULE += core_msg_bus
 endif
 
+# The netdev_ieee802154_{oqpsk,mr_oqpsk,mr_ofdm,mr_fsk,multimode} modules are
+# deprecated. Map them in DISABLE_MODULE here, as this has to happen before
+# DEFAULT_MODULEs are added. The mapping in USEMODULE is done in
+# makefiles/defaultmodules_deps.inc.mk to also catch deprecated DEFAULT_MODULEs.
+ifneq (,$(filter netdev_ieee802154_oqpsk,$(DISABLE_MODULE)))
+  DISABLE_MODULE += ieee802154_phy_oqpsk
+endif
+ifneq (,$(filter netdev_ieee802154_mr_oqpsk,$(DISABLE_MODULE)))
+  DISABLE_MODULE += ieee802154_phy_mr_oqpsk
+endif
+ifneq (,$(filter netdev_ieee802154_mr_ofdm,$(DISABLE_MODULE)))
+  DISABLE_MODULE += ieee802154_phy_mr_ofdm
+endif
+ifneq (,$(filter netdev_ieee802154_mr_fsk,$(DISABLE_MODULE)))
+  DISABLE_MODULE += ieee802154_phy_mr_fsk
+endif
+ifneq (,$(filter netdev_ieee802154_multimode,$(DISABLE_MODULE)))
+  DISABLE_MODULE += ieee802154_multimode
+endif
+
 ifneq (,$(filter ieee802154_security,$(USEMODULE)))
   USEMODULE += crypto
   USEMODULE += crypto_aes_128
