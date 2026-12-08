@@ -105,14 +105,10 @@ extern "C" {
 #endif
 
 /* high VDDR is available only on CC13xx CPUs */
-#if IS_ACTIVE(CONFIG_CPU_FAM_CC13XX)
-
-#if IS_ACTIVE(CONFIG_CC26XX_CC13XX_FORCE_VDDR_HH)
-#define SET_MODE_CONF_1_ALT_DCDC_VMIN               0xC  /**< 2.5V */
-#define SET_MODE_CONF_VDDR_EXT_LOAD                 0x0  /**< Special setting */
+#if IS_ACTIVE(CONFIG_CC26XX_CC13XX_FORCE_VDDR_HH) && defined(CPU_VARIANT_X2)
+#  define SET_MODE_CONF_1_ALT_DCDC_VMIN             0xC  /**< 2.5V */
+#  define SET_MODE_CONF_VDDR_EXT_LOAD               0x0  /**< Special setting */
 #endif
-
-#endif /* IS_ACTIVE(CONFIG_CPU_FAM_CC13XX) */
 
 #if !IS_ACTIVE(CONFIG_CC26XX_CC13XX_GPRAM)
 #define SET_SIZE_AND_DIS_FLAGS_DIS_GPRAM            0x1  /**< Disable GPRAM */
