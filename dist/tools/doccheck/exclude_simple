@@ -65,9 +65,6 @@ warning: Member ADCXX1C_HYSTERESIS_ADDR (macro definition) of file adcxx1c_regs.
 warning: Member ADCXX1C_LOWEST_CONV_ADDR (macro definition) of file adcxx1c_regs.h is not documented.
 warning: Member ADCXX1C_LOW_LIMIT_ADDR (macro definition) of file adcxx1c_regs.h is not documented.
 warning: Member ADI_3_REFSYS_AUX_DEBUG_LPM_BIAS_BACKUP_EN (macro definition) of file cc26xx_cc13xx_adi.h is not documented.
-warning: Member ADI_4_AUX_COMP_LPM_BIAS_WIDTH_TRIM_s (macro definition) of file cc26x2_cc13x2_aux.h is not documented.
-warning: Member ADI_4_AUX_LPMBIAS_LPM_TRIM_IOUT_m (macro definition) of file cc26x2_cc13x2_aux.h is not documented.
-warning: Member ADI_4_AUX_LPMBIAS_LPM_TRIM_IOUT_s (macro definition) of file cc26x2_cc13x2_aux.h is not documented.
 warning: Member ADI_CLR (macro definition) of file cc26xx_cc13xx.h is not documented.
 warning: Member ADI_MASK16B (macro definition) of file cc26xx_cc13xx.h is not documented.
 warning: Member ADI_MASK4B (macro definition) of file cc26xx_cc13xx.h is not documented.
@@ -542,9 +539,6 @@ warning: Member AUXCTL_AUX_FORCE_ON (macro definition) of file cc26x0_cc13x0_prc
 warning: Member AUXCTL_RESET_REQ (macro definition) of file cc26x0_cc13x0_prcm.h is not documented.
 warning: Member AUXCTL_SCE_RUN_EN (macro definition) of file cc26x0_cc13x0_prcm.h is not documented.
 warning: Member AUXCTL_SWEV (macro definition) of file cc26x0_cc13x0_prcm.h is not documented.
-warning: Member AUX_SYSIF_OPMODEREQ_REQ_A (macro definition) of file cc26x2_cc13x2_aux.h is not documented.
-warning: Member AUX_SYSIF_OPMODEREQ_REQ_LP (macro definition) of file cc26x2_cc13x2_aux.h is not documented.
-warning: Member AUX_SYSIF_OPMODEREQ_REQ_PDA (macro definition) of file cc26x2_cc13x2_aux.h is not documented.
 warning: Member BACKLIGHT_MASK (macro definition) of file board.h is not documented.
 warning: Member BACKLIGHT_OFF (macro definition) of file board.h is not documented.
 warning: Member BACKLIGHT_ON (macro definition) of file board.h is not documented.
