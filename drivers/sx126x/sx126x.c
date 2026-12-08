@@ -563,17 +563,19 @@ void sx126x_set_coding_rate(sx126x_t *dev, uint8_t cr)
     sx126x_set_lora_mod_params(dev, &dev->mod_params);
 }
 
-void sx126x_set_tx_power(sx126x_t *dev, int8_t power_dbm, sx126x_ramp_time_t ramp_time)
+int sx126x_set_tx_power(sx126x_t *dev, int8_t power_dbm, sx126x_ramp_time_t ramp_time)
 {
     DEBUG("[sx126x]: sx126x_set_tx_power %ddBm\n", power_dbm);
     assert(dev->params->get_pa_config);
     const sx126x_pa_cfg_params_t *pa_cfg = dev->params->get_pa_config(dev, power_dbm);
     if (!pa_cfg) {
         DEBUG("[sx126x]: couldn't set TX power\n");
-        return;
+        return -EINVAL;
     }
     sx126x_set_pa_cfg(dev, pa_cfg);
     sx126x_set_tx_params(dev, power_dbm, ramp_time);
+
+    return 0;
 }
 
 uint8_t sx126x_get_lora_payload_length(const sx126x_t *dev)

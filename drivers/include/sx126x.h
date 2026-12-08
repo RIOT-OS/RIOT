@@ -281,8 +281,11 @@ void sx126x_set_coding_rate(sx126x_t *dev, uint8_t cr);
  * @param[in] dev                       Device descriptor of the driver
  * @param[in] power_dbm                 The TX power in dBm
  * @param[in] ramp_time                 The ramp time
+ *
+ * @return 0 on success
+ * @return -EINVAL on error
  */
-void sx126x_set_tx_power(sx126x_t *dev, int8_t power_dbm, sx126x_ramp_time_t ramp_time);
+int sx126x_set_tx_power(sx126x_t *dev, int8_t power_dbm, sx126x_ramp_time_t ramp_time);
 
 /**
  * @brief   Gets the payload length
