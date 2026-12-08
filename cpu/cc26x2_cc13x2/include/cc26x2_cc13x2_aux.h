@@ -92,7 +92,7 @@ typedef struct {
     reg32_t CTL; /**< Control */
     reg32_t STAT; /**< Status */
     reg32_t RESULT; /**< Result */
-    reg32_t SATCFG; /**< Saturaion configuration */
+    reg32_t SATCFG; /**< Saturation configuration */
     reg32_t TRIGSRC; /**< Trigger source */
     reg32_t TRIGCNT; /**< Trigger counter */
     reg32_t TRIGCNTLOAD; /**< Trigger counter load */
@@ -218,10 +218,10 @@ typedef struct {
  * @brief   AUX_SYSIF register values
  * @{
  */
-#define AUX_SYSIF_OPMODEREQ_REQ_PDLP 0x00000003
-#define AUX_SYSIF_OPMODEREQ_REQ_PDA  0x00000002
-#define AUX_SYSIF_OPMODEREQ_REQ_LP   0x00000001
-#define AUX_SYSIF_OPMODEREQ_REQ_A    0x00000000
+#define AUX_SYSIF_OPMODEREQ_REQ_PDLP 0x00000003 /**< Powerdown mode, wakeup to lowpower mode */
+#define AUX_SYSIF_OPMODEREQ_REQ_PDA  0x00000002 /**< Powerdown mode, wakeup to active mode */
+#define AUX_SYSIF_OPMODEREQ_REQ_LP   0x00000001 /**< Lowpower mode */
+#define AUX_SYSIF_OPMODEREQ_REQ_A    0x00000000 /**< Active mode */
 /** @} */
 
 /**
@@ -437,10 +437,10 @@ typedef struct {
  * @brief   ADI_4_AUX register values
  * @{
  */
-#define ADI_4_AUX_COMP_LPM_BIAS_WIDTH_TRIM_m 0x00000038
-#define ADI_4_AUX_COMP_LPM_BIAS_WIDTH_TRIM_s 3
-#define ADI_4_AUX_LPMBIAS_LPM_TRIM_IOUT_m    0x0000003F
-#define ADI_4_AUX_LPMBIAS_LPM_TRIM_IOUT_s    0
+#define ADI_4_AUX_COMP_LPM_BIAS_WIDTH_TRIM_m 0x00000038 /**< COMP: LPM_BIAS_WIDTH_TRIM mask */
+#define ADI_4_AUX_COMP_LPM_BIAS_WIDTH_TRIM_s 3          /**< COMP: LPM_BIAS_WIDTH_TRIM shift */
+#define ADI_4_AUX_LPMBIAS_LPM_TRIM_IOUT_m    0x0000003F /**< LPMBIAS: LPM_TRIM_IOUT mask */
+#define ADI_4_AUX_LPMBIAS_LPM_TRIM_IOUT_s    0          /**< LPMBIAS: LPM_TRIM_IOUT shift */
 /** @} */
 
 /**
@@ -462,12 +462,12 @@ typedef struct {
  */
 #define ADI_4_AUX            ((adi_4_aux_regs_t *) (ADI_4_AUX_BASE))
 /**
- * @brief   ADI_4_AUX register bank
+ * @brief   ADI_4_AUX register bank for masked 8-bit access
  */
 #define ADI_4_AUX_M8         ((adi_4_aux_regs_m8_t *) (ADI_4_AUX_BASE_M8))
 
 /**
- * @brief   Semamphore used for ADDI
+ * @brief   Semaphore used for ADDI
  */
 #define ADDI_SEM             AUX_SMPH->SMPH0
 
