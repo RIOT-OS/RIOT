@@ -18,6 +18,8 @@
  */
 
 #include <errno.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "nimble_riot.h"
@@ -31,10 +33,10 @@
 #include "services/gatt/ble_svc_gatt.h"
 
 #if IS_USED(MODULE_STDIO_NIMBLE_DEBUG)
-#include <stdarg.h>
-#include "stdio_uart.h"
-#include "periph/uart.h"
-#endif /* IS_USED(MODULE_STDIO_NIMBLE_DEBUG) */
+#  include "macros/utils.h"
+#  include "stdio_uart.h"
+#  include "periph/uart.h"
+#endif
 
 #include "stdio_base.h"
 #include "stdio_nimble.h"
@@ -72,24 +74,25 @@ static struct ble_npl_event _send_stdout_ev;
 static struct ble_npl_callout _send_stdout_callout;
 
 #if IS_USED(MODULE_STDIO_NIMBLE_DEBUG)
-#define DEBUG_PRINTF_BUFSIZE  512
-#define PREFIX_STDIN    "\nSTDIN: "
-#define PREFIX_STDOUT   "STDOUT: "
+/* The console itself is mirrored to stdio_uart by stdio_dispatch. The events
+ * of stdio_nimble must bypass stdio, they would be sent via BLE otherwise and
+ * cause new events. Only called from the NimBLE host thread. */
+static void _debug_printf(const char *fmt, ...)
+{
+    static char buf[64];
+    va_list args;
 
-static char _debug_printf_buf[DEBUG_PRINTF_BUFSIZE];
-#endif /* IS_USED(MODULE_STDIO_NIMBLE_DEBUG) */
+    va_start(args, fmt);
+    int len = vsnprintf(buf, sizeof(buf), fmt, args);
+    va_end(args);
 
-#if IS_USED(MODULE_STDIO_NIMBLE_DEBUG)
-#define _debug_printf(...) \
-    do { \
-        unsigned state = irq_disable(); \
-        int rc = snprintf(_debug_printf_buf, DEBUG_PRINTF_BUFSIZE, __VA_ARGS__); \
-        uart_write(STDIO_UART_DEV, (const uint8_t *)_debug_printf_buf, rc); \
-        irq_restore(state); \
-    } while(0)
+    if (len > 0) {
+        uart_write(STDIO_UART_DEV, (const uint8_t *)buf, MIN((size_t)len, sizeof(buf) - 1));
+    }
+}
 #else
-#define _debug_printf(...) (void)0
-#endif
+#  define _debug_printf(...) (void)0
+#endif /* IS_USED(MODULE_STDIO_NIMBLE_DEBUG) */
 
 /**
  * @brief UUID for stdio service (value: e6d54866-0292-4779-b8f8-c52bbec91e71)
@@ -326,10 +329,6 @@ static int gatt_svr_chr_access_stdin(
 
 static void _init(void)
 {
-#if IS_USED(MODULE_STDIO_NIMBLE_DEBUG)
-    uart_init(STDIO_UART_DEV, STDIO_UART_BAUDRATE, NULL, NULL);
-#endif
-
     ble_npl_event_init(&_send_stdout_ev, _send_stdout, NULL);
     ble_npl_callout_init(&_send_stdout_callout, nimble_port_get_dflt_eventq(),
                          _send_stdout, NULL);
@@ -337,14 +336,6 @@ static void _init(void)
 
 static ssize_t _write(const void *buffer, size_t len)
 {
-#if IS_USED(MODULE_STDIO_NIMBLE_DEBUG)
-    unsigned state = irq_disable();
-    uart_write(STDIO_UART_DEV, (const uint8_t *)PREFIX_STDOUT, strlen(PREFIX_STDOUT));
-    uart_write(STDIO_UART_DEV, (const uint8_t *)buffer, len);
-    uart_write(STDIO_UART_DEV, (const uint8_t *)"\n", 1);
-    irq_restore(state);
-#endif
-
     unsigned int consumed = tsrb_add(&_tsrb_stdout, buffer, len);
 
     /* While an indication is in flight (STDIO_NIMBLE_SENDING), its

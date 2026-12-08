@@ -62,7 +62,8 @@ ifneq (,$(filter stdio_nimble,$(USEMODULE)))
   USEMODULE += nimble_svc_gap
   USEMODULE += nimble_svc_gatt
   ifneq (,$(filter stdio_nimble_debug,$(USEMODULE)))
-    FEATURES_REQUIRED += periph_uart
+    # mirror the console to the UART (via stdio_dispatch), events are added
+    USEMODULE += stdio_uart
   endif
 endif
 

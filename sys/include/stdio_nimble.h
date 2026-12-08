@@ -156,6 +156,29 @@
  * >
  * ```
  *
+ * ## Debugging
+ *
+ * The `stdio_nimble` module provides a pseudomodule for debugging called `stdio_nimble_debug`.
+ * It can be used by adding the following line to the Makefile:
+ * ```make
+ * USEMODULE += stdio_nimble_debug
+ * ```
+ *
+ * The debug module adds `stdio_uart`, so `stdio_dispatch` mirrors the console
+ * to the `stdio` UART: all output is written to the UART as well, and input
+ * from the UART is accepted alongside the input via BLE. In addition, BLE GAP
+ * events such as `BLE_GAP_EVENT_CONNECT` and `BLE_GAP_EVENT_SUBSCRIBE` are
+ * printed to the UART only, which can be used to debug the establishing of a
+ * BLE connection.
+ *
+ * On most boards, the `stdio` UART is `UART(0)`. For example for the Nordic Semiconductor
+ * nRF52840DK development board, this is the UART connected to the built-in J-Link
+ * programmer and can be used with the `make term` target.
+ *
+ * **NOTE:** The UART output is synchronous, which slows down every thread that
+ * prints. The events are formatted with `vsnprintf` in the NimBLE host thread,
+ * which therefore might require more stack.
+ *
  * @{
  * @file
  *
