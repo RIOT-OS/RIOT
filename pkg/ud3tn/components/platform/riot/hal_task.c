@@ -44,6 +44,7 @@ enum ud3tn_result hal_task_create(
     bool detach,
     TaskIdentifier_t *task_id)
 {
+    (void)detach;
     struct task_description *desc = malloc(sizeof(*desc));
     char *stack = malloc(THREAD_STACKSIZE_DEFAULT);
 
