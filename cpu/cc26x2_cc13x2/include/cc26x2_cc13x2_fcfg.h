@@ -32,8 +32,8 @@ typedef struct {
     reg32_t HPOSC_MEAS_3; /**< Internal */
     reg32_t HPOSC_MEAS_2; /**< Internal */
     reg32_t HPOSC_MEAS_1; /**< Internal */
-    reg32_t CONFIG_FE_CC26; /**< Internal */
-    reg32_t CONFIG_FE_CC13; /**< Internal */
+    reg32_t CONFIG_CC26_FE; /**< Internal */
+    reg32_t CONFIG_CC13_FE; /**< Internal */
     reg32_t CONFIG_RF_COMMON; /**< Internal */
     reg32_t CONFIG_SYNTH_DIV2_CC26_2G4; /**< Config of synthesizer in divide-by-2-mode */
     reg32_t CONFIG_SYNTH_DIV2_CC13_2G4; /**< Config of synthesizer in divide-by-2-mode */
@@ -104,15 +104,16 @@ typedef struct {
     reg32_t FREQ_OFFSET; /**< Internal */
     reg32_t __reserved15; /**< Reserved */
     reg32_t MISC_OTP_DATA_1; /**< Internal */
-    reg32_t __reserved16[0xC]; /**< Reserved */
+    reg32_t __reserved16[0xD]; /**< Reserved */
     reg32_t SHDW_DIE_ID_0; /**< Shadow of JTAG_TAP::EFUSE::DIE_ID_0.* */
     reg32_t SHDW_DIE_ID_1; /**< Shadow of JTAG_TAP::EFUSE::DIE_ID_1.* */
     reg32_t SHDW_DIE_ID_2; /**< Shadow of JTAG_TAP::EFUSE::DIE_ID_2.* */
     reg32_t SHDW_DIE_ID_3; /**< Shadow of JTAG_TAP::EFUSE::DIE_ID_3.* */
-    reg32_t __reserved17[0x7]; /**< Reserved */
+    reg32_t __reserved17[0x6]; /**< Reserved */
     reg32_t SHDW_OSC_BIAS_LDO_TRIM; /**< Internal */
     reg32_t SHDW_ANA_TRIM; /**< Internal */
-    reg32_t __reserved18[0x3]; /**< Reserved */
+    reg32_t __reserved18[0x2]; /**< Reserved */
+    reg32_t OSC_CONF1; /**< Oscillator configuration */
     reg32_t DAC_BIAS_CNF; /**< Internal */
     reg32_t __reserved19[0x2]; /**< Reserved */
     reg32_t TFW_PROBE; /**< Internal */

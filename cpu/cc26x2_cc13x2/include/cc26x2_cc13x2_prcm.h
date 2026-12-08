@@ -321,7 +321,7 @@ typedef struct {
     reg32_t MCUSRAMCFG; /**< MCU SRAM configuration */
     reg32_t __reserved14; /**< Reserved */
     reg32_t RAMRETEN; /**< memory retention control */
-    reg32_t __reserved15[27]; /**< Reserved */
+    reg32_t __reserved15[26]; /**< Reserved */
     reg32_t OSCIMSC; /**< oscillator interrupt mask */
     reg32_t OSCRIS; /**< oscillator raw interrupt status */
     reg32_t OSCICR; /**< oscillator raw interrupt clear */
