@@ -4,16 +4,10 @@ INCLUDES += -I$(RIOTBASE)/pkg/ud3tn/include
 INCLUDES += -I$(UD3TN_SRC_DIR)/include
 INCLUDES += -I$(UD3TN_SRC_DIR)/generated
 INCLUDES += -I$(UD3TN_SRC_DIR)/external/util/include
-INCLUDES += -I$(PKGDIRBASE)/nanopb
-INCLUDES += -I$(PKGDIRBASE)/tinycbor/src
 
-
-CFLAGS += -DCBOR_NO_FLOATING_POINT
 CFLAGS += -DPLATFORM_RIOT
 
-# AAP2 agent: enabled by default, disable with UD3TN_AAP2=0
-UD3TN_AAP2 ?= 1
-ifneq (0,$(UD3TN_AAP2))
+ifneq (,$(filter ud3tn_aap2,$(USEMODULE)))
   CFLAGS += -DUD3TN_AAP2=1
 endif
 

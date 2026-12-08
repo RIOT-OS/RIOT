@@ -13,8 +13,12 @@ CFLAGS += -Wno-unused-function
 UD3TN_SRC_DIR = $(PKG_SOURCE_DIR)
 UD3TN_RIOT_DIR = $(RIOTBASE)/pkg/ud3tn
 
-UD3TN_COMPONENTS =  ud3tn_util ud3tn_aap ud3tn_aap2 ud3tn_agents ud3tn_bundle6 ud3tn_bundle7 ud3tn_cla \
-                   ud3tn_cla_riot ud3tn_platform ud3tn_spp ud3tn_ud3tn ud3tn_aap2generated
+UD3TN_COMPONENTS =  ud3tn_util ud3tn_agents ud3tn_bundle6 ud3tn_bundle7 ud3tn_cla \
+                   ud3tn_cla_riot ud3tn_platform ud3tn_spp ud3tn_ud3tn 
+
+ifneq (,$(filter ud3tn_aap2,$(USEMODULE)))
+  UD3TN_COMPONENTS += ud3tn_aap2 ud3tn_aap2generated
+endif
 
 .PHONY: all $(UD3TN_COMPONENTS)
 
@@ -29,18 +33,9 @@ ud3tn_cla_riot:
 ud3tn_platform:
 	$(QQ)"$(MAKE)" -C $(UD3TN_RIOT_DIR)/components/platform/riot UD3TN_SRC_DIR=$(UD3TN_SRC_DIR)
 
-
-
 ud3tn_util:
 	$(QQ)"$(MAKE)" -C $(UD3TN_SRC_DIR)/external/util/src \
         -f $(RIOTBASE)/Makefile.base MODULE=ud3tn_util
-
-ud3tn_aap:
-	$(QQ)"$(MAKE)" -C $(UD3TN_SRC_DIR)/components/aap \
-        -f $(RIOTBASE)/Makefile.base MODULE=ud3tn_aap
-
-
-
 
 ud3tn_agents:
 	$(QQ)"$(MAKE)" -C $(UD3TN_SRC_DIR)/components/agents -f $(RIOTBASE)/Makefile.base MODULE=ud3tn_agents
