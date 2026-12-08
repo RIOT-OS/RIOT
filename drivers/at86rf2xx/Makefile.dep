@@ -16,3 +16,8 @@ ifeq (,$(filter at86rfa1 at86rfr2,$(USEMODULE)))
   FEATURES_REQUIRED += periph_gpio_irq
   FEATURES_REQUIRED += periph_spi
 endif
+
+# needed for RFR2 timestamp sampling
+ifneq (,$(filter ieee802154_rx_timestamp,$(USEMODULE)))
+  FEATURES_REQUIRED += periph_rtt
+endif

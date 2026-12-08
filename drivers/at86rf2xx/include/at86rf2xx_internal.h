@@ -327,7 +327,7 @@ static inline uint32_t reg32_read(volatile uint8_t *reg_ll)
 static inline uint32_t at86rf2xx_get_sc(const at86rf2xx_t *dev)
 {
     (void) dev;
-    return reg32_read(&SCCNTLL);
+    return reg32_read(&SCTSRLL);
 }
 
 /* Symbol counter frequency is 62500Hz. One symbol counter tick is 16us = 16000 ns*/
