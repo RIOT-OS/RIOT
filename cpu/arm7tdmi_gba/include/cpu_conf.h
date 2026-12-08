@@ -68,12 +68,12 @@ extern "C"
 /**
  * @brief   Stack size used for the supervisor mode (SVC) stack
  */
-#define SVC_STACKSIZE (400)
+#define SVC_STACKSIZE (64)
 
 /**
  * @brief   Stack size used for the user mode/kernel init stack
  */
-#define USR_STACKSIZE (64)
+#define USR_STACKSIZE (128)
 
 /**
  * @brief   The CPU has 2 blocks of SRAM at different addresses.

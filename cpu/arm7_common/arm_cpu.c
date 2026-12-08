@@ -34,6 +34,20 @@ __attribute__((used, section(".svc_stack"), aligned(4))) uint8_t svc_stack[ISR_S
 #error "ISR_STACKSIZE must be a multiple of 4"
 #endif
 
+extern NORETURN void cpu_switch_context_exit_arm(void);
+
+/* Called in ARM mode */
+NORETURN __attribute__((target("arm"), naked, noinline)) void _switch_to_arm(void)
+{
+    cpu_switch_context_exit_arm();
+}
+
+/* Called in thumb mode */
+NORETURN __attribute__((naked)) void cpu_switch_context_exit(void)
+{
+    _switch_to_arm();
+}
+
 /*----------------------------------------------------------------------------
  * Processor specific routine - here for ARM7
  * sizeof(void*) = sizeof(int)
