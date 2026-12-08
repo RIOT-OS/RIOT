@@ -196,7 +196,17 @@ static void _send_stdout(struct ble_npl_event *ev)
         return;
     }
 
-    int to_send = tsrb_peek(&_tsrb_stdout, _stdout_write_buf, sizeof(_stdout_write_buf));
+    /* an indication must fit into a single ATT PDU, NimBLE truncates it otherwise */
+    size_t max_len = ble_att_mtu(_conn_handle);
+    if (max_len <= 3) {
+        return;
+    }
+    max_len -= 3;
+    if (max_len > sizeof(_stdout_write_buf)) {
+        max_len = sizeof(_stdout_write_buf);
+    }
+
+    int to_send = tsrb_peek(&_tsrb_stdout, _stdout_write_buf, max_len);
     if (to_send <= 0) {
         return;
     }

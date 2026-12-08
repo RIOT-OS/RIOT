@@ -24,6 +24,8 @@
  * stdin is writable and the characteristic for stdout uses the indicate
  * mechanism to publish the system's output to a connected device. Data is
  * sent out asynchronously by the NimBLE host thread, one indication at a time.
+ * Each indication carries at most ATT_MTU - 3 bytes, so clients should request
+ * a larger MTU for better throughput.
  *
  * To use this module, add
  * ```
