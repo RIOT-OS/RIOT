@@ -22,6 +22,7 @@
 #include <stdlib.h>
 
 #include "modules.h"
+#include "time_units.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -336,17 +337,17 @@ static inline uint32_t lora_bw_to_hz(lora_bw_t bw)
  * @param[in] bw        bandwidth
  * @param[in] symbols   number of symbols
  *
- * @return  the duration of @p symbols symbols, in milliseconds
+ * @return  the duration of @p symbols symbols, in microseconds
  * @retval  0 if @p bw is unknown
  */
-static inline uint32_t lora_symbol_to_msec(uint8_t sf, lora_bw_t bw, uint16_t symbols)
+static inline uint32_t lora_symbol_to_usec(uint8_t sf, lora_bw_t bw, uint16_t symbols)
 {
     uint32_t bw_hz = lora_bw_to_hz(bw);
 
     if (bw_hz == 0) {
         return 0;
     }
-    return ((uint64_t)symbols * (1UL << sf) * 1000) / bw_hz;
+    return ((uint64_t)symbols * (1UL << sf) * US_PER_SEC) / bw_hz;
 }
 
 /**
@@ -360,7 +361,7 @@ static inline uint32_t lora_symbol_to_msec(uint8_t sf, lora_bw_t bw, uint16_t sy
  */
 static inline bool lora_ldro_required(uint8_t sf, lora_bw_t bw)
 {
-    return lora_symbol_to_msec(sf, bw, 1) >= 16;
+    return lora_symbol_to_usec(sf, bw, 1) >= (16 * US_PER_MS);
 }
 
 /**
