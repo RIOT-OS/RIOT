@@ -7,11 +7,6 @@
 		   <instance XML_version="1.2" href="drivers/tixds510cs_dap.xml" id="drivers" xml="tixds510cs_dap.xml" xmlpath="drivers"/>
 		   <instance XML_version="1.2" href="drivers/tixds510cortexM.xml" id="drivers" xml="tixds510cortexM.xml" xmlpath="drivers"/>
 
-                  <property Type="choicelist" Value="1" id="Debug Probe Selection">
-  <choice Name="Select by serial number" value="0">
-    <property Type="stringfield" Value="L41003KF" id="-- Enter the serial number"/>
-  </choice>
-</property>
                   <property id="Power Selection" Type="choicelist" Value="1">
   <choice Name="Target supplied power" value="0">
     <property id="Voltage Selection" Type="choicelist" Value="1">
