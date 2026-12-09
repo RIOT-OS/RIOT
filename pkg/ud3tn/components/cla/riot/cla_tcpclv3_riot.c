@@ -8,7 +8,7 @@
 #include "bundle6/parser.h"
 #include "bundle6/sdnv.h"
 #include "bundle7/parser.h"
-#include "net/ipv4/addr.h"
+#include "net/ipv6/addr.h"
 
 #include "platform/hal_io.h"
 #include "platform/hal_queue.h"
@@ -25,7 +25,6 @@
 #include "net/sock/tcp.h"
 #include "net/sock/util.h"
 #include "net/af.h"
-#include "net/gnrc/tcp.h"
 
 
 #include <errno.h>
