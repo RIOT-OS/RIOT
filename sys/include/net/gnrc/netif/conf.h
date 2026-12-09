@@ -84,14 +84,17 @@ extern "C" {
  * confirmation means that the medium was busy, e.g. CSMA-CA failed after the
  * lower layer already retried according to its configuration. The packet is
  * then queued again and retried after @ref CONFIG_GNRC_NETIF_PKTQ_TIMER_US,
- * but at most this number of times, before it is dropped. The default
- * corresponds to the default of macMaxFrameRetries of IEEE 802.15.4. With 0,
- * the packet is dropped right away.
+ * but at most this number of times, before it is dropped. With the default
+ * of 0, the packet is dropped right away, as with
+ * @ref NETDEV_EVENT_TX_MEDIUM_BUSY of the legacy netdev API, and retransmission
+ * is left to higher layers. A value greater than 0 can reduce packet loss if
+ * the medium is busy for short periods only, e.g. when the radio is shared
+ * with other radio technologies, but adds a few bytes per interface.
  *
  * @see         net_gnrc_netif_pktq
  */
 #ifndef CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES
-#  define CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES   (3U)
+#  define CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES   (0U)
 #endif
 
 /**
