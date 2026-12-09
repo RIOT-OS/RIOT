@@ -39,7 +39,7 @@
 #define TCPCLV3_ACCEPT_POLL_MS (100U)
 #define LISTEN_QUEUE_SIZE 4
 /*
-* The length of the queue depends on the CFLAG “DCONFIG_GNRC_TCP_RCV_BUFFERS.” 
+* The length of the queue depends on the CFLAG "DCONFIG_GNRC_TCP_RCV_BUFFERS." 
 * The longer the queue, the more RCV_BUFFERS are required, 
 * which leads to higher RAM usage.
 */
@@ -962,23 +962,10 @@ static void tcpclv3_begin_packet(struct cla_link *link, size_t length, char *cla
         );
 
     int sdnv_len = sdnv_write_u32(&header_buffer[1], length);
-    /*
-     * LOGF_INFO(
-     *     "TCPCLv3: Sending segment header for %lu byte bundle to %s",
-     *     (unsigned long)length,
-     *     param->cla_addr ? param->cla_addr : "<unknown>"
-     * );
-     */
-    /*
-     * LOGF_INFO("TCPCLv3: Segment header: type=0x%02X, length=%d",
-     *            header_buffer[0], sdnv_len);
-     */
+
     if (tcpclv3_send_all(&param->socket, header_buffer, sdnv_len + 1) < 0) {
         LOGF_ERROR("%s", "TCPCLv3: send(segment_header) failed");
         link->config->vtable->cla_disconnect_handler(link);
-    }
-    else {
-        /* LOGF_INFO("%s", "TCPCLv3: Segment header sent successfully"); */
     }
 }
 
@@ -999,19 +986,9 @@ static void tcpclv3_send_packet_data(
 
     ASSERT(param->state == TCPCLV3_ESTABLISHED);
 
-    /*
-     * LOGF_INFO(
-     *     "TCPCLv3: Sending %lu payload bytes to %s",
-     *     (unsigned long)length,
-     *     param->cla_addr ? param->cla_addr : "<unknown>"
-     * );
-     */
     if (tcpclv3_send_all(&param->socket, data, length) < 0) {
         LOGF_ERROR("%s", "TCPCLv3: send() failed");
         link->config->vtable->cla_disconnect_handler(link);
-    }
-    else {
-        /* LOGF_INFO("%s", "TCPCLv3: Payload sent successfully"); */
     }
 }
 
