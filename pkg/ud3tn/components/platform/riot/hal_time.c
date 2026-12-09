@@ -10,15 +10,13 @@
 #include "platform/hal_time.h"
 #include "platform/hal_semaphore.h"
 
-#include <ztimer.h>
-
-#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include <time.h>
+#include <ztimer.h>
 
 static Semaphore_t time_string_semph;
 
