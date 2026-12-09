@@ -87,10 +87,6 @@ static _lock_t *__malloc_static_object = NULL;
 #define _lock_critical_exit()
 
 #else
-
-/* Operations with recursive locking variable operations have to be guarded
- * for the ESP32x SoCs by disabling interrupts to prevent unwanted context
- * switches. */
 #define _lock_critical_enter()  uint32_t __lock_state = irq_disable();
 #define _lock_critical_exit()   irq_restore(__lock_state);
 
@@ -229,13 +225,14 @@ void IRAM_ATTR _lock_acquire_recursive(_lock_t *lock)
         assert(*lock != 0);
     }
 
-    _lock_critical_enter();
+    /* rmutex_lock() must not be called with interrupts disabled: if the
+     * rmutex is held by another thread, the calling thread has to block.
+     * With interrupts disabled, the context switch is only pended and
+     * rmutex_lock() returns without the calling thread owning the mutex. */
 
     /* disable warning about increasing cast alignment from 4 to 8 via
      * intermediate cast to uintptr_t */
     rmutex_lock((rmutex_t *)(uintptr_t)*lock);
-
-    _lock_critical_exit();
 }
 
 int IRAM_ATTR _lock_try_acquire(_lock_t *lock)
