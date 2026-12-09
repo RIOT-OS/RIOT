@@ -445,7 +445,7 @@ void sx126x_set_lora_iq_invert(sx126x_t *dev, bool iq_invert);
  * @param[in] tx_power_dbm              Transmission power in dBm
  *
  * @return the PA configuration
- * @return NULL if no configuration is feasible for the given TX power
+ * @retval NULL if no configuration is feasible for the given TX power
  */
 const sx126x_pa_cfg_params_t *sx126x_get_default_pa_cfg(sx126x_t *dev, int8_t tx_power_dbm);
 
