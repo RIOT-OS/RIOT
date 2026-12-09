@@ -258,9 +258,7 @@ get_supported_boards() {
         export BOARDS="${QUICKBUILD_BOARDS}"
     fi
 
-    # The `info-boards-supported` target supports multithreading, but
-    # using too many threads causes it to become flaky in CI.
-    local boards="$(make --no-print-directory -C$appdir -j2 info-boards-supported 2>/dev/null || echo broken)"
+    local boards="$(make --no-print-directory -C$appdir -j info-boards-supported 2>/dev/null || echo broken)"
 
     export BOARDS="${BOARDS_}"
 
@@ -488,7 +486,7 @@ run_test() {
     hook run_test_pre
 
     # do flashing and building of termdeps simultaneously
-    BOARD=$board TOOLCHAIN=${toolchain} make -C$appdir flash-only termdeps -j2
+    BOARD=$board TOOLCHAIN=${toolchain} make -C$appdir flash-only termdeps -j
     RES=$?
     if [ $RES -ne 0 ]; then
         error "- flashing failed!"
