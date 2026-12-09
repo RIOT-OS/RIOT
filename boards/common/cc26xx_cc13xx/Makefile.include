@@ -20,13 +20,21 @@ UNIFLASH_CONFIG ?= $(RIOTBOARD)/common/cc26xx_cc13xx/dist
 UNIFLASH_POST_FLASH_CMD ?= PinReset
 
 OPENOCD_DEBUG_ADAPTER ?= xds110
-# Work around a bug in the CC26xx / CC13xx that is triggered by 'reset halt'.
-# This results in the CC26xx / CC13xx being flash-able again, but it may race
-# against the target firmware installing IRQ handlers that may trigger while
-# the device is being flashed, which is bound to cause unpleasantness. But
-# flashing working fine most of the time is better than flashing working not
-# at all...
-OPENOCD_CMD_RESET_HALT ?= -c 'halt'
+ifeq (cc26x2_cc13x2,$(CPU))
+  # OpenOCD runs its flash helper with the stack pointer left by the reset,
+  # which points into the helper itself, so move it to the end of the RAM.
+  # Remove this once https://review.openocd.org/c/openocd/+/10348 is merged and
+  # released, and ask for that OpenOCD version in the documentation.
+  OPENOCD_PRE_FLASH_CMDS += -c 'reg sp 0x20014000'
+else
+  # Work around a bug in the CC26x0 / CC13x0 that is triggered by 'reset halt'.
+  # This results in the CC26x0 / CC13x0 being flash-able again, but it may race
+  # against the target firmware installing IRQ handlers that may trigger while
+  # the device is being flashed, which is bound to cause unpleasantness. But
+  # flashing working fine most of the time is better than flashing working not
+  # at all...
+  OPENOCD_CMD_RESET_HALT ?= -c 'halt'
+endif
 
 # CPU_MODEL can be a family name (cc26x0f128) or a chip name (cc1312r1f3):
 # the family comes from CPU, the model only tells a CC13xx from a CC26xx
