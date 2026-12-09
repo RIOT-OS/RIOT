@@ -30,7 +30,7 @@
 #define LOCAL_EID "dtn://node-a.dtn/"
 #endif
 
-// Define your generated 64-bit ULA Prefix (fd00::/64)
+/*Define your generated 64-bit ULA Prefix (fd00::/64)*/
 #define ULA_PREFIX      "fd12:dead:beef:1::"
 #define ULA_PREFIX_LEN  64
 
@@ -92,7 +92,6 @@ static void chat_callback(struct bundle_adu data, void *param, const void *bp_co
 static void dtn_chat_thread(void *arg)
 {
     (void)arg;
-    ztimer_sleep(ZTIMER_MSEC, 2000);
 
     const struct agent chat_agent = {
         .sink_identifier = CHAT_SINK_ID,
@@ -103,53 +102,27 @@ static void dtn_chat_thread(void *arg)
     bundle_processor_perform_agent_action(bundle_agent_interface.bundle_signaling_queue,
                                           BP_SIGNAL_AGENT_REGISTER, /* Register agent */
                                           chat_agent, false);
-// #if defined(NODE_A) || defined(NODE_A_ESP32)
-//     add_route(CHAT_SINK_ID, PEER_IP, PEER_PORT, PEER_EID);
-// #endif
-// #if defined(NODE_B) || defined(NODE_B_ESP32)
-//     add_route(CHAT_SINK_ID, PEER_IP_C, PEER_PORT_C, PEER_EID_C);
-//     //add_route(CONFIG_AGENT_ID, PEER_IP, PEER_PORT, PEER_EID);
-//     add_route(CHAT_SINK_ID, PEER_IP, PEER_PORT, PEER_EID);
-//     advertise_route(PEER_IP, PEER_PORT, CONFIG_AGENT_ID, PEER_EID, LOCAL_EID,
-//                     LOCAL_IP, LOCAL_PORT, CHAT_SINK_ID, PEER_EID_C);
-//     // advertise_route(PEER_IP_C, PEER_PORT_C, CONFIG_AGENT_ID, PEER_EID_C, LOCAL_IP, LOCAL_PORT,
-//     //                 CHAT_SINK_ID, PEER_EID);
-// #endif
 
-    printf("DTN Chat Thread gestartet.\n");
+    printf("DTN Chat Thread started.\n");
 
-    // int counter = 0;
-    // char payload[128];
-    while (1) {
-// #if defined(NODE_A) || defined(NODE_A_ESP32)
-//         if (counter % 2 == 0) {
-//             snprintf(payload, sizeof(payload), "Hello World | Counter: %d", ++counter);
-//             send_chat_message(payload, PEER_EID);
-//         }
-//         else {
-//             snprintf(payload, sizeof(payload), "Hello World | Counter: %d", ++counter);
-//             send_chat_message(payload, PEER_EID_C);
-//         }
-// #endif
-// #if defined(NODE_B) || defined(NODE_B_ESP32)
-//         snprintf(payload, sizeof(payload), "Hello World | Counter: %d", ++counter);
-//         send_chat_message(payload, PEER_EID);
-// #endif
-        ztimer_sleep(ZTIMER_MSEC, 5000); // send every 5 seconds
-    }
 }
 
 void send_chat_message(const char *message, const char *peer_eid)
 {
+    if(!dtn_started) {
+        return;
+    }
     char dest_eid[128];
     char payload[256];
 
     snprintf(dest_eid, sizeof(dest_eid), "%schat", peer_eid);
-    snprintf(payload, sizeof(payload), "%s  SRC: %s, DST: %s", message, LOCAL_EID, dest_eid); 
+    snprintf(payload, sizeof(payload), "%s  SRC: %s, DST: %s", message, bundle_agent_interface.local_eid, dest_eid); 
     printf("[DTN SEND] %s\n", payload);
 
     char *p_copy = strdup(payload);
-
+    if (!p_copy) {
+        return;
+    }
     agent_create_forward_bundle(&bundle_agent_interface, 7, CHAT_SINK_ID, dest_eid,
                                 hal_time_get_timestamp_ms(), 0, 60000, p_copy, strlen(p_copy), 0);
 }
@@ -160,10 +133,13 @@ void advertise_route(const char *peer_ip, const char *peer_port, const char *pee
                      const char *advertise_sink_id, const char *advertise_eid)
 {
     char config_eid[128];
-    char dest_eid[128];
     char advertise_cla[64];
     char advertise_dest_eid[128];
     char config_cmd[320];
+
+    if(!dtn_started) {
+        return;
+    }
 
     if (!peer_ip || !peer_port || !peer_sink_id || !peer_eid ||
         !advertise_node_eid || !advertise_ip || !advertise_port ||
@@ -173,7 +149,6 @@ void advertise_route(const char *peer_ip, const char *peer_port, const char *pee
 
     /* The route is advertised to the peer's config agent. */
     snprintf(config_eid, sizeof(config_eid), "%s%s", peer_eid, CONFIG_AGENT_ID);
-    snprintf(dest_eid, sizeof(dest_eid), "%s%s", peer_eid, peer_sink_id);
     snprintf(advertise_dest_eid, sizeof(advertise_dest_eid), "%s%s", advertise_eid,
              advertise_sink_id);
     snprintf(advertise_cla, sizeof(advertise_cla), "tcpclv3-riot:[%s]:%s", advertise_ip,
@@ -198,7 +173,7 @@ void advertise_route(const char *peer_ip, const char *peer_port, const char *pee
     payload[0] = 0x31; /* ROUTER_COMMAND_ADD */
     memcpy(&payload[1], config_cmd, cmd_len);
 
-    agent_create_forward_bundle(&bundle_agent_interface, 7, (char *)peer_sink_id, config_eid,
+    agent_create_forward_bundle(&bundle_agent_interface, 7, peer_sink_id, config_eid,
                                 hal_time_get_timestamp_ms(), 0, 60000, payload, payload_len, 0);
 
     printf("> Route for %s sent to %s via the configuration agent (%s).\n", advertise_dest_eid,
@@ -208,11 +183,15 @@ void advertise_route(const char *peer_ip, const char *peer_port, const char *pee
 void add_route(const char *sink_id, const char *peer_ip, const char *peer_port,
                const char *peer_eid)
 {
+    if(!dtn_started) {
+        return;
+    }
+
     char dest_eid[128];
     char config_eid[128];
 
     snprintf(dest_eid, sizeof(dest_eid), "%s%s", peer_eid, sink_id);
-    snprintf(config_eid, sizeof(config_eid), "%s%s", LOCAL_EID, CONFIG_AGENT_ID);
+    snprintf(config_eid, sizeof(config_eid), "%s%s", bundle_agent_interface.local_eid, CONFIG_AGENT_ID);
 
     {
         char peer_cla[64];
@@ -234,7 +213,7 @@ void add_route(const char *sink_id, const char *peer_ip, const char *peer_port,
             payload[0] = 0x31;
             memcpy(&payload[1], config_cmd, cmd_len);
 
-            agent_create_forward_bundle(&bundle_agent_interface, 7, sink_id, config_eid, /* [-Wdiscarded-qualifiers] with sink_id. agent_create_forward_bundle expects a non-const char * */
+            agent_create_forward_bundle(&bundle_agent_interface, 7, sink_id, config_eid,
                                         hal_time_get_timestamp_ms(), 0, 60000, payload, payload_len,
                                         0);
 
@@ -309,7 +288,7 @@ static int _start_dtn(int argc, char **argv)
 {
     if (argc < 3 || argc > 4) {
         printf("Usage: %s <eid> <cla_options> <remote_config>[on|off]\n"
-               "Example: %s dtn://node-a.dtn/ tcpclv3-riot:*,4556 on\n", argv[0],argv[0]); /*[-Wformat=security]*/
+               "Example: %s dtn://node-a.dtn/ tcpclv3-riot:*,4556 on\n", argv[0],argv[0]); 
         return 1;
     }
 
@@ -346,15 +325,24 @@ static int start_dtn(const struct dtn_config_t *config)
         return 1;
     }
 
+    char *eid_copy = strdup(config->eid);
+    char *cla_copy = strdup(config->cla_options);
+    if (!eid_copy || !cla_copy) {
+        free(eid_copy);
+        free(cla_copy);
+        puts("Out of memory.");
+        return 1;
+    }
+
     char *ud3tn_argv[7];
     /*char *ud3tn_argv[9];*/
     int ud3tn_argc = 0;
 
     ud3tn_argv[ud3tn_argc++] = "ud3tn";
     ud3tn_argv[ud3tn_argc++] = "-e";
-    ud3tn_argv[ud3tn_argc++] = config->eid;
+    ud3tn_argv[ud3tn_argc++] = eid_copy;
     ud3tn_argv[ud3tn_argc++] = "-c";
-    ud3tn_argv[ud3tn_argc++] = config->cla_options;
+    ud3tn_argv[ud3tn_argc++] = cla_copy;
     /*"-L" option for log level*/
     /*ud3tn_argv[ud3tn_argc++] = "-L";*/
     /*ud3tn_argv[ud3tn_argc++] = "3";*/
@@ -368,6 +356,8 @@ static int start_dtn(const struct dtn_config_t *config)
 
     const struct ud3tn_cmdline_options *options =
         parse_cmdline(ud3tn_argc, ud3tn_argv);
+    free(eid_copy);
+    free(cla_copy);
     if (!options) {
         puts("Invalid uD3TN configuration.");
         return 1;
@@ -432,7 +422,7 @@ int main(void)
     }
 #endif
 
-    char line_buf[256]; /*_advertise_route command woulde overflow with SHELL_DEFAULT_BUFSIZE*/
+    char line_buf[256]; /*_advertise_route command would overflow with SHELL_DEFAULT_BUFSIZE*/
     msg_init_queue(_main_msg_queue, MAIN_MSG_QUEUE_SIZE);
     shell_run(NULL, line_buf, sizeof(line_buf));
 
