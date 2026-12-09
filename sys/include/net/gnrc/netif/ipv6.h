@@ -52,14 +52,19 @@ extern "C" {
 #define GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_TENTATIVE        (0x07U)
 
 /**
+ * @brief   Preferred address state (valid and preferred)
+ */
+#define GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED        (0x08U)
+
+/**
  * @brief   Deprecated address state (still valid, but not preferred)
  */
-#define GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_DEPRECATED       (0x08U)
+#define GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_DEPRECATED       (0x10U)
 
 /**
  * @brief   Valid address state
  */
-#define GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID            (0x10U)
+#define GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID            (0x18U)
 
 /**
  * @brief   Address is an anycast address
