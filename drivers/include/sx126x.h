@@ -215,7 +215,7 @@ const sx126x_pa_cfg_params_t *sx1268_get_nominal_hpa_config(void);
  *
  * @param[in]   Transmission power
  *
- * @return whether the power is valid
+ * @return true if the power is valid, false otherwise
  */
 static inline bool sx126x_lpa_power_is_valid(int8_t tx_power_dbm)
 {
@@ -228,7 +228,7 @@ static inline bool sx126x_lpa_power_is_valid(int8_t tx_power_dbm)
  *
  * @param[in]   Transmission power
  *
- * @return whether the power is valid
+ * @return true if the power is valid, false otherwise
  */
 static inline bool sx126x_hpa_power_is_valid(int8_t tx_power_dbm)
 {
