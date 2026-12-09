@@ -22,7 +22,7 @@ struct available_cla_list_entry {
         const struct bundle_agent_interface *bundle_agent_interface);
 };
 
-const struct available_cla_list_entry AVAILABLE_CLAS[] = {
+static const struct available_cla_list_entry AVAILABLE_CLAS[] = {
     { "tcpclv3-riot", &tcpclv3_riot_create },
 };
 
