@@ -69,6 +69,10 @@ void _auto_configure_addr(gnrc_netif_t *netif, const ipv6_addr_t *pfx,
         new_address = true;
 #endif  /* CONFIG_GNRC_IPV6_NIB_6LN */
     }
+    else if (netif->ipv6.addrs_flags[idx] & GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_DEPRECATED) {
+        netif->ipv6.addrs_flags[idx] &= ~GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_MASK;
+        netif->ipv6.addrs_flags[idx] |= GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED;
+    }
 
 #if IS_ACTIVE(CONFIG_GNRC_IPV6_NIB_6LN)
     /* mark link-local addresses as valid on 6LN */
