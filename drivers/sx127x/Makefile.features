@@ -20,9 +20,9 @@ ifneq (,$(filter sx1276_lora_bee,$(USEMODULE)))
 endif
 
 ifneq (,$(filter sx127x_pa_config_rfo,$(FEATURES_PROVIDED)))
-	FEATURES_PROVIDED += sx127x_pa_config
+  FEATURES_PROVIDED += sx127x_pa_config
 endif
 
 ifneq (,$(filter sx127x_pa_config_pa_boost,$(FEATURES_PROVIDED)))
-	FEATURES_PROVIDED += sx127x_pa_config
+  FEATURES_PROVIDED += sx127x_pa_config
 endif
