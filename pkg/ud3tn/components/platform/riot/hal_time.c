@@ -2,7 +2,7 @@
 /*
  * hal_time.c
  *
- * Description: contains the POSIX implementation of the hardware
+ * Description: contains the RIOT implementation of the hardware
  * abstraction layer interface for time-related functionality
  *
  */
