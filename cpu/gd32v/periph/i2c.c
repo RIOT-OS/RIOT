@@ -276,7 +276,7 @@ static int _i2c_addr_cmd(i2c_t dev, uint8_t *addr, uint8_t size)
     i2c->DATA = addr[0];
     _wait_for_irq(dev);
 
-    if ((_i2c_dev[dev].state == I2C_ADDR10_SENT)) {
+    if (_i2c_dev[dev].state == I2C_ADDR10_SENT) {
         /* first byte is sent and indicates a 10 bit address */
         assert(size == 2);
         /* read STAT0 followed by writing the second byte of the 10-bit
@@ -623,12 +623,12 @@ static void _wait_for_irq(i2c_t dev)
 {
 #if defined(MODULE_ZTIMER_USEC)
     ztimer_t timer = { .callback = _i2c_transfer_timeout,
-                       .arg = (void *)dev };
+                       .arg = (void *)(uintptr_t)dev };
     uint32_t timeout = ((I2C_TIMEOUT_CYCLES * MHZ(1)) / i2c_config[dev].speed) + 1;
     ztimer_set(ZTIMER_USEC, &timer, timeout);
 #elif defined(MODULE_ZTIMER_MSEC)
     ztimer_t timer = { .callback = _i2c_transfer_timeout,
-                       .arg = (void *)dev };
+                       .arg = (void *)(uintptr_t)dev };
     uint32_t timeout = ((I2C_TIMEOUT_CYCLES * KHZ(1)) / i2c_config[dev].speed) + 1;
     ztimer_set(ZTIMER_MSEC, &timer, timeout);
 #else

@@ -870,7 +870,7 @@ int xipfs_construct_from_flashpage(mtd_flashpage_t *flashpage, const char *path,
     vfs_xipfs_mount->mount_path = path;
     vfs_xipfs_mount->page_num   = flashpage->base.sector_count;
     vfs_xipfs_mount->page_addr  = (void *)(
-          (unsigned char *)XIPFS_NVM_BASE
+          (uintptr_t)XIPFS_NVM_BASE
         + (flashpage->offset * XIPFS_NVM_PAGE_SIZE)
         );
     vfs_xipfs_mount->execution_mutex = execution_mutex;

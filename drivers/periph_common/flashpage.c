@@ -39,7 +39,7 @@ int flashpage_verify(unsigned page, const void *data)
 
 #if defined(CPU_FAM_STM32WB) || (defined(CPU_FAM_STM32WL) && \
                                  !defined(CPU_LINE_STM32WLE5xx))
-    assert(page < (int)(FLASH->SFR & FLASH_SFR_SFSA));
+    assert(page < (unsigned)(FLASH->SFR & FLASH_SFR_SFSA));
 #endif
 
     if (memcmp(flashpage_addr(page), data, flashpage_size(page)) == 0) {
