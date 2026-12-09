@@ -42,13 +42,75 @@ void slipdev_coap_dispatch_recv(event_t *event);
 /* For synchronization between stdio/config/net threads */
 mutex_t slipdev_mutex = MUTEX_INIT;
 
-static inline void _slipdev_stdio_add_to_frame(slipdev_t *dev, uint8_t byte)
+#ifdef MODULE_STDIO_SLIPDEV
+/* In slipmux, stdin comes in frames. There is no minimum and no maximum frame
+ * length. It would be legal to send many frames containing one character each.
+ * In that case, this buffer would be useless overhead. However, stdin frames
+ * typically consist of human written input, for example: shell commands.
+ * We can expect that most commands are shorter than 64 bytes and we can also
+ * expect that they will be sent in a single frame. In that case, this buffer
+ * is very advantageous. It reduces the number of scheduling events and
+ * decreases the average time spend in the ISR.
+ * The biggest disadvantage is that it slightly increases the delay for
+ * applications that can already do work with the very first byte of a message.
+ * For example, echoing back the input will now operate on min(len(msg), 64)
+ * chunks, instead of single bytes. */
+#ifndef SLIPMUX_STDIN_BUFFER
+#  define SLIPMUX_STDIN_BUFFER (64)
+#endif
+
+typedef struct {
+    uint8_t buffer[SLIPMUX_STDIN_BUFFER];
+    uint8_t fill;
+} _stdin_buffer_t;
+
+static _stdin_buffer_t stdin_buffer;
+#endif /* MODULE_STDIO_SLIPDEV */
+
+static inline void _slipdev_stdio_start_frame(slipdev_t *dev)
 {
-    if (!IS_USED(MODULE_STDIO_SLIPDEV) ||
-        dev->config.uart != slipdev_params[0].uart) {
+#ifdef MODULE_STDIO_SLIPDEV
+    if (unlikely(dev->config.uart != slipdev_params[0].uart)) {
         return;
     }
-    stdio_rx_write_one(byte);
+    stdin_buffer.fill = 0;
+#else
+    (void)dev;
+#endif
+}
+
+static inline void _slipdev_stdio_end_frame(slipdev_t *dev)
+{
+#ifdef MODULE_STDIO_SLIPDEV
+    if (unlikely(dev->config.uart != slipdev_params[0].uart)) {
+        return;
+    }
+
+    if (likely(stdin_buffer.fill > 0)) {
+        stdio_rx_write(stdin_buffer.buffer, stdin_buffer.fill);
+        stdin_buffer.fill = 0;
+    }
+#else
+    (void)dev;
+#endif
+}
+
+static inline void _slipdev_stdio_add_to_frame(slipdev_t *dev, uint8_t byte)
+{
+#ifdef MODULE_STDIO_SLIPDEV
+    if (unlikely(dev->config.uart != slipdev_params[0].uart)) {
+        return;
+    }
+    stdin_buffer.buffer[stdin_buffer.fill++] = byte;
+
+    if (unlikely(stdin_buffer.fill >= 64)) {
+        stdio_rx_write(stdin_buffer.buffer, stdin_buffer.fill);
+        stdin_buffer.fill = 0;
+    }
+#else
+    (void)dev;
+    (void)byte;
+#endif
 }
 
 static inline bool _slipdev_config_start_frame(slipdev_t *dev)
@@ -154,6 +216,7 @@ void _slip_rx_cb(void *arg, uint8_t byte)
             break;
         case SLIPDEV_END:
             dev->state = SLIPDEV_STATE_NONE;
+            _slipdev_stdio_end_frame(dev);
             break;
         default:
             _slipdev_stdio_add_to_frame(dev, byte);
@@ -246,6 +309,7 @@ void _slip_rx_cb(void *arg, uint8_t byte)
         /* is diagnostic frame? */
         if (byte == SLIPDEV_START_STDIO) {
             dev->state = SLIPDEV_STATE_STDIN;
+            _slipdev_stdio_start_frame(dev);
             return;
         }
 
