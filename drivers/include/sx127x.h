@@ -113,9 +113,8 @@ extern "C" {
 #end
 
 #ifndef SX127X_PA_FORCE_RFO
-# define SX127X_PA_FORCE_RFO             1
+#  define SX127X_PA_FORCE_RFO           1
 #endif
-
 
 /**
  * @brief   SX127X initialization result.
