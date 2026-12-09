@@ -462,7 +462,7 @@ static int _set(netdev_t *netdev, netopt_t opt, const void *val, size_t len)
         assert(len <= sizeof(int16_t));
         int16_t power = *((const int16_t *)val);
         res = sx127x_set_tx_power(dev, (int8_t)power);
-        return sizeof(int16_t);
+        return res < 0 ? res : sizeof(int16_t);
 
     case NETOPT_FIXED_HEADER:
         assert(len <= sizeof(netopt_enable_t));
