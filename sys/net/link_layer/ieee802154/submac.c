@@ -13,7 +13,6 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include "net/ieee802154/submac.h"
 #include "net/ieee802154_timings.h"
 #include "net/ieee802154.h"
 #include "net/ieee802154/submac.h"
