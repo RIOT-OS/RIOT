@@ -125,7 +125,7 @@ extern "C" {
 /**
  * @brief Symbol time for IEEE 802.15.4 MR-FSK in µs
  *
- * symbol time is mostly 20 µs for MR-FSK (IEEE Std 802.15.4-2024 Table 20-1)
+ * The symbol time is mostly 20 µs for MR-FSK (IEEE Std 802.15.4-2024 Table 20-1).
  */
 #define IEEE802154_MR_FSK_SYMBOL_TIME_US    (20)
 

@@ -12,7 +12,7 @@
  * @file
  * @brief       IEEE 802.15.4 MAC/PHY timing calculations
  *
- * @author       Stepan Konoplev <stepan.konoplev@haw-hamburg.de>
+ * @author      Stepan Konoplev <stepan.konoplev@haw-hamburg.de>
  */
 
 #include <stdint.h>
