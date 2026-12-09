@@ -164,7 +164,7 @@ typedef struct {
      * @ brief  Interface to get the PA configuration.
      *
      * @return pointer to the stored PA configuration
-     * @return NULL if no configuration is feasible for the given TX power
+     * @retval NULL if no configuration is feasible for the given TX power
      */
     const sx126x_pa_cfg_params_t* (*get_pa_config)(sx126x_t *dev, int8_t tx_power_dbm);
 #if IS_USED(MODULE_SX126X_RF_SWITCH)
