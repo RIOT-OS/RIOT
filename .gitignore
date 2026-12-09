@@ -14,6 +14,10 @@ bin
 *.bin
 # Build directory
 /build
+
+# Sparse Checkout state files
+*.sparse
+
 # AFL findings
 fuzzing/**/findings/
 # Backup files
