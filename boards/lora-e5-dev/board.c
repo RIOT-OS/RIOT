@@ -77,6 +77,7 @@ void lora_e5_dev_sx126x_set_rf_mode(sx126x_t *dev, sx126x_rf_mode_t rf_mode)
  */
 const sx126x_pa_cfg_params_t *lora_e5_dev_sx126x_get_pa_config(sx126x_t *dev, int8_t tx_power_dbm)
 {
+    (void) dev;
     if (sx126x_hpa_power_is_valid(tx_power_dbm)) {
         return sx126x_get_nominal_hpa_config();
     }
