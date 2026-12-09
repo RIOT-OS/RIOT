@@ -506,7 +506,7 @@ static inline int gnrc_netif_ipv6_addrs_get(const gnrc_netif_t *netif,
  * @param[in] pfx_len   The prefix length of @p addr. Must be greater than 0 and
  *                      lesser than or equal to 128.
  * @param[in] flags     [Flags](@ref net_gnrc_netif_ipv6_addrs_flags) for
- *                      @p addr. Set @ref GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID
+ *                      @p addr. Set @ref GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED
  *                      to skip duplicate address detection (when activated).
  *
  * @return  sizeof(ipv6_addr_t) on success.

@@ -1307,7 +1307,7 @@ static void init_pkt_handler(void)
                         "Unable to start test interface");
     memcpy(&test_netif->ipv6.addrs[0], &test_src,
            sizeof(test_netif->ipv6.addrs[0]));
-    test_netif->ipv6.addrs_flags[0] = GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID;
+    test_netif->ipv6.addrs_flags[0] = GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED;
     memcpy(test_netif->l2addr, test_src_l2, sizeof(test_netif->l2addr));
     test_netif->l2addr_len = sizeof(test_src_l2);
 }

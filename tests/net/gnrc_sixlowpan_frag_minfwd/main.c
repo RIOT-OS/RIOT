@@ -412,7 +412,7 @@ static void test_minfwd_vrbe_from_route__local_addr(void)
             sizeof(ipv6_addr_t),
             gnrc_netif_ipv6_addr_add(_mock_netif, &ipv6_hdr.dst,
                                      LOC_GB_PFX_LEN,
-                                     GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID)
+                                     GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED)
         );
     TEST_ASSERT_NOT_NULL((ipv6_snip = _create_ipv6_hdr(&ipv6_hdr)));
     TEST_ASSERT_NULL(gnrc_sixlowpan_frag_vrb_from_route(
