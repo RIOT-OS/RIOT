@@ -21,6 +21,7 @@
 #include "periph/pwm.h"
 #include "periph/gpio.h"
 #include "periph_conf.h"
+#include <inttypes.h>
 #include <stdio.h>
 
 #define ENABLE_DEBUG    0
@@ -102,7 +103,7 @@ uint32_t pwm_init(pwm_t pwm, pwm_mode_t mode, uint32_t freq, uint16_t res)
     /* Enable PWM slice */
     io_reg_atomic_set(&PWM->EN, 1 << slice);
 
-    DEBUG("[pwm]: Init done, frequency set to %ld\n", ret);
+    DEBUG("[pwm]: Init done, frequency set to %" PRIu32 "\n", ret);
     return ret;
 
 }

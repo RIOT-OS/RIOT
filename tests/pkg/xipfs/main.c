@@ -16,6 +16,7 @@
  */
 
 #include <errno.h>
+#include <inttypes.h>
 
 #include "fs/xipfs_fs.h"
 #include "periph/flashpage.h"
@@ -495,7 +496,7 @@ int main(void)
         XIPFS_ASSERT(ret == 0);
         printf("Done.\n");
 
-        printf("mtd_flash_aux_slot.offset : %lu, mtd_flash_aux_slot.base.sector_count : %lu\n",
+        printf("mtd_flash_aux_slot.offset : %" PRIu32 ", mtd_flash_aux_slot.base.sector_count : %" PRIu32 "\n",
                mtd_flash_aux_slot.offset, mtd_flash_aux_slot.base.sector_count);
 
         printf("vfs_xipfs_mount.page_num : %u, vfs_xipfs_mount.page_addr : %p\n",

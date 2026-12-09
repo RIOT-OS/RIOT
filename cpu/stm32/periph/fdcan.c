@@ -205,7 +205,7 @@ static int set_mode(FDCAN_GlobalTypeDef *can, can_mode_t mode)
             break;
     }
 
-    DEBUG("%s: FDCAN%u CCCR = %lx\n", __func__, get_channel_id(can), can->CCCR);
+    DEBUG("%s: FDCAN%u CCCR = %" PRIx32 "\n", __func__, get_channel_id(can), can->CCCR);
 
     if (max_loop == 0) {
         DEBUG("%s: FDCAN%u didn't switch mode %d\n", __func__, get_channel_id(can), mode);
@@ -327,7 +327,8 @@ static int filter_is_set(FDCAN_GlobalTypeDef *can, uint8_t filter_id)
 
             if (((*fls_ram_address & FDCAN_SRAM_FLS_SFT) != FDCAN_SRAM_FLS_SFT_DISABLED)
                 || ((*fls_ram_address & FDCAN_SRAM_FLS_SFEC) != FDCAN_SRAM_FLS_SFEC_DISABLED)) {
-                DEBUG("%s: FDCAN%u filter %u is enabled by SFT(%lx) and SFEC(%lx)\n",
+                DEBUG("%s: FDCAN%u filter %u is enabled by SFT(%" PRIx32 ") "
+                      "and SFEC(%" PRIx32 ")\n",
                   __func__, get_channel_id(can),
                   filter_id,
                   (*fls_ram_address & FDCAN_SRAM_FLS_SFT),
@@ -336,7 +337,8 @@ static int filter_is_set(FDCAN_GlobalTypeDef *can, uint8_t filter_id)
                 ret = true;
             }
             else {
-                DEBUG("%s: FDCAN%u filter %u is disabled by SFT(%lx) and/or SFEC(%lx)\n",
+                DEBUG("%s: FDCAN%u filter %u is disabled by SFT(%" PRIx32 ") "
+                      "and/or SFEC(%" PRIx32 ")\n",
                   __func__, get_channel_id(can),
                   filter_id,
                   (*fls_ram_address & FDCAN_SRAM_FLS_SFT),
@@ -372,14 +374,14 @@ static int filter_is_set(FDCAN_GlobalTypeDef *can, uint8_t filter_id)
 
             if ((*fle_ram_address_f0 & FDCAN_SRAM_FLE_F0_EFEC) != FDCAN_SRAM_FLE_F0_EFEC_DISABLED) {
 
-                DEBUG("%s: FDCAN%u filter %u is enabled by EFEC(%lx)\n",
+                DEBUG("%s: FDCAN%u filter %u is enabled by EFEC(%" PRIx32 ")\n",
                   __func__, get_channel_id(can),
                   filter_id,
                   (*fle_ram_address_f0 & FDCAN_SRAM_FLE_F0_EFEC));
                 ret = true;
             }
             else {
-                DEBUG("%s: FDCAN%u filter %u is disabled by EFEC(%lx)\n",
+                DEBUG("%s: FDCAN%u filter %u is disabled by EFEC(%" PRIx32 ")\n",
                   __func__, get_channel_id(can),
                   filter_id,
                   (*fle_ram_address_f0 & FDCAN_SRAM_FLE_F0_EFEC));
@@ -408,7 +410,7 @@ static int set_standard_filter(FDCAN_GlobalTypeDef *can, uint32_t fr1, uint32_t 
           fls_ram_address
           );
 
-    DEBUG("%s: FDCAN%u standard filter %u value is %lx\n",
+    DEBUG("%s: FDCAN%u standard filter %u value is %" PRIx32 "\n",
           __func__, get_channel_id(can),
           filter_id,
           *fls_ram_address
@@ -416,7 +418,7 @@ static int set_standard_filter(FDCAN_GlobalTypeDef *can, uint32_t fr1, uint32_t 
 
     /* Set filter/mask */
     if ((fr1 & ~CAN_SFF_MASK) || (fr2 & ~CAN_SFF_MASK)) {
-        DEBUG("%s: FDCAN%u standard filter %u ID(%lx) or mask(%lx) are not valid\n",
+        DEBUG("%s: FDCAN%u standard filter %u ID(%" PRIx32 ") or mask(%" PRIx32 ") are not valid\n",
             __func__, get_channel_id(can),
             filter_id,
             fr1,
@@ -440,7 +442,7 @@ static int set_standard_filter(FDCAN_GlobalTypeDef *can, uint32_t fr1, uint32_t 
     *fls_ram_address &= ~FDCAN_SRAM_FLS_SFEC;
     *fls_ram_address |= (fifo ? FDCAN_SRAM_FLS_SFEC_FIFO1 : FDCAN_SRAM_FLS_SFEC_FIFO0);
 
-    DEBUG("%s: FDCAN%u standard filter %u value is %lx\n",
+    DEBUG("%s: FDCAN%u standard filter %u value is %" PRIx32 "\n",
           __func__, get_channel_id(can),
           filter_id,
           *fls_ram_address
@@ -455,7 +457,7 @@ static int set_standard_filter(FDCAN_GlobalTypeDef *can, uint32_t fr1, uint32_t 
               __func__, get_channel_id(can), filter_id + 1);
     }
 
-    DEBUG("%s: FDCAN%u new RXGFC value is %lx\n",
+    DEBUG("%s: FDCAN%u new RXGFC value is %" PRIx32 "\n",
           __func__, get_channel_id(can), can->RXGFC);
 
     return 0;
@@ -487,12 +489,12 @@ static int set_extended_filter(FDCAN_GlobalTypeDef *can, uint32_t fr1, uint32_t 
     *fle_ram_address_f1 |= (fr2 & CAN_EFF_MASK)                     /* Filter mask */
                            | FDCAN_SRAM_FLE_F1_EFT_CLASSIC;         /* Set classic filter type */
 
-    DEBUG("%s: FDCAN%u extended filter %u F0 value is %lx\n",
+    DEBUG("%s: FDCAN%u extended filter %u F0 value is %" PRIx32 "\n",
           __func__, get_channel_id(can),
           filter_id,
           *fle_ram_address_f0
           );
-    DEBUG("%s: FDCAN%u extended filter %u F1 value is %lx\n",
+    DEBUG("%s: FDCAN%u extended filter %u F1 value is %" PRIx32 "\n",
           __func__, get_channel_id(can),
           filter_id,
           *fle_ram_address_f1
@@ -507,7 +509,7 @@ static int set_extended_filter(FDCAN_GlobalTypeDef *can, uint32_t fr1, uint32_t 
               __func__, get_channel_id(can), filter_id + 1);
     }
 
-    DEBUG("%s: FDCAN%u new RXGFC value is %lx\n",
+    DEBUG("%s: FDCAN%u new RXGFC value is %" PRIx32 "\n",
           __func__, get_channel_id(can), can->RXGFC);
 
     return 0;
@@ -560,7 +562,7 @@ static void unset_standard_filter(FDCAN_GlobalTypeDef *can, uint8_t filter_id)
     /* Disable filter */
     *fls_ram_address &= ~FDCAN_SRAM_FLS_SFEC;
 
-    DEBUG("%s: FDCAN%u standard filter %u value is %lx\n",
+    DEBUG("%s: FDCAN%u standard filter %u value is %" PRIx32 "\n",
           __func__, get_channel_id(can),
           filter_id,
           *fls_ram_address
@@ -584,7 +586,7 @@ static void unset_extended_filter(FDCAN_GlobalTypeDef *can, uint8_t filter_id)
     /* Disable filter */
     *fle_ram_address_f0 &= ~FDCAN_SRAM_FLE_F0_EFEC;
 
-    DEBUG("%s: FDCAN%u extended filter %u F0 value is %lx\n",
+    DEBUG("%s: FDCAN%u extended filter %u F0 value is %" PRIx32 "\n",
           __func__, get_channel_id(can),
           filter_id,
           *fle_ram_address_f0
@@ -630,9 +632,9 @@ void candev_stm32_set_pins(can_t *dev, gpio_t tx_pin, gpio_t rx_pin,
     dev->tx_pin = tx_pin;
     dev->rx_pin = rx_pin;
 
-    DEBUG("%s: FDCAN%u GPIO RX = %lu\n",
+    DEBUG("%s: FDCAN%u GPIO RX = %" PRIu32 "\n",
           __func__, get_channel_id(can), rx_pin);
-    DEBUG("%s: FDCAN%u GPIO TX = %lu\n",
+    DEBUG("%s: FDCAN%u GPIO TX = %" PRIu32 "\n",
           __func__, get_channel_id(can), tx_pin);
 
     dev->af = af;
@@ -657,7 +659,7 @@ static int _init(candev_t *candev)
     /* Enable device clock */
     periph_clk_en(APB1, dev->conf->rcc_mask);
 
-    DEBUG("%s: FDCAN%u RCC->CCIPR = %lx\n",
+    DEBUG("%s: FDCAN%u RCC->CCIPR = %" PRIx32 "\n",
           __func__, get_channel_id(can), RCC->CCIPR);
 
     _status[get_channel(can)] = STATUS_ON;
@@ -693,7 +695,7 @@ static int _init(candev_t *candev)
     can->ILS = FDCAN_ILS_PERR | FDCAN_ILS_SMSG;
     can->ILE |= FDCAN_ILE_EINT0 | FDCAN_ILE_EINT1;
 
-    DEBUG("%s: FDCAN%u->CCCR =  %lx\n",
+    DEBUG("%s: FDCAN%u->CCCR =  %" PRIx32 "\n",
           __func__, get_channel_id(can), can->CCCR);
 
     int res = set_mode(can, MODE_NORMAL);
@@ -727,7 +729,7 @@ static inline void set_bit_timing(can_t *dev)
                 | (dev->candev.bittiming.brp - 1)
                    << FDCAN_NBTP_NBRP_Pos;  /* BRP */
 
-    DEBUG("%s: FDCAN%u->NBTP = %lx\n",
+    DEBUG("%s: FDCAN%u->NBTP = %" PRIx32 "\n",
           __func__, get_channel_id(can), can->NBTP);
 
     /* FD CAN bittiming */
@@ -743,13 +745,13 @@ static inline void set_bit_timing(can_t *dev)
                    << FDCAN_DBTP_DBRP_Pos   /* BRP */
                 | FDCAN_DBTP_TDC;           /* Transceiver delay compensation */
 
-    DEBUG("%s: FDCAN%u->DBTP = %lx\n",
+    DEBUG("%s: FDCAN%u->DBTP = %" PRIx32 "\n",
           __func__, get_channel_id(can), can->DBTP);
 
     can->TDCR &= ~FDCAN_TDCR_TDCO;
     can->TDCR |= (dev->candev.loop_delay / dev->candev.bittiming.tq) << FDCAN_TDCR_TDCO_Pos;
 
-    DEBUG("%s: FDCAN%u->TDCR = %lx\n",
+    DEBUG("%s: FDCAN%u->TDCR = %" PRIx32 "\n",
           __func__, get_channel_id(can), can->TDCR);
 }
 
@@ -853,18 +855,18 @@ static int _send(candev_t *candev, const can_frame_t *frame)
     /* Determine if it a standard or extended identifier */
     uint32_t xtd_bit = ((((frame->can_id & CAN_EFF_FLAG) == CAN_EFF_FLAG)
                        || (frame->flags & CANFD_FDF)) ? 1 : 0) << FDCAN_SRAM_TXBUFFER_T0_XTD_Pos;
-    DEBUG("%s: FDCAN%u xtd_bit = %lx\n",
+    DEBUG("%s: FDCAN%u xtd_bit = %" PRIx32 "\n",
           __func__, get_channel_id(can), xtd_bit);
 
     /* Shift standard ID of 18 bits */
     uint32_t id = (xtd_bit ? (frame->can_id & CAN_EFF_MASK)
                   : ((frame->can_id & CAN_SFF_MASK) << FDCAN_SRAM_TXBUFFER_T0_ID_Pos));
-    DEBUG("%s: FDCAN%u id = %lx\n",
+    DEBUG("%s: FDCAN%u id = %" PRIx32 "\n",
           __func__, get_channel_id(can), id);
 
     uint32_t rtr_bit = ((frame->can_id & CAN_RTR_FLAG) ? 1 : 0)
                        << FDCAN_SRAM_TXBUFFER_T0_RTR_Pos;
-    DEBUG("%s: FDCAN%u rtr_bit = %lx\n",
+    DEBUG("%s: FDCAN%u rtr_bit = %" PRIx32 "\n",
           __func__, get_channel_id(can), rtr_bit);
 
     *tx_buffer_element_t0 =
@@ -876,19 +878,19 @@ static int _send(candev_t *candev, const can_frame_t *frame)
 
     /* Bit rate switching is specific to FDCAN. */
     if (!(frame->flags & CANFD_FDF) && (frame->flags & CANFD_BRS)) {
-        DEBUG("%s: FDCAN%u frame %lu BRS is enabled on a non-fd frame\n",
+        DEBUG("%s: FDCAN%u frame %" PRIu32 " BRS is enabled on a non-fd frame\n",
               __func__, get_channel_id(can), frame->can_id);
         return -EINVAL;
     }
 
     /* Check length */
     if ((frame->flags & CANFD_FDF) && (frame->len > CANFD_MAX_DLEN)) {
-        DEBUG("%s: FDCAN%u frame %lu len is upper than 64 bytes (%d)\n",
+        DEBUG("%s: FDCAN%u frame %" PRIu32 " len is upper than 64 bytes (%d)\n",
               __func__, get_channel_id(can), frame->can_id, frame->len);
         return -EINVAL;
     }
     if (!(frame->flags & CANFD_FDF) && (frame->len > CAN_MAX_DLEN)) {
-        DEBUG("%s: FDCAN%u frame %lu len is upper than 8 bytes (%d)\n",
+        DEBUG("%s: FDCAN%u frame %" PRIu32 " len is upper than 8 bytes (%d)\n",
               __func__, get_channel_id(can), frame->can_id, frame->len);
         return -EINVAL;
     }
@@ -904,15 +906,15 @@ static int _send(candev_t *candev, const can_frame_t *frame)
                             | (len_to_dlc(frame->len)
                               << FDCAN_SRAM_TXBUFFER_T1_DLC_Pos);       /* Data Length Code*/
 
-    DEBUG("%s: FDCAN%u *tx_buffer_element_t0 = %lx\n",
+    DEBUG("%s: FDCAN%u *tx_buffer_element_t0 = %" PRIx32 "\n",
           __func__, get_channel_id(can), *tx_buffer_element_t0);
-    DEBUG("%s: FDCAN%u *tx_buffer_element_t1 = %lx\n",
+    DEBUG("%s: FDCAN%u *tx_buffer_element_t1 = %" PRIx32 "\n",
           __func__, get_channel_id(can), *tx_buffer_element_t1);
 
     /* Set data */
     for (uint8_t byte = 0; byte < frame->len && !rtr_bit; byte++) {
         *tx_buffer_element_data |= (uint32_t)frame->data[byte] << ((byte % 4) * 8);
-        DEBUG("%s: FDCAN%u *tx_buffer_element_data[%u] = %lx\n",
+        DEBUG("%s: FDCAN%u *tx_buffer_element_data[%u] = %" PRIx32 "\n",
               __func__, get_channel_id(can),
               byte / 4,
               *tx_buffer_element_data);
@@ -979,9 +981,9 @@ static int read_frame(can_t *dev, can_frame_t *frame, int message_ram_rx_fifo)
           __func__, get_channel_id(can), rx_fifo_element_r0);
     DEBUG("%s: FDCAN%u rx_fifo_element_r1 = %p\n",
           __func__, get_channel_id(can), rx_fifo_element_r1);
-    DEBUG("%s: FDCAN%u *rx_fifo_element_r0 = %lx\n",
+    DEBUG("%s: FDCAN%u *rx_fifo_element_r0 = %" PRIx32 "\n",
           __func__, get_channel_id(can), *rx_fifo_element_r0);
-    DEBUG("%s: FDCAN%u *rx_fifo_element_r1 = %lx\n",
+    DEBUG("%s: FDCAN%u *rx_fifo_element_r1 = %" PRIx32 "\n",
           __func__, get_channel_id(can), *rx_fifo_element_r1);
 
     /* Check identifier */
@@ -1636,7 +1638,7 @@ static void irq_handler(can_t *dev)
 {
     FDCAN_GlobalTypeDef *can = dev->conf->can;
 
-    DEBUG("%s: FDCAN%u Got interrupts, can->IR = %lx\n", __func__,
+    DEBUG("%s: FDCAN%u Got interrupts, can->IR = %" PRIx32 "\n", __func__,
           get_channel_id(can), dev->conf->can->IR);
 
     if (dev->conf->can->IR & 0x3F) {
@@ -1648,19 +1650,20 @@ static void irq_handler(can_t *dev)
     if (can->IR & FDCAN_IR_PEA) {
         DEBUG("%s: FDCAN%u PSR.LEC = %lx\n", __func__, get_channel_id(can),
               dev->conf->can->PSR & FDCAN_PSR_LEC);
-        DEBUG("%s: FDCAN%u ECR = %lx\n", __func__, get_channel_id(can),
+        DEBUG("%s: FDCAN%u ECR = %" PRIx32 "\n", __func__, get_channel_id(can),
               dev->conf->can->ECR);
         can->IR |= FDCAN_IR_PEA;
     }
     if (can->IR & FDCAN_IR_PED) {
         DEBUG("%s: FDCAN%u PSR.DLEC = %lx\n", __func__, get_channel_id(can),
               dev->conf->can->PSR & FDCAN_PSR_DLEC);
-        DEBUG("%s: FDCAN%u ECR = %lx\n", __func__, get_channel_id(can), dev->conf->can->ECR);
+        DEBUG("%s: FDCAN%u ECR = %" PRIx32 "\n", __func__, get_channel_id(can),
+              dev->conf->can->ECR);
         can->IR |= FDCAN_IR_PED;
     }
 
     if (dev->conf->can->IR) {
-        DEBUG("%s: FDCAN%u Unhandled interrupts, can->IR = %lx\n", __func__,
+        DEBUG("%s: FDCAN%u Unhandled interrupts, can->IR = %" PRIx32 "\n", __func__,
               get_channel_id(can), dev->conf->can->IR);
         can->IR |= can->IR;
     }

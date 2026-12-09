@@ -90,7 +90,7 @@ static inline bool is_oneshot(tim_t tim, int chan)
 
 #endif /* MODULE_PERIPH_TIMER_PERIODIC */
 
-int timer_init(tim_t tim, unsigned long freq, timer_cb_t cb, void *arg)
+int timer_init(tim_t tim, uint32_t freq, timer_cb_t cb, void *arg)
 {
     /* check if device is valid */
     if (tim >= TIMER_NUMOF) {
@@ -116,7 +116,7 @@ int timer_init(tim_t tim, unsigned long freq, timer_cb_t cb, void *arg)
     else {
         dev(tim)->PSC = (((periph_apb_clk(timer_config[tim].bus) * 2) / freq) - 1);
     }
-    DEBUG("[timer]: %" PRIu32 "/%lu =  %" PRIu16 "\n",
+    DEBUG("[timer]: %" PRIu32 "/%" PRIu32 " =  %" PRIu16 "\n",
           periph_apb_clk(timer_config[tim].bus), freq, dev(tim)->PSC);
 
     /* generate an update event to apply our configuration */
