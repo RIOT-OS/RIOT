@@ -1,22 +1,22 @@
 ifneq (,$(filter sx1276mb1,$(USEMODULE)))
-	USEMODULE += sx1276
-	USEMODULE += sx127x_tx_switch
-	FEATURES_PROVIDED += sx127x_pa_config_rfo
+  USEMODULE += sx1276
+  USEMODULE += sx127x_tx_switch
+  FEATURES_PROVIDED += sx127x_pa_config_rfo
 endif
 
 ifneq (,$(filter sx1272mb2,$(USEMODULE)))
-	USEMODULE += sx1272
-	FEATURES_PROVIDED += sx127x_pa_config_rfo
+  USEMODULE += sx1272
+  FEATURES_PROVIDED += sx127x_pa_config_rfo
 endif
 
 ifneq (,$(filter sx1276_featherwing,$(USEMODULE)))
-	USEMODULE += sx1276
-	FEATURES_PROVIDED += sx127x_pa_config_pa_boost
+  USEMODULE += sx1276
+  FEATURES_PROVIDED += sx127x_pa_config_pa_boost
 endif
 
 ifneq (,$(filter sx1276_lora_bee,$(USEMODULE)))
-	USEMODULE += sx1276
-	FEATURES_PROVIDED += sx127x_pa_config_pa_boost
+  USEMODULE += sx1276
+  FEATURES_PROVIDED += sx127x_pa_config_pa_boost
 endif
 
 ifneq (,$(filter sx127x_pa_config_rfo,$(FEATURES_PROVIDED)))
