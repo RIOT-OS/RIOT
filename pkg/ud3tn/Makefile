@@ -49,8 +49,6 @@ ud3tn_bundle7:
 ud3tn_cla:
 	$(QQ)"$(MAKE)" -C $(UD3TN_SRC_DIR)/components/cla -f $(RIOTBASE)/Makefile.base MODULE=ud3tn_cla
 
-
-
 ud3tn_spp:
 	$(QQ)"$(MAKE)" -C $(UD3TN_SRC_DIR)/components/spp -f $(RIOTBASE)/Makefile.base MODULE=ud3tn_spp
 
