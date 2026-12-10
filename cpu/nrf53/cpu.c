@@ -83,6 +83,11 @@ static void _netcore_start(void)
  */
 void cpu_init(void)
 {
+    /* keep the debugger access open, unless the UICR closes it: the access
+     * port is closed at each reset, a debugger finding it closed erases the
+     * flash of both cores */
+    NRF_CTRLAP_NS->APPROTECT.DISABLE = NRF_UICR_NS->APPROTECT;
+
     static_assert(CLOCK_CORECLOCK == MHZ(64),
                   "CLOCK_CORECLOCK must be 64 MHz on the network core");
     NRF_CLOCK_NS->HFCLKSRC = CLOCK_HFCLK;
@@ -106,6 +111,12 @@ void cpu_init(void)
  */
 void cpu_init(void)
 {
+    /* keep the debugger access open, unless the UICR closes it: the access
+     * port is closed at each reset, a debugger finding it closed erases the
+     * flash of both cores */
+    NRF_CTRLAP_S->APPROTECT.DISABLE = NRF_UICR_S->APPROTECT;
+    NRF_CTRLAP_S->SECUREAPPROTECT.DISABLE = NRF_UICR_S->SECUREAPPROTECT;
+
     /* initialize hf clock */
 static_assert((CLOCK_CORECLOCK == MHZ(128)) || CLOCK_CORECLOCK == MHZ(64),
               "CLOCK_CORECLOCK must be 64 MHz or 128 MHz");
