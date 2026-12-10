@@ -1,6 +1,3 @@
-# Default Nix development shell for all ESP targets.
-NIX_ENV ?= esp
-
 # Default compile configurations
 
 # FLASH_MODE=[ dout | dio | qout | qio ]

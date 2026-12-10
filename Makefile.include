@@ -183,8 +183,14 @@ GLOBAL_GOALS += info-boards-features-blacklisted \
 PRIVATE_GLOBAL_GOALS := info-boards-collect \
                         #
 
+NIX_WRAP := $(if $(filter 1,$(BUILD_IN_NIX)),$(if $(filter 1,$(INSIDE_NIX)),0,1),0)
+_NIX_ONLY_INFO := $(if $(filter-out info-nix-env,$(MAKECMDGOALS)),,$(filter info-nix-env,$(MAKECMDGOALS)))
+_NIX_EARLY_DISPATCH := $(filter 1,$(NIX_WRAP))$(_NIX_ONLY_INFO)
+
 ifneq (,$(filter $(GLOBAL_GOALS) $(PRIVATE_GLOBAL_GOALS),$(MAKECMDGOALS)))
   include $(RIOTMAKE)/info-global.inc.mk
+else ifneq (,$(_NIX_EARLY_DISPATCH))
+  include $(RIOTMAKE)/nix.inc.mk
 else
 
 # The Nix development shells do not ship picolibc.
@@ -198,23 +204,7 @@ ifeq (1,$(NIX_ENVIRONMENT))
   FEATURES_BLACKLIST += picolibc
 endif
 
-# Decide early whether this invocation must be re-executed inside Nix.
-# NIX_ENV itself is only known after the CPU Makefile.include has been read.
-ifeq (1,$(BUILD_IN_DOCKER))
-  ifeq (1,$(BUILD_IN_NIX))
-    $(error BUILD_IN_DOCKER and BUILD_IN_NIX are mutually exclusive)
-  endif
-endif
-
-ifeq (1,$(BUILD_IN_NIX))
-  ifneq (1,$(INSIDE_NIX))
-    _NIX_WRAP_EARLY := 1
-  endif
-endif
-
-ifeq (,$(_NIX_WRAP_EARLY))
 all: link
-endif
 
 # Folders to search: First the external boards, than the official
 BOARDSDIRS := $(EXTERNAL_BOARD_DIRS) $(RIOTBOARD)
@@ -231,10 +221,8 @@ endif
 
 include $(RIOTMAKE)/info.inc.mk
 
-ifeq (,$(_NIX_WRAP_EARLY))
 # Static code analysis tools provided by LLVM
 include $(RIOTMAKE)/scan-build.inc.mk
-endif
 
 export RIOTBUILD_CONFIG_HEADER_C = $(BINDIR)/riotbuild/riotbuild.h
 
@@ -401,28 +389,6 @@ include $(BOARDDIR)/Makefile.include
 include $(RIOTBASE)/boards/Makefile.include
 include $(RIOTCPU)/Makefile.include
 include $(RIOTCPU)/$(CPU)/Makefile.include
-
-# Select the Nix environment after the CPU/board files have been processed.
-# When BUILD_IN_NIX=1 this file also defines the wrapper target and we skip
-# the rest of the build system in the outer make.
-include $(RIOTMAKE)/nix.inc.mk
-
-# The Nix shells do not ship picolibc and blacklist it during feature
-# resolution. We allow falling back to newlib for applications that only use picolibc optionally.
-ifeq (1,$(NIX_ENVIRONMENT))
-  ifneq (,$(filter picolibc,$(FEATURES_USED_BLACKLISTED)))
-    $(warning picolibc is required by this build but not available in the Nix \
-              development shells. Use BUILD_IN_DOCKER=1 instead.)
-  else ifneq (,$(filter picolibc,$(FEATURES_OPTIONAL)))
-    ifeq (,$(filter picolibc,$(FEATURES_USED)))
-      $(warning picolibc is not available in the Nix development shells, \
-                falling back to newlib. Use BUILD_IN_DOCKER=1 to build with \
-                picolibc.)
-    endif
-  endif
-endif
-
-ifneq (1,$(NIX_WRAP))
 
 # Include common programmer logic if available
 -include $(RIOTMAKE)/tools/$(PROGRAMMER).inc.mk
@@ -981,6 +947,21 @@ ifeq (, $(filter clean distclean generate-Makefile.ci help, $(MAKECMDGOALS)))
     EXPECT_ERRORS := 1
   endif
 
+  # The Nix shells do not ship picolibc and blacklist it during feature
+  # resolution. We allow falling back to newlib for applications that only use picolibc optionally.
+  ifeq (1,$(NIX_ENVIRONMENT))
+    ifneq (,$(filter picolibc,$(FEATURES_USED_BLACKLISTED)))
+      $(warning picolibc is required by this build but not available in the Nix \
+                development shells. Use BUILD_IN_DOCKER=1 instead.)
+    else ifneq (,$(filter picolibc,$(FEATURES_OPTIONAL)))
+      ifeq (,$(filter picolibc,$(FEATURES_USED)))
+        $(warning picolibc is not available in the Nix development shells, \
+                  falling back to newlib. Use BUILD_IN_DOCKER=1 to build with \
+                  picolibc.)
+      endif
+    endif
+  endif
+
   BOARDS_SUPPORTED += $(BOARD_WHITELIST)
   BOARDS_UNSUPPORTED += $(BOARD_BLACKLIST)
 
@@ -1116,13 +1097,11 @@ ifneq ($(_BASELIBS_VALUE_BEFORE_USAGE),$(BASELIBS))
   $(error BASELIBS value changed)
 endif
 
-endif # NIX_WRAP
+include $(RIOTMAKE)/cargo-targets.inc.mk
 
 endif
 
-ifneq (1,$(NIX_WRAP))
-include $(RIOTMAKE)/cargo-targets.inc.mk
-
+ifeq (,$(_NIX_EARLY_DISPATCH))
 # include RIOT_MAKEFILES_GLOBAL_POST configuration files
 # allows setting user specific system wide configuration parsed after the body
 # of $(RIOTBASE)/Makefile.include

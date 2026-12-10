@@ -67,7 +67,7 @@ BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=rpi-pico
 BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=native64 flash
 ```
 
-The CPU declares the environment in its `Makefile.include`, e.g. `NIX_ENV=rp-pico` for the RP2040 and RP2350.
+The environment is selected automatically from the target CPU and architecture in `makefiles/nix.inc.mk`, e.g. `NIX_ENV=rp-pico` for the RP2040 and RP2350.
 
 The environment can be overridden explicitly:
 
