@@ -21,35 +21,37 @@
 #include "cpu_conf_common.h"
 
 #ifdef CPU_MODEL_NRF52832XXAA
-#include "vendor/nrf52.h"
-#include "vendor/nrf52_bitfields.h"
-#include "vendor/nrf52832_peripherals.h"
+#  include "nrf52/nrf52.h"
+#  include "nrf52/nrf52_bitfields.h"
+#  include "nrf52/nrf52832/nrf52832_peripherals.h"
 #elif defined(CPU_MODEL_NRF52805XXAA)
-#include "vendor/nrf52805.h"
-#include "vendor/nrf52805_bitfields.h"
-#include "vendor/nrf52805_peripherals.h"
+#  include "nrf52/nrf52805/nrf52805.h"
+#  include "nrf52/nrf52805/nrf52805_bitfields.h"
+#  include "nrf52/nrf52805/nrf52805_peripherals.h"
 #elif defined(CPU_MODEL_NRF52810XXAA)
-#include "vendor/nrf52810.h"
-#include "vendor/nrf52810_bitfields.h"
-#include "vendor/nrf52810_peripherals.h"
+#  include "nrf52/nrf52810/nrf52810.h"
+#  include "nrf52/nrf52810/nrf52810_bitfields.h"
+#  include "nrf52/nrf52810/nrf52810_peripherals.h"
+#  include "nrf52/nrf52810/nrf52810_name_change.h"
 #elif defined(CPU_MODEL_NRF52811XXAA)
-#include "vendor/nrf52811.h"
-#include "vendor/nrf52811_bitfields.h"
-#include "vendor/nrf52811_peripherals.h"
+#  include "nrf52/nrf52811/nrf52811.h"
+#  include "nrf52/nrf52811/nrf52811_bitfields.h"
+#  include "nrf52/nrf52811/nrf52811_peripherals.h"
 #elif defined(CPU_MODEL_NRF52820XXAA)
-#include "vendor/nrf52820.h"
-#include "vendor/nrf52820_bitfields.h"
-#include "vendor/nrf52820_peripherals.h"
+#  include "nrf52/nrf52820/nrf52820.h"
+#  include "nrf52/nrf52820/nrf52820_bitfields.h"
+#  include "nrf52/nrf52820/nrf52820_peripherals.h"
 #elif defined(CPU_MODEL_NRF52833XXAA)
-#include "vendor/nrf52833.h"
-#include "vendor/nrf52833_bitfields.h"
-#include "vendor/nrf52833_peripherals.h"
+#  include "nrf52/nrf52833/nrf52833.h"
+#  include "nrf52/nrf52833/nrf52833_bitfields.h"
+#  include "nrf52/nrf52833/nrf52833_peripherals.h"
 #elif defined(CPU_MODEL_NRF52840XXAA)
-#include "vendor/nrf52840.h"
-#include "vendor/nrf52840_bitfields.h"
-#include "vendor/nrf52840_peripherals.h"
+#  include "nrf52/nrf52840/nrf52840.h"
+#  include "nrf52/nrf52840/nrf52840_bitfields.h"
+#  include "nrf52/nrf52840/nrf52840_peripherals.h"
+#  include "nrf52/nrf52840/nrf52840_name_change.h"
 #else
-#error "The CPU_MODEL of your board is currently not supported"
+#  error "The CPU_MODEL of your board is currently not supported"
 #endif
 
 #ifdef __cplusplus
