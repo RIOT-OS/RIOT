@@ -93,8 +93,8 @@ a bundle in the `dat` folder.
     68bf4c6a ──────┘            [bundle_id] as hex
 ```
 
-The above example may appear when a bundle with the destination ipn:200.123
-is stored. bplib computes the ID 68bf4c6a for this bundle. The index file then
+The above example may appear when a bundle with the destination `ipn:200.123`
+is stored. bplib computes the ID `68bf4c6a` for this bundle. The index file then
 uniquely identifies the real data file.
 
 @note The subdirectories are currently not cleaned up when they are empty. When
@@ -105,7 +105,7 @@ uniquely identifies the real data file.
 Bundles are discovered into a cache of length `CONFIG_BPLIB_EGRESS_CACHE_LEN`
 for each channel and contact, but iterating over ALL reachable bundles. Due to
 the directory structure these can be filtered out early, e.g. if a contact only
-has a route to ipn:400.*, it will not iterate through the `c8/` node directory
+has a route to `ipn:400.*`, it will not iterate through the `c8/` node directory
 in the example above.
 
 The Bundle data is not read yet, only the EID check is made. After this cache
