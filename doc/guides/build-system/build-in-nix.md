@@ -14,10 +14,8 @@ RIOT provides a [Nix flake](https://nixos.wiki/wiki/Flakes) that contains the
 cross toolchains, static analysis tools, and host utilities needed to build
 RIOT for different platforms. It is an alternative to the [Docker build
 environment](/build-system/build-in-docker/) and does not require root
-privileges or a Docker daemon while also keeping install sizes smaller and allowing system-wide caching of the toolchains.
-
-The flake lives in the repository root (`flake.nix`), the helper derivations
-are under `dist/nix/`.
+privileges or a Docker daemon while also keeping install sizes smaller
+and allowing system-wide caching of the toolchains.
 
 ## Requirements
 
@@ -26,7 +24,8 @@ For installation instructions see your Linux distro's instructions,
 such as the [Arch Wiki](https://wiki.archlinux.org/title/Nix)
 or the [Nix installation guide](https://nixos.org/download.html).
 
-While we try to support both x86 and ARM, some toolchains are only available on x86 and thus will not natively work on ARM. In that case, you can use the Docker image instead.
+While we try to support both x86 and ARM, some toolchains are only available on x86
+and thus will not natively work on ARM. In that case, you can use the Docker image instead.
 
 :::tip
 Nix is often confused with NixOS, which is a Linux distribution built around the Nix
@@ -67,8 +66,6 @@ BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=rpi-pico
 BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=native64 flash
 ```
 
-The environment is selected automatically from the target CPU and architecture in `makefiles/nix.inc.mk`, e.g. `NIX_ENV=rp-pico` for the RP2040 and RP2350.
-
 The environment can be overridden explicitly:
 
 ```shell
@@ -81,15 +78,9 @@ Show the selected environment without entering it:
 make -C examples/basic/hello-world BOARD=rpi-pico BUILD_IN_NIX=1 info-nix-env
 ```
 
-Additional environment rules:
-
-- Boards emulated with QEMU (`EMULATE=1` with `RIOT_EMULATOR=qemu`, the default
-  for boards providing `emulator_qemu`) automatically use the `default` shell.
-- Native applications requiring SDL2 (such as LVGL or SDL-backed U8g2/Ucglib
-  displays) or extra Python test packages should pass `NIX_ENV=nativeFull`
-  explicitly.
-
-`BUILD_IN_DOCKER` is not needed and should not be set inside the Nix shell.
+Native applications requiring SDL2 (such as LVGL or SDL-backed U8g2/Ucglib
+displays) or extra Python test packages should pass `NIX_ENV=nativeFull`
+explicitly.
 
 ## Entering the Development Shell Manually
 
@@ -155,10 +146,6 @@ Validate the flake and build the `native64` smoke test with:
 ```shell
 nix flake check
 ```
-
-The Nix build-test CI workflow also builds representative native, Arm, AVR,
-cross-LLVM, LVGL, and U8g2 targets through `BUILD_IN_NIX=1`, so the shells are
-exercised instead of only evaluated.
 
 ## Limitations
 
