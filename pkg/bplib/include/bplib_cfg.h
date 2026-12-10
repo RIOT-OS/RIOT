@@ -145,29 +145,23 @@ extern "C" {
 /**
  * @brief This is the EID scheme for this instance of a DTN node
  *
- * Currently only BPLIB_EID_SCHEME_IPN is supported.
+ * Currently bplib only supports BPLIB_EID_SCHEME_IPN.
  */
-#ifndef BPLIB_LOCAL_EID_SCHEME
-#  define BPLIB_LOCAL_EID_SCHEME                BPLIB_EID_SCHEME_IPN
-#endif
+#define BPLIB_LOCAL_EID_SCHEME                  BPLIB_EID_SCHEME_IPN
 
 /**
  * @brief This is the EID IPN/SSP format for this instance of a DTN node.
  *
- * Currently only BPLIB_EID_IPN_SSP_FORMAT_TWO_DIGIT is supported.
+ * Currently bplib only supports BPLIB_EID_IPN_SSP_FORMAT_TWO_DIGIT.
  */
-#ifndef BPLIB_LOCAL_EID_IPN_SSP_FORMAT
-#  define BPLIB_LOCAL_EID_IPN_SSP_FORMAT        BPLIB_EID_IPN_SSP_FORMAT_TWO_DIGIT
-#endif
+#define BPLIB_LOCAL_EID_IPN_SSP_FORMAT          BPLIB_EID_IPN_SSP_FORMAT_TWO_DIGIT
 
 /**
  * @brief This is the EID allocator for this instance of a DTN node
  *
- * Since only BPLIB_EID_IPN_SSP_FORMAT_TWO_DIGIT is supported, this has to be 0.
+ * As long as only BPLIB_EID_IPN_SSP_FORMAT_TWO_DIGIT is supported, this has to be 0.
  */
-#ifndef BPLIB_LOCAL_EID_ALLOCATOR
-#  define BPLIB_LOCAL_EID_ALLOCATOR             0
-#endif
+#define BPLIB_LOCAL_EID_ALLOCATOR               0
 
 /** @brief This is the EID node number for this instance of a DTN node */
 #ifndef BPLIB_LOCAL_EID_NODE_NUM
@@ -299,6 +293,8 @@ extern "C" {
 
 /**
  * @brief Maximum number of bundle bytes allowed in storage at any given time
+ * 
+ * @note The directory entries are NOT included in the calculation and will result in some overhead.
  */
 #ifndef BPLIB_MAX_STORED_BUNDLE_BYTES
 #  define BPLIB_MAX_STORED_BUNDLE_BYTES         ((size_t) 100000UL)  /* 100 KB */
@@ -313,7 +309,12 @@ extern "C" {
 #  define BPLIB_ALLOW_DUPLICATE_BUNDLES         false
 #endif
 
-/** @brief Maximum number of entries allowed in the Custody Transfer Database (CTDB) */
+/**
+ * @brief Maximum number of entries allowed in the Custody Transfer Database (CTDB)
+ * 
+ * This value bounds the maximum number of bundles in custody at any time. Any further received
+ * custodial bundle will not be accepted.
+ */
 #ifndef BPLIB_CT_DB_MAX_ENTRIES
 #  define BPLIB_CT_DB_MAX_ENTRIES               (10u)
 #endif
