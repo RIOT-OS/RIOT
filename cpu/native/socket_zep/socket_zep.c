@@ -183,7 +183,7 @@ static int _bind_local(const socket_zep_params_t *params)
     if ((res = real_getaddrinfo(params->local_addr, params->local_port, &hints,
                                 &ai)) < 0) {
         errx(EXIT_FAILURE, "ZEP: unable to get local address: %s\n",
-             gai_strerror(res));
+             real_gai_strerror(res));
     }
 
     for (struct addrinfo *local = ai; local != NULL; local = local->ai_next) {
@@ -218,7 +218,7 @@ static int _connect_remote(socket_zep_t *dev, const socket_zep_params_t *params)
     if ((res = real_getaddrinfo(params->remote_addr, params->remote_port, &hints,
                                 &ai)) < 0) {
         errx(EXIT_FAILURE, "ZEP: unable to get remote address: %s\n",
-             gai_strerror(res));
+             real_gai_strerror(res));
     }
 
     for (remote = ai; remote != NULL; remote = remote->ai_next) {
