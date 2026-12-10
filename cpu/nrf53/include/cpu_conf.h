@@ -17,13 +17,13 @@
  */
 
 #ifdef CPU_MODEL_NRF5340_APP
-#include "vendor/nrf5340_application.h"
-#include "vendor/nrf5340_application_bitfields.h"
-#include "vendor/nrf5340_application_peripherals.h"
+#include "nrf53/nrf5340/nrf5340_application.h"
+#include "nrf53/nrf5340/nrf5340_application_bitfields.h"
+#include "nrf53/nrf5340/nrf5340_application_peripherals.h"
 #elif defined(CPU_MODEL_NRF5340_NET)
-#include "vendor/nrf5340_network.h"
-#include "vendor/nrf5340_network_bitfields.h"
-#include "vendor/nrf5340_network_peripherals.h"
+#include "nrf53/nrf5340/nrf5340_network.h"
+#include "nrf53/nrf5340/nrf5340_network_bitfields.h"
+#include "nrf53/nrf5340/nrf5340_network_peripherals.h"
 #else
 #error "The CPU_MODEL of your board is currently not supported"
 #endif
