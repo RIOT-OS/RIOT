@@ -257,7 +257,3 @@ Use the global address starting by your prefix, on our case `2001:db8::`:
 ```
 > ping 2001:db8:0:1234:0:567:8:1
 ```
-
-[1] https://tools.ietf.org/html/rfc1055
-
-[2] https://github.com/contiki-os/contiki/blob/master/tools/tunslip.c

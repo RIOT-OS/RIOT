@@ -8,11 +8,11 @@ Build commands, for reference:
     # Use -f only for border router!
     make -f Makefile.slip BOARD="samr21-xpro"
 
-    ../../dist/tools/usb-serial/list-ttys.sh
+    ../../../../dist/tools/usb-serial/list-ttys.sh
     # Use -f only for border router!
-    make -f Makefile.slip flash BOARD="samr21-xpro" SERIAL="???"
+    make -f Makefile.slip flash BOARD="samr21-xpro" PORT="/dev/ttyACM0"
 
-    make term BOARD="samr21-xpro" PORT="/dev/ttyACM???"
+    make term BOARD="samr21-xpro" PORT="/dev/ttyACM0"
 
 ## USB serial port
 The USB serial port requires a USB-TTL converter cable with 3.3 V output.
@@ -29,22 +29,29 @@ We will define two networks:
 1. `bbbb` Between Border Router (BR) and Ubuntu host over TUN
 2. `aaaa` Between RIOT router node and BR over 6LoWPAN
 
-We include two approaches to configuration below, automated via RPL, and manual via fib.
 
-First, define a TUN interface on an Ubuntu host with tunslip, in the `dist/tools/tunslip` directory. In the example below, the tun interface is host 1.
+### Between Border Router (BR) and Ubuntu host over TUN
 
-    cd ../../dist/tools/tunslip/
-    sudo ./tunslip6 -s ttyUSB0 -t tun0 bbbb::1/64
+We will need the `sliptty` tooling, which pipes IP packets and our stdio over the serial connection.
+
+    cd ../../../../dist/tools/sliptty/
+    make sliptty
+    sudo ./sliptty /dev/ttyACM0
+
+This will create the TUN interface `sl0` which we now need to configure. Open a new terminal so sliptty keeps running.
+
+    sudo ip addr add bbbb::1/64 dev sl0
+    sudo ip link set up sl0
     sudo ip -6 route add aaaa::/64 dev tun0
 
-### RPL-based configuration
+### Between RIOT router node and BR over 6LoWPAN
 
-Configure the interface to the `bbbb` network on the BR from the RIOT terminal. The example commands below assume SLIP is on interface 8.
+To configure the RIOT router node, we use the RIOT shell. Go back to the terminal running `sliptty`, press ENTER once.
+Then type `help` + ENTER to send it. You will get a list of the available RIOT commands.
+We configure the interface to the `bbbb` network on the border router using `ifconfig`. The example commands below assume SLIP is on interface 8. You can tell which of your interfaces is SLIP by checking the `Link type` attribute which is `wired` for SLIP and `wireless` for the 6LoWPAN interface.
 
     # Set address for SLIP interface
     ifconfig 8 add unicast bbbb::2/64
-    # Add the Ubuntu host to the neighbor cache
-    ncache add 8 bbbb::1
 
 Next configure the interface for the `aaaa` network on the BR. Strictly speaking, it is not necessary to define this address. However, it is convenient for typing, because RIOT automatically creates a more verbose address based on the MAC address for the interface.
 
