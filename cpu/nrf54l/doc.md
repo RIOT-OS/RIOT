@@ -14,8 +14,8 @@ peripherals available:
 
 | Peripheral          | Support status                                  |
 |:------------------- |:----------------------------------------------- |
-| GPIO                | supported (P0, P1, P2)                          |
-| GPIO IRQ            | supported (GPIOTE20 for P1, GPIOTE30 for P0)    |
+| GPIO                | supported (P0, P1, P2, P3 on nRF54LM20B)        |
+| GPIO IRQ            | supported (GPIOTE20 for P1/P3, GPIOTE30 for P0) |
 | TIMER               | supported (TIMER2x instances)                   |
 | UART                | supported (UARTE2x/UARTE30 instances)           |
 | SPI                 | supported (SPIM00, SPIM2x, SPIM30 instances)    |
@@ -37,4 +37,11 @@ Non-blocking UART is not supported because the UARTE lacks the TXSTARTED
 event.
 
 Note that the family provides no classical RTC peripheral (low-power timing
-is covered by the GRTC based RTT) and no USB device peripheral.
+is covered by the GRTC based RTT). The nRF54L15 has no USB device peripheral.
+
+## nRF54LM20B
+
+The nRF54LM20B additionally provides a fourth GPIO port (P3), two more serial
+instances (UARTE23/SPIM23 and UARTE24/SPIM24), a high-speed USB peripheral, a
+TDM peripheral and the Axon NPU. The USB, TDM and NPU peripherals are not
+supported by RIOT.
