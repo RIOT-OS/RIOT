@@ -7,14 +7,6 @@ ifneq (,$(filter cmsis-dsp,$(USEMODULE)))
   CFLAGS += -DARM_CPU="cortex-m4"
 endif
 
-ifneq (,$(filter cmsis-nn,$(USEMODULE)))
-  INCLUDES += -isystem$(PKGDIRBASE)/cmsis/CMSIS/DSP/Include
-  INCLUDES += -isystem$(PKGDIRBASE)/cmsis/CMSIS/NN/Include
-  # Required for some basic math functions
-  CFLAGS += -Wno-sign-compare
-endif
-
 # cmsis* modules are not concrete modules, so declare them as pseudomodules
 PSEUDOMODULES += cmsis
 PSEUDOMODULES += cmsis-dsp
-PSEUDOMODULES += cmsis-nn
