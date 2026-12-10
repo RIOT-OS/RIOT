@@ -15,8 +15,9 @@ This script
 
 - waits until the device node of the ROM bootloader is accessible,
 - connects to the ROM bootloader without reset, and falls back to the default
-  reset if the chip is not in download mode, e.g. when flashing via an
-  USB-UART bridge,
+  reset if the chip is not in download mode, e.g. if the application on the
+  ESP32-S3 uses the USB-Serial-JTAG interface or when flashing via an USB-UART
+  bridge,
 - flashes the chip,
 - clears the RTC_CNTL_FORCE_DOWNLOAD_BOOT flag and resets the chip by the RTC
   watchdog with a timeout of about 1 s if it is connected via USB.
@@ -74,7 +75,7 @@ def _connect(chip, port):
     while True:
         esp = _open(chip, port)
         try:
-            esp.connect("no-reset", attempts=2, warnings=False)
+            esp.connect("no-reset", attempts=1, warnings=False)
             return esp
         except OSError:
             # device node exists but the device is not (yet) usable
@@ -86,10 +87,34 @@ def _connect(chip, port):
             # chip is not in download mode, connect() has closed the port
             break
 
+    # The chip is not in download mode, e.g. because the application uses
+    # the USB-Serial-JTAG interface on the ESP32-S3 or the chip is connected
+    # via an USB-UART bridge. Reset it into download mode.
     log.print("Chip is not in download mode, trying default reset")
     esp = _open(chip, port)
-    esp.connect("default-reset")
-    return esp
+    try:
+        esp.connect("default-reset")
+        return esp
+    except OSError:
+        # The device disappeared during the reset, e.g. because the host
+        # detected the USB board reset of the application only with a delay.
+        # The chip is in download mode now, so wait for the device node.
+        try:
+            esp._port.close()
+        except OSError:
+            pass
+
+    deadline = time.monotonic() + PORT_TIMEOUT
+    while True:
+        esp = _open(chip, port)
+        try:
+            esp.connect("no-reset", warnings=False)
+            return esp
+        except OSError:
+            esp._port.close()
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.2)
 
 
 def _uses_usb(esp):
