@@ -522,6 +522,16 @@
             -e 's#-I/SDL2##g' -e 's#  *# #g' -e 's#^ ##' -e 's# $##'
         '';
 
+      # Hint stub for the headless `native` shell so any package invoking
+      # `sdl2-config` points users at `nativeFull` without duplicating package
+      # lists in the Makefiles.
+      missingSdl2ConfigFor =
+        system:
+        (pkgsFor system).writeShellScriptBin "sdl2-config" ''
+          echo "Error: SDL2 is not included in the 'native' Nix shell. Re-run with NIX_ENV=nativeFull." >&2
+          exit 1
+        '';
+
       mkDevShell =
         {
           system,
@@ -596,7 +606,7 @@
           nativeBase = mkDevShell {
             inherit system;
             name = "riot-native";
-            packages = nativeLlvmToolsFor system;
+            packages = nativeLlvmToolsFor system ++ [ (missingSdl2ConfigFor system) ];
             pythonPackages = basePython;
             withSDL = false;
           };

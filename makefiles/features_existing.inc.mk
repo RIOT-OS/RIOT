@@ -118,6 +118,7 @@ FEATURES_EXISTING := \
     dbgpin \
     efm32_coretemp \
     efm32_eth \
+    emulator_qemu \
     emulator_renode \
     esp_ble \
     esp_hw_counter \
