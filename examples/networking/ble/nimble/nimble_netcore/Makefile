@@ -3,7 +3,7 @@ APPLICATION = nimble_netcore
 
 # the network core of the nRF5340
 BOARD ?= nrf5340dk-net
-BOARD_WHITELIST := nrf5340dk-net
+BOARDS_SUPPORTED := nrf5340dk-net
 
 # This has to be the absolute path to the RIOT base directory:
 RIOTBASE ?= $(CURDIR)/../../../../..
