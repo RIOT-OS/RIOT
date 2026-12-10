@@ -25,7 +25,7 @@ such as the [Arch Wiki](https://wiki.archlinux.org/title/Nix)
 or the [Nix installation guide](https://nixos.org/download.html).
 
 While we try to support both x86 and ARM, some toolchains are only available on x86
-and thus will not natively work on ARM. In that case, you can use the Docker image instead.
+and thus will not natively work on ARM. In that case, you have to use the Docker image instead.
 
 :::tip
 Nix is often confused with NixOS, which is a Linux distribution built around the Nix
@@ -75,7 +75,7 @@ BUILD_IN_NIX=1 NIX_ENV=nativeFull make -C examples/basic/hello-world BOARD=nativ
 Show the selected environment without entering it:
 
 ```shell
-make -C examples/basic/hello-world BOARD=rpi-pico BUILD_IN_NIX=1 info-nix-env
+BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=rpi-pico info-nix-env
 ```
 
 Native applications requiring SDL2 (such as LVGL or SDL-backed U8g2/Ucglib
