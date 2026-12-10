@@ -24,37 +24,37 @@
 
 /* get the IRQ configuration */
 #if defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
-#if (RTT_DEV == 0)
-#if defined(NRF_TRUSTZONE_NONSECURE) || defined(CPU_MODEL_NRF5340_NET)
-#define DEV             NRF_RTC0_NS
+#  if (RTT_DEV == 0)
+#    if defined(NRF_TRUSTZONE_NONSECURE) || defined(CPU_MODEL_NRF5340_NET)
+#      define DEV       NRF_RTC0_NS
+#    else
+#      define DEV       NRF_RTC0_S
+#    endif
+#    define ISR         isr_rtc0
+#    define IRQn        RTC0_IRQn
+#  elif (RTT_DEV == 1)
+#    ifdef CPU_MODEL_NRF5340_NET
+#      define DEV       NRF_RTC1_NS
+#    else
+#      define DEV       NRF_RTC1_S
+#    endif
+#    define ISR         isr_rtc1
+#    define IRQn        RTC1_IRQn
+#  else
+#    error "RTT configuration: invalid or no RTC device specified (RTT_DEV)"
+#  endif
 #else
-#define DEV             NRF_RTC0_S
-#endif
-#define ISR             isr_rtc0
-#define IRQn            RTC0_IRQn
-#elif (RTT_DEV == 1)
-#ifdef CPU_MODEL_NRF5340_NET
-#define DEV             NRF_RTC1_NS
-#else
-#define DEV             NRF_RTC1_S
-#endif
-#define ISR             isr_rtc1
-#define IRQn            RTC1_IRQn
-#else
-#error "RTT configuration: invalid or no RTC device specified (RTT_DEV)"
-#endif
-#else
-#if (RTT_DEV == 1)
-#define DEV             NRF_RTC1
-#define ISR             isr_rtc1
-#define IRQn            RTC1_IRQn
-#elif (RTT_DEV == 2)
-#define DEV             NRF_RTC2
-#define ISR             isr_rtc2
-#define IRQn            RTC2_IRQn
-#else
-#error "RTT configuration: invalid or no RTC device specified (RTT_DEV)"
-#endif
+#  if (RTT_DEV == 1)
+#    define DEV         NRF_RTC1
+#    define ISR         isr_rtc1
+#    define IRQn        RTC1_IRQn
+#  elif (RTT_DEV == 2)
+#    define DEV         NRF_RTC2
+#    define ISR         isr_rtc2
+#    define IRQn        RTC2_IRQn
+#  else
+#    error "RTT configuration: invalid or no RTC device specified (RTT_DEV)"
+#  endif
 #endif /* CPU_FAM_NRF53 || CPU_FAM_NRF9160 */
 
 /* allocate memory for callbacks and their args */

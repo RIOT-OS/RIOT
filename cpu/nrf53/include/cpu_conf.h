@@ -17,15 +17,15 @@
  */
 
 #ifdef CPU_MODEL_NRF5340_APP
-#include "vendor/nrf5340_application.h"
-#include "vendor/nrf5340_application_bitfields.h"
-#include "vendor/nrf5340_application_peripherals.h"
+#  include "vendor/nrf5340_application.h"
+#  include "vendor/nrf5340_application_bitfields.h"
+#  include "vendor/nrf5340_application_peripherals.h"
 #elif defined(CPU_MODEL_NRF5340_NET)
-#include "vendor/nrf5340_network.h"
-#include "vendor/nrf5340_network_bitfields.h"
-#include "vendor/nrf5340_network_peripherals.h"
+#  include "vendor/nrf5340_network.h"
+#  include "vendor/nrf5340_network_bitfields.h"
+#  include "vendor/nrf5340_network_peripherals.h"
 #else
-#error "The CPU_MODEL of your board is currently not supported"
+#  error "The CPU_MODEL of your board is currently not supported"
 #endif
 
 #include "cpu_conf_common.h"
@@ -41,11 +41,11 @@ extern "C" {
 #define CPU_DEFAULT_IRQ_PRIO            (1U)    /**< Default ARM IRQ priority */
 
 #ifdef CPU_MODEL_NRF5340_APP
-#define CPU_FLASH_BASE                  (0x00000000) /**< ROM Base Address */
-#define CPU_IRQ_NUMOF                   (69U)   /**< nRF53 specific IRQ count */
+#  define CPU_FLASH_BASE                (0x00000000) /**< ROM Base Address */
+#  define CPU_IRQ_NUMOF                 (69U)   /**< nRF53 specific IRQ count */
 #elif defined(CPU_MODEL_NRF5340_NET)
-#define CPU_FLASH_BASE                  (0x01000000) /**< ROM Base Address */
-#define CPU_IRQ_NUMOF                   (30U)   /**< nRF53 specific IRQ count */
+#  define CPU_FLASH_BASE                (0x01000000) /**< ROM Base Address */
+#  define CPU_IRQ_NUMOF                 (30U)   /**< nRF53 specific IRQ count */
 #endif
 /** @} */
 
@@ -54,11 +54,11 @@ extern "C" {
  * @{
  */
 #ifdef CPU_MODEL_NRF5340_NET
-#define FLASHPAGE_SIZE              (2048U)  /**< Size of a page in bytes */
-#define FLASHPAGE_NUMOF             (128U)   /**< Total number of flash pages */
+#  define FLASHPAGE_SIZE            (2048U)  /**< Size of a page in bytes */
+#  define FLASHPAGE_NUMOF           (128U)   /**< Total number of flash pages */
 #else
-#define FLASHPAGE_SIZE              (4096U)  /**< Size of a page in bytes */
-#define FLASHPAGE_NUMOF             (256U)   /**< Total number of flash pages */
+#  define FLASHPAGE_SIZE            (4096U)  /**< Size of a page in bytes */
+#  define FLASHPAGE_NUMOF           (256U)   /**< Total number of flash pages */
 #endif
 
 /* The minimum block size which can be written is 4B. However, the erase

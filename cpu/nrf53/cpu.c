@@ -36,7 +36,7 @@
 #if ((CLOCK_LFCLK != CLOCK_LFCLKSRC_SRC_LFRC) && \
      (CLOCK_LFCLK != CLOCK_LFCLKSRC_SRC_LFXO) && \
      (CLOCK_LFCLK != CLOCK_LFCLKSRC_SRC_LFSYNT))
-#error "LFCLK init: CLOCK_LFCLK has invalid value"
+#  error "LFCLK init: CLOCK_LFCLK has invalid value"
 #endif
 
 #ifdef MODULE_NRF53_NETCORE
@@ -53,13 +53,13 @@ static void _pin_to_netcore(gpio_t pin)
 /* let the network core run, with the pins the board gives it */
 static void _netcore_start(void)
 {
-#ifdef NRF53_NETCORE_PINS
+#  ifdef NRF53_NETCORE_PINS
     static const gpio_t pins[] = NRF53_NETCORE_PINS;
 
     for (unsigned i = 0; i < ARRAY_SIZE(pins); i++) {
         _pin_to_netcore(pins[i]);
     }
-#endif
+#  endif
     /* the bus accesses of the network core are secure, like RIOT: it reaches
      * the RAM of the application core, for the IPC */
     NRF_SPU_S->EXTDOMAIN[0].PERM = SPU_EXTDOMAIN_PERM_SECATTR_Secure
@@ -107,23 +107,23 @@ void cpu_init(void)
 {
     /* initialize hf clock */
 static_assert((CLOCK_CORECLOCK == MHZ(128)) || CLOCK_CORECLOCK == MHZ(64));
-#if (CLOCK_CORECLOCK == MHZ(128))
+#  if (CLOCK_CORECLOCK == MHZ(128))
     NRF_CLOCK_S->HFCLKCTRL = CLOCK_HFCLKCTRL_HCLK_Div1;
-#else
+#  else
     NRF_CLOCK_S->HFCLKCTRL = CLOCK_HFCLKCTRL_HCLK_Div2;
-#endif
+#  endif
     /* Selects external 32MHz oscillator as clock source*/
-#if (CLOCK_HFCLK == CLOCK_HFCLKSRC_SRC_HFINT)
+#  if (CLOCK_HFCLK == CLOCK_HFCLKSRC_SRC_HFINT)
     NRF_CLOCK_S->HFCLKSRC = CLOCK_HFCLKSRC_SRC_HFINT;
-#else
+#  else
     NRF_CLOCK_S->HFCLKSRC = CLOCK_HFCLKSRC_SRC_HFXO;
-#endif
+#  endif
     NRF_CLOCK_S->TASKS_HFCLKSTART = 1;
 
     /* Enable instruction cache */
     NRF_CACHE_S->ENABLE = CACHE_ENABLE_ENABLE_Enabled;
 
-#if (defined(MODULE_PERIPH_RTT) || defined(MODULE_NRF53_NETCORE)) && \
+#  if (defined(MODULE_PERIPH_RTT) || defined(MODULE_NRF53_NETCORE)) && \
     (CLOCK_LFCLK == CLOCK_LFCLKSRC_SRC_LFXO)
     /* Enable P0.00 and P0.01 as XL1/XL2 if LXFO is selected, the network
      * core uses it too */
@@ -131,14 +131,14 @@ static_assert((CLOCK_CORECLOCK == MHZ(128)) || CLOCK_CORECLOCK == MHZ(64));
     NRF_P0_S->PIN_CNF[0] |= GPIO_PIN_CNF_MCUSEL_Peripheral << GPIO_PIN_CNF_MCUSEL_Pos;
     NRF_P0_S->PIN_CNF[1] &= ~GPIO_PIN_CNF_MCUSEL_Msk;
     NRF_P0_S->PIN_CNF[1] |= GPIO_PIN_CNF_MCUSEL_Peripheral << GPIO_PIN_CNF_MCUSEL_Pos;
-#endif
+#  endif
 
-#ifdef MODULE_NRF53_NETCORE
+#  ifdef MODULE_NRF53_NETCORE
     _netcore_start();
-#else
+#  else
     /* the network core is not used: keep it off */
     NRF_RESET_S->NETWORK.FORCEOFF = RESET_NETWORK_FORCEOFF_FORCEOFF_Hold;
-#endif
+#  endif
 
     /* call cortexm default initialization */
     cortexm_init();
