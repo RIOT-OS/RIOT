@@ -519,12 +519,8 @@ void _native_init_syscalls(void)
     *(void **)(&real_ioctl) = dlsym(RTLD_NEXT, "ioctl");
     *(void **)(&real_listen) = dlsym(RTLD_NEXT, "listen");
     *(void **)(&real_open) = dlsym(RTLD_NEXT, "open");
-    *(void **)(&real_pause) = dlsym(RTLD_NEXT, "pause");
     *(void **)(&real_fopen) = dlsym(RTLD_NEXT, "fopen");
     *(void **)(&real_fread) = dlsym(RTLD_NEXT, "fread");
-    *(void **)(&real_feof) = dlsym(RTLD_NEXT, "feof");
-    *(void **)(&real_ferror) = dlsym(RTLD_NEXT, "ferror");
-    *(void **)(&real_clearerr) = dlsym(RTLD_NEXT, "clearerr");
     *(void **)(&real_umask) = dlsym(RTLD_NEXT, "umask");
     *(void **)(&real_writev) = dlsym(RTLD_NEXT, "writev");
     *(void **)(&real_send) = dlsym(RTLD_NEXT, "send");
