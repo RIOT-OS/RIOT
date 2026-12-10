@@ -52,9 +52,9 @@
 #endif
 
 #ifdef MODULE_NIMBLE_CONTROLLER
-#if defined(CPU_FAM_NRF52) || defined(CPU_FAM_NRF51) || defined(CPU_FAM_NRF53)
-#include "nrf_clock.h"
-#endif
+#  if defined(CPU_FAM_NRF52) || defined(CPU_FAM_NRF51) || defined(CPU_FAM_NRF53)
+#    include "nrf_clock.h"
+#  endif
 #include "controller/ble_ll.h"
 
 static char _stack_controller[NIMBLE_CONTROLLER_STACKSIZE];
@@ -77,10 +77,10 @@ static void *_host_thread(void *arg)
     (void)arg;
 
     nimble_port_init();
-#if !IS_ACTIVE(NIMBLE_CFG_CONTROLLER)
+#  if !IS_ACTIVE(NIMBLE_CFG_CONTROLLER)
     /* the controller is on the other side of the HCI transport */
     ble_transport_ll_init();
-#endif
+#  endif
     nimble_port_initialized = true;
 
 #ifdef MODULE_NIMBLE_CONTROLLER
@@ -130,10 +130,10 @@ void nimble_riot_init(void)
     (void)rc;
 
     nimble_port_init();
-#if IS_USED(MODULE_NIMBLE_TRANSPORT_NRF53_IPC)
+#  if IS_USED(MODULE_NIMBLE_TRANSPORT_NRF53_IPC)
     /* the controller is ready for the commands of the host */
     nimble_transport_nrf53_ipc_start();
-#endif
+#  endif
     /* NimBLE needs the LF clock to run */
     clock_start_lf();
     thread_create(_stack_controller, sizeof(_stack_controller),
