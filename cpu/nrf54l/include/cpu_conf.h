@@ -18,10 +18,10 @@
 #ifdef CPU_MODEL_NRF54L15XXAA
 /* keep the include order: types must come first, the peripheral instances
  * (global) second and the core specific definitions (application) last */
-#  include "vendor/nrf54l15_types.h"
-#  include "vendor/nrf54l15_global.h"
-#  include "vendor/nrf54l15_application.h"
-#  include "vendor/nrf54l15_application_peripherals.h"
+#  include "nrf54l/nrf54l15/nrf54l15_types.h"
+#  include "nrf54l/nrf54l15/nrf54l15_global.h"
+#  include "nrf54l/nrf54l15/nrf54l15_application.h"
+#  include "nrf54l/nrf54l15/nrf54l15_application_peripherals.h"
 #else
 #  error "The CPU_MODEL of your board is currently not supported"
 #endif

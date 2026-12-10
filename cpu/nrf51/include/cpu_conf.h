@@ -16,9 +16,9 @@
  */
 
 #include "cpu_conf_common.h"
-#include "vendor/nrf51.h"
-#include "vendor/nrf51_bitfields.h"
-#include "vendor/nrf51822_peripherals.h"
+#include "nrf51/nrf51.h"
+#include "nrf51/nrf51_bitfields.h"
+#include "nrf51/nrf51822/nrf51822_peripherals.h"
 
 #ifdef __cplusplus
 extern "C" {
