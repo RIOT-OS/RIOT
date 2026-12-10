@@ -1,6 +1,7 @@
 /*
+ * SPDX-FileCopyrightText: 2017 Arm Limited
  * SPDX-FileCopyrightText: 2019 Inria
- * SPDX-License-Identifier: LGPL-2.1-only
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #pragma once
@@ -11,6 +12,9 @@
  *
  * @file
  * @brief           CNN parameters
+ *
+ * From the CIFAR-10 example of CMSIS 5:
+ * https://github.com/ARM-software/CMSIS_5/tree/5.7.0/CMSIS/NN/Examples/ARM/arm_nn_examples/cifar10
  */
 
 #ifdef __cplusplus
