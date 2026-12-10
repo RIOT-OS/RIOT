@@ -1,0 +1,15 @@
+FEATURES_REQUIRED += cpu_core_cortexm
+
+USEMODULE += cmsis-nn_activation
+USEMODULE += cmsis-nn_basicmath
+USEMODULE += cmsis-nn_concatenation
+USEMODULE += cmsis-nn_convolution
+USEMODULE += cmsis-nn_fullyconnected
+USEMODULE += cmsis-nn_lstm
+USEMODULE += cmsis-nn_nnsupport
+USEMODULE += cmsis-nn_pad
+USEMODULE += cmsis-nn_pooling
+USEMODULE += cmsis-nn_reshape
+USEMODULE += cmsis-nn_softmax
+USEMODULE += cmsis-nn_svdf
+USEMODULE += cmsis-nn_transpose

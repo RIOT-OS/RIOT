@@ -1,0 +1,2 @@
+# Include RIOT settings and recipes
+include $(RIOTBASE)/Makefile.base

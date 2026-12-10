@@ -1,0 +1,5 @@
+# Using -isystem instead of -I to prevent warnings for the headers of the
+# package
+INCLUDES += -isystem$(PKGDIRBASE)/cmsis-nn/Include
+
+PSEUDOMODULES += cmsis-nn
