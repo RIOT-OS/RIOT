@@ -1,7 +1,7 @@
 BOARD ?= nrf5340dk-app
 include ../Makefile.cpu_common
 
-BOARD_WHITELIST := nrf5340dk-app
+BOARDS_SUPPORTED := nrf5340dk-app
 
 # the application of the network core, flashed by `make flash`
 NETCORE_APP ?= $(CURDIR)/netcore
