@@ -1874,7 +1874,7 @@ static inline ieee802154_phy_mode_t ieee802154_cap_to_phy_mode(uint32_t cap)
             return IEEE802154_PHY_OQPSK;
         case IEEE802154_CAP_PHY_MR_OQPSK:
             return IEEE802154_PHY_MR_OQPSK;
-        case IEEE802154_PHY_MR_OFDM:
+        case IEEE802154_CAP_PHY_MR_OFDM:
             return IEEE802154_PHY_MR_OFDM;
         case IEEE802154_CAP_PHY_MR_FSK:
             return IEEE802154_PHY_MR_FSK;
