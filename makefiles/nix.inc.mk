@@ -54,7 +54,7 @@ else ifneq (,$(filter sam%,$(CPU)))
 else ifneq (,$(_NIX_ENV_BY_ARCH_$(CPU_ARCH)))
   _NIX_ENV_DEFAULT := $(_NIX_ENV_BY_ARCH_$(CPU_ARCH))
 else
-  _NIX_ENV_DEFAULT := default
+  _NIX_ENV_DEFAULT :=
 endif
 
 # QEMU is only part of the full default shell.
@@ -63,6 +63,9 @@ ifeq (1-qemu,$(EMULATE)-$(RIOT_EMULATOR))
 endif
 
 ifeq (,$(NIX_ENV))
+  ifeq (,$(_NIX_ENV_DEFAULT))
+    $(error Unknown Nix shell for CPU '$(CPU)' (CPU_ARCH='$(CPU_ARCH)'). Add a mapping here or set NIX_ENV explicitly)
+  endif
   NIX_ENV := $(_NIX_ENV_DEFAULT)
 endif
 
