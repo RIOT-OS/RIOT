@@ -21,6 +21,8 @@ This example comes with support for three uplink types pre-configured:
  - [`ethos`](https://api.riot-os.org/group__drivers__ethos.html) (default)
  - [`slip`](https://tools.ietf.org/html/rfc1055)
  - `wifi`
+ - `cdc-ecm`
+ - `ethernet`
 
 For `native` the host-facing [`netdev_tap`](https://api.riot-os.org/netdev__tap_8h.html) device
 is configured, providing connectivity via a TAP interface to the RIOT instance.
@@ -70,7 +72,23 @@ where `eno1` is the host's uplink interface.
 Then specify `REUSE_TAP=1` when building / running the border router application.
 This works with both `native` and the `ethos` uplink.
 
-## Requirements
+## Setup
+
+To compile and flash the application to your board, use the following command.
+Optionally, you can specify the `UPLINK`, default is `ethos`.
+
+```bash
+UPLINK=ethos make clean all flash
+```
+
+If you want to use DHCPv6 instead of UHCP compile with the environment variable
+`PREFIX_CONF` set to dhcpv6
+
+```bash
+PREFIX_CONF=dhcpv6 make all flash
+```
+
+### Optional: DHCPv6 via KEA
 This functionality works only on Linux machines.
 
 If you want to use DHCPv6, you also need a DHCPv6 server configured for prefix
@@ -101,35 +119,19 @@ Linux might not recognize the interface as connected.
 
 [KEA]: https://kea.isc.org/
 
-## Setup
-
-To compile and flash `gnrc_border_router` to your board:
-
-```bash
-make clean all flash
-```
-
-If you want to use DHCPv6 instead of UHCP compile with the environment variable
-`PREFIX_CONF` set to dhcpv6
-
-```bash
-PREFIX_CONF=dhcpv6 make clean all flash
-```
-
 ## Usage
-The `start_network.sh` script needed for `ethos` and `slip` is automatically run
-if you type
+
+Once compiled and flashed run:
 
 ```bash
 make term
 ```
 
-This will execute the needed commands to setup a `tap` (`ethos`) or `tun` (`slip`)
-interface and configure the BR.
+When using `ethos` (`tap`) or `slip` (`tun`) as uplink, this will execute the necessary commands to setup the interface and configure the Border Router.
 Notice that this will also configure `2001:db8::/64` as a prefix.
 This prefix should be announced to other motes through the wireless interface.
 
-As said previously, `ethos` and `slipdev` allow to send IP packets and shell commands.
+As said previously, `ethos` and `slip` allow to send IP packets and shell commands.
 This is done through the same serial interface.
 By typing `help` you will get the list of available shell commands.
 
@@ -160,8 +162,8 @@ Iface  7   HWaddr: 59:72  Channel: 26  NID: 0x23
 ```
 
 The script also sets up a ULA (Unique Local Address) address on your
-Linux `tap0` network interface.
-You can check your ULA on your PC with `ifconfig` Linux command.
+Linux `tap/tun` network interface.
+You can check your ULA on your PC with `ip address` Linux command.
 On this example, such address can be pinged from 6lo motes:
 
 ```
@@ -255,76 +257,6 @@ Use the global address starting by your prefix, on our case `2001:db8::`:
 ```
 > ping 2001:db8:0:1234:0:567:8:1
 ```
-
-# gnrc_networking_border_router with SLIP
-
-## Requirements
-
-In order to setup a 6LoWPAN border router on RIOT, you need either a board that
-offers an IPv6 capable network interface (e.g. the `encx24j600` Ethernet chip)
-or connect it over the serial interface to a Linux host and use the SLIP
-standard [1]. The example application in this folder assumes as a default to be
-run on an Atmel SAM R21 Xplained Pro evaluation board using an external UART
-adapter for the second serial interface. However, it is feasible to run the
-example on any RIOT supported platform that offers either more than one UART or
-be equipped with an IPv6 capable network device. In this case only the Makefile.board.dep
-of this application has to be slightly modified, e.g. by replacing the line
-```
-USEMODULE += ethos
-```
-with something like
-```
-USEMODULE += encx24j600
-```
-and specify the target platform as `BOARD = myplatform`.
-
-Be sure that you have replaced on your `Makefile` the lines to use SLIP.
-You should have something like this:
-
-```make
-UPLINK ?= slip
-```
-
-## Configuration
-
-In order to connect a RIOT 6LoWPAN border router over SLIP you run a small
-program called tunslip6 (imported from Contiki) [2] on the Linux host. The
-program can be found in the `dist/tools/tunslip` folder and has to be compiled
-before first use (simple calling `make` should be enough). Now, one can start
-the program by calling something like:
-```bash
-cd dist/tools/tunslip
-make
-sudo ./tunslip6 2001:db8::1/64 -t tun0 -s /dev/ttyUSB0
-```
-Assuming that `/dev/ttyUSB0` is the device descriptor for the (additional) UART
-interface of your RIOT board.
-
-On the RIOT side you have to configure the SLIP interface by configuring a
-corresponding IPv6 address, e.g.
-```
-ifconfig 6 add 2001:db8::2
-```
-and adding the SLIP interface to the neighbor cache (because Linux won't
-respond to neighbor solicitations on an interface without a link-layer address)
-by calling
-```
-ncache add 6 2001:db8::1
-```
-
-Then, to propagate the prefix you should add an address to the wireless interface:
-
-```
-ifconfig 5 add 2001:db8::3
-```
-
-After this you're basically done and should be able to ping between the border
-router and the outside world (assuming that the Linux host is properly
-forwarding your traffic).
-
-Additionally, you can configure IPv6 addresses on the 6LoWPAN interface for
-communication with other 6LoWPAN nodes. See also the `gnrc_networking` example
-for further help.
 
 [1] https://tools.ietf.org/html/rfc1055
 
