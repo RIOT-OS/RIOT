@@ -343,7 +343,7 @@ void spi_acquire(spi_t bus, spi_cs_t cs, spi_mode_t mode, spi_clk_t clk)
                   DMA_MEM_TO_PERIPH,
                   DMA_DATA_WIDTH_BYTE,
                   0,
-                  _unlock,
+                  NULL,
                   NULL);
 
         dma_acquire(spi_config[bus].rx_dma);
@@ -424,12 +424,12 @@ static void _transfer_dma(spi_t bus, const void *out, void *in, size_t len)
     if (out) {
         dma_configure(spi_config[bus].tx_dma, spi_config[bus].tx_dma_chan,
                       (void*)out, (uint32_t*)&(dev(bus)->TXDR), len,
-                      DMA_MEM_TO_PERIPH, DMA_INC_SRC_ADDR, _unlock, NULL);
+                      DMA_MEM_TO_PERIPH, DMA_INC_SRC_ADDR, NULL, NULL);
     }
     else {
         dma_configure(spi_config[bus].tx_dma, spi_config[bus].tx_dma_chan, &tmp,
                       (uint32_t*)&(dev(bus)->TXDR), len, DMA_MEM_TO_PERIPH,
-                      0, _unlock, NULL);
+                      0, NULL, NULL);
     }
     if (in) {
         dma_configure(spi_config[bus].rx_dma, spi_config[bus].rx_dma_chan,
@@ -456,10 +456,9 @@ static void _transfer_dma(spi_t bus, const void *out, void *in, size_t len)
     }
 #endif
 
+    /* RX always completes last, so it is enough to only wait for RX */
     mutex_t rx_lock = MUTEX_INIT_LOCKED;
-    mutex_t tx_lock = MUTEX_INIT_LOCKED;
     dma_set_cb_arg(spi_config[bus].rx_dma, &rx_lock);
-    dma_set_cb_arg(spi_config[bus].tx_dma, &tx_lock);
 
     /* Start RX first to ensure it is active before the SPI transfers are
      * triggered by the TX dma activity */
@@ -472,7 +471,6 @@ static void _transfer_dma(spi_t bus, const void *out, void *in, size_t len)
 #endif
 
     mutex_lock(&rx_lock);
-    mutex_lock(&tx_lock);
 
 #if defined(DMA_CCR_EN) || defined(CPU_FAM_STM32H7)
     dma_stop(spi_config[bus].rx_dma);
