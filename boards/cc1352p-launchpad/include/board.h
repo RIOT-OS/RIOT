@@ -1,5 +1,6 @@
 /*
  * SPDX-FileCopyrightText: 2020 Locha Inc
+ * SPDX-FileCopyrightText: 2026 luisan00
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
@@ -56,6 +57,48 @@ extern "C" {
 #define LED1_OFF            gpio_clear(LED1_PIN)
 #define LED1_TOGGLE         gpio_toggle(LED1_PIN)
 /** @} */
+
+/**
+ * @name    On-board RF switch (SKY13317)
+ *
+ * Three pins select the RF path. The 20 dBm PA is matched for sub-GHz on the
+ * LAUNCHXL-CC1352P1 and for 2.4 GHz on the LAUNCHXL-CC1352P-2.
+ *
+ * DIO28 | DIO29 | DIO30 | RF path
+ * ----- | ----- | ----- | -----------------------------------------
+ *   0   |   0   |   1   | sub-GHz, standard PA (up to 14 dBm) and RX
+ *   0   |   1   |   0   | 20 dBm PA, TX only
+ *   1   |   0   |   0   | 2.4 GHz
+ *
+ * Pins and levels from TI's board and radio configuration files
+ * (SimpleLink CC13xx/CC26xx SDK 8.33.00.16).
+ * @{
+ */
+#define BOARD_RF_SWITCH_24G     GPIO_PIN(0, 28) /**< 2.4 GHz path */
+#define BOARD_RF_SWITCH_PA      GPIO_PIN(0, 29) /**< 20 dBm PA path */
+#define BOARD_RF_SWITCH_SUBGHZ  GPIO_PIN(0, 30) /**< sub-GHz path */
+/** @} */
+
+/**
+ * @brief   RF switch paths
+ */
+typedef enum {
+    BOARD_RF_PATH_SUBGHZ,   /**< sub-GHz, standard PA and RX */
+    BOARD_RF_PATH_PA20,     /**< 20 dBm PA, TX only */
+    BOARD_RF_PATH_24GHZ,    /**< 2.4 GHz */
+} board_rf_path_t;
+
+/**
+ * @brief   Default RF switch path
+ */
+#ifndef BOARD_RF_PATH_DEFAULT
+#  define BOARD_RF_PATH_DEFAULT   BOARD_RF_PATH_SUBGHZ
+#endif
+
+/**
+ * @brief   Set the RF switch
+ */
+void board_rf_switch_config(board_rf_path_t path);
 
 #ifdef __cplusplus
 }
