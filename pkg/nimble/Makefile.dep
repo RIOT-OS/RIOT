@@ -39,14 +39,17 @@ else
 endif
 
 # on the nRF5340, the controller runs on the network core and the host on the
-# application core: they exchange HCI packets over nrf53_ipc
-ifneq (,$(filter nrf5340_app nrf5340_net,$(CPU_MODEL)))
-  ifeq (nrf5340_app,$(CPU_MODEL))
-    USEMODULE += nimble_host
-  else
+# application core: they exchange HCI packets over nrf53_ipc. An application
+# of the network core alone runs both the host and the controller, the
+# controller for the application core uses nimble_transport_nrf53_ipc.
+ifeq (nrf5340_app,$(CPU_MODEL))
+  USEMODULE += nimble_host
+  USEMODULE += nimble_transport_nrf53_ipc
+endif
+ifeq (nrf5340_net,$(CPU_MODEL))
+  ifneq (,$(filter nimble_transport_nrf53_ipc,$(USEMODULE)))
     USEMODULE += nimble_controller
   endif
-  USEMODULE += nimble_transport_nrf53_ipc
 endif
 
 ifneq (,$(filter nimble_transport_nrf53_ipc,$(USEMODULE)))

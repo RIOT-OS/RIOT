@@ -1,5 +1,9 @@
 # NimBLE controller on the nRF5340 network core
 
+This application only runs on the network core of the nRF5340
+(`nrf5340dk-net` board): other boards run the NimBLE controller and host
+together.
+
 The NimBLE controller (link layer) runs on the network core of the nRF5340,
 next to the radio. The NimBLE host and the application run on the
 application core; both exchange HCI packets over `nrf53_ipc`.

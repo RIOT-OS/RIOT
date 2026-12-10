@@ -10,6 +10,8 @@ RIOTBASE ?= $(CURDIR)/../../../../..
 
 # the NimBLE controller, the host runs on the application core
 USEPKG += nimble
+# the controller only, for the host on the application core
+USEMODULE += nimble_transport_nrf53_ipc
 
 # Comment this out to disable code in RIOT that does safety checking
 # which is not needed in a production environment but helps in the

@@ -77,7 +77,7 @@ static void *_host_thread(void *arg)
     (void)arg;
 
     nimble_port_init();
-#  if !IS_ACTIVE(NIMBLE_CFG_CONTROLLER)
+#  if IS_USED(MODULE_NIMBLE_TRANSPORT_NRF53_IPC)
     /* the controller is on the other side of the HCI transport */
     ble_transport_ll_init();
 #  endif
