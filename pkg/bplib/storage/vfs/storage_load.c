@@ -108,9 +108,10 @@ static BPLib_Status_t _destroy_iterator(bundle_path_iterator_t* iterator)
  * filtered by the other conditions of the original SQL query, like the custodial
  * retransmit times. This has to happen outside of this function.
  *
- * @param[inout] iterator Iterator over the whole storage
+ * @param[in,out] iterator Iterator over the whole storage
  * @param[in] dest_eids Destination EID patterns to filter by
  * @param[in] num_eids Number of EID entries in dest_eids
+ *
  * @retval NEXT_BUNDLE_PATH_BUNDLE_READ when one bundle has been read
  * @retval -EAGAIN when one subdirectory is fully traversed but no bundle has been read
  * @retval -EINVAL when the state is invalid or null pointers are passed
@@ -390,9 +391,9 @@ static void _fill_bundle_cache(const BPLib_EID_Pattern_t* dest_eids,
         }
 
         /* TODO for future efforts: Add early return option so that not all
-            * bundles in storage are searched and ordered, but only N, where N
-            * is the size of the cache. This should speed up egress, while
-            * giving up on the orderedness. */
+         * bundles in storage are searched and ordered, but only N, where N
+         * is the size of the cache. This should speed up egress, while
+         * giving up on the orderedness. */
     }
 
     _destroy_iterator(&iterator);
@@ -575,9 +576,12 @@ BPLib_Status_t BPLib_STOR_EgressForID(BPLib_Instance_t* inst, uint32_t egress_id
             break;
         }
 
-        /* Technically it is not yet sent and could be lost in a power-off after this point
+        /* Technically it is not yet sent and could be lost in a power-off after this point.
          * Since for RIOT both the Storage and the CLAs can be user defined, this could be
-         * prevented by only unlinking after the CLA has really sent the bundle. */
+         * prevented by only unlinking after the CLA has really sent the bundle, for
+         * which bplib itself unfortunately provides no callback. Once a bundle is pushed to the
+         * CLA it is treated as sent. Custody transfer does provide retransmissions but
+         * currently also breaks on power-cycles. */
         bplib_cache_mark_front_consumed(cache);
 
         /* In contrast to the SQLite based implementation of bplib, just delete the bundle
