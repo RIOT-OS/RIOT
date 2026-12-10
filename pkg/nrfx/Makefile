@@ -79,6 +79,10 @@ NRFX_HEADERS_nrf54l += $(NRFX_MDK)/nrf54l/nrf54l15/nrf54l15_types.h
 NRFX_HEADERS_nrf54l += $(NRFX_MDK)/nrf54l/nrf54l15/nrf54l15_global.h
 NRFX_HEADERS_nrf54l += $(NRFX_MDK)/nrf54l/nrf54l15/nrf54l15_application.h
 NRFX_HEADERS_nrf54l += $(NRFX_MDK)/nrf54l/nrf54l15/nrf54l15_application_peripherals.h
+NRFX_HEADERS_nrf54l += $(NRFX_MDK)/nrf54l/nrf54lm20b/nrf54lm20b_types.h
+NRFX_HEADERS_nrf54l += $(NRFX_MDK)/nrf54l/nrf54lm20b/nrf54lm20b_global.h
+NRFX_HEADERS_nrf54l += $(NRFX_MDK)/nrf54l/nrf54lm20b/nrf54lm20b_application.h
+NRFX_HEADERS_nrf54l += $(NRFX_MDK)/nrf54l/nrf54lm20b/nrf54lm20b_application_peripherals.h
 
 # The sparse checkout always contains the headers of all CPU families, so that
 # switching between CPU families does not require fetching the package again.
