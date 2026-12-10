@@ -1,6 +1,10 @@
 # Nix build environment support.
-#
 
+ifeq (1,$(BUILD_IN_NIX))
+  ifeq (1,$(BUILD_IN_DOCKER))
+    $(error BUILD_IN_DOCKER and BUILD_IN_NIX are mutually exclusive)
+  endif
+endif
 
 NIX ?= nix
 NIX_FLAKE ?= $(RIOTBASE)
