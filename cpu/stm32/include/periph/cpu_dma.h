@@ -204,11 +204,14 @@ void dma_stop(dma_t dma);
  * @param[in]  len     number of transfers to perform
  * @param[in]  mode    DMA mode
  * @param[in]  flags   DMA configuration
+ * @param[in]  cb      Callback, called from interrupt context when a transfer
+ *                     is complete, may be NULL
+ * @param[in]  ctx     Context passed to the callback (optional)
  *
  * @return < 0 on error, 0 on success
  */
 int dma_configure(dma_t dma, int chan, const volatile void *src, volatile void *dst, size_t len,
-                  dma_mode_t mode, uint8_t flags);
+                  dma_mode_t mode, uint8_t flags, dma_cb_t cb, void *ctx);
 
 /**
  * @brief   Low level initial DMA stream configuration
@@ -223,9 +226,12 @@ int dma_configure(dma_t dma, int chan, const volatile void *src, volatile void *
  * @param[in]   mode        DMA direction mode
  * @param[in]   width       DMA transfer width (one of DMA_DATA_WIDTH_*)
  * @param[in]   inc_periph  Increment peripheral address after read/write
+ * @param[in]   cb          Callback, called from interrupt context when a
+ *                          transfer is complete, may be NULL
+ * @param[in]   ctx         Context passed to the callback (optional)
  */
 void dma_setup(dma_t dma, int chan, void *periph_addr, dma_mode_t mode,
-               uint8_t width, bool inc_periph);
+               uint8_t width, bool inc_periph, dma_cb_t cb, void *ctx);
 
 /**
  * @brief   Low level extended initial DMA stream configuration for F2/F4/F7
@@ -261,19 +267,12 @@ void dma_setup_ext(dma_t dma, dma_burst_t pburst, dma_burst_t mburst,
 void dma_prepare(dma_t dma, void *mem, size_t len, bool incr_mem);
 
 /**
- * @brief   Set DMA callback
- *
- * The callback is called from interrupt context when a transfer is complete.
- * It must be set before @ref dma_start and stays set until it is changed or
- * the stream is released with @ref dma_release.
- *
- * @note @ref dma_transfer sets its own callback and clears it afterwards.
+ * @brief   Update the DMA callback context
  *
  * @param[in]   dma         Logical DMA stream
- * @param[in]   cb          Callback function, NULL to disable
- * @param[in]   ctx         Context passed to the callback (optional)
+ * @param[in]   ctx         Context passed to the callback
  */
-void dma_set_cb(dma_t dma, dma_cb_t cb, void *ctx);
+void dma_set_cb_arg(dma_t dma, void *ctx);
 
 /**
  * @brief   Enable circular DMA mode

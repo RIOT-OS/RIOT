@@ -342,18 +342,20 @@ static void _unlock(void *arg)
 int dma_transfer(dma_t dma, int chan, const volatile void *src, volatile void *dst, size_t len,
                  dma_mode_t mode, uint8_t flags)
 {
-    int ret = dma_configure(dma, chan, src, dst, len, mode, flags);
+    dma_cb_t prev_cb = dma_ctx[dma].cb;
+    void *prev_ctx = dma_ctx[dma].ctx;
+
+    mutex_t lock = MUTEX_INIT_LOCKED;
+    int ret = dma_configure(dma, chan, src, dst, len, mode, flags, _unlock, &lock);
     if (ret != 0) {
         return ret;
     }
 
-    mutex_t lock = MUTEX_INIT_LOCKED;
-    dma_set_cb(dma, _unlock, &lock);
     dma_start(dma);
     mutex_lock(&lock);
     dma_stop(dma);
-    dma_set_cb(dma, NULL, NULL);
-
+    dma_ctx[dma].cb = prev_cb;
+    dma_ctx[dma].ctx = prev_ctx;
     return len;
 }
 
@@ -384,20 +386,19 @@ void dma_release(dma_t dma)
     /* unblock STOP mode */
     pm_unblock(STM32_PM_STOP);
 #endif
-    dma_set_cb(dma, NULL, NULL);
+    dma_ctx[dma].cb = NULL;
+    dma_ctx[dma].ctx = NULL;
     mutex_unlock(&dma_ctx[dma].conf_lock);
 }
 
-void dma_set_cb(dma_t dma, dma_cb_t cb, void *ctx)
+void dma_set_cb_arg(dma_t dma, void *ctx)
 {
     assert(dma < DMA_NUMOF);
-
-    dma_ctx[dma].cb = cb;
     dma_ctx[dma].ctx = ctx;
 }
 
 void dma_setup(dma_t dma, int chan, void *periph_addr, dma_mode_t mode,
-               uint8_t width, bool inc_periph)
+               uint8_t width, bool inc_periph, dma_cb_t cb, void *ctx)
 {
     STM32_DMA_Stream_Type *stream = dma_ctx[dma].stream;
 
@@ -436,6 +437,9 @@ void dma_setup(dma_t dma, int chan, void *periph_addr, dma_mode_t mode,
     stream->CONTROL_REG = ctr_reg;
 #endif
     stream->PERIPH_ADDR = (uint32_t)periph_addr;
+
+    dma_ctx[dma].cb = cb;
+    dma_ctx[dma].ctx = ctx;
 }
 
 void dma_prepare(dma_t dma, void *mem, size_t len, bool incr_mem)
@@ -530,7 +534,7 @@ void dma_setup_ext(dma_t dma, dma_burst_t pburst, dma_burst_t mburst,
 }
 
 int dma_configure(dma_t dma, int chan, const volatile void *src, volatile void *dst, size_t len,
-                  dma_mode_t mode, uint8_t flags)
+                  dma_mode_t mode, uint8_t flags, dma_cb_t cb, void *ctx)
 {
     assert(src != NULL);
     assert(dst != NULL);
@@ -561,7 +565,7 @@ int dma_configure(dma_t dma, int chan, const volatile void *src, volatile void *
     }
 
     uint32_t width = (flags & DMA_DATA_WIDTH_MASK) >> DMA_DATA_WIDTH_SHIFT;
-    dma_setup(dma, chan, periph_addr, mode, width, inc_periph);
+    dma_setup(dma, chan, periph_addr, mode, width, inc_periph, cb, ctx);
     dma_prepare(dma, mem_addr, len, inc_mem);
 #if CPU_FAM_STM32H7
     dma_req(dma)->CCR |= DMAMUX_CxCR_DMAREQ_ID_Msk & (chan << DMAMUX_CxCR_DMAREQ_ID_Pos);

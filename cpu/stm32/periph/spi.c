@@ -76,6 +76,11 @@ static inline bool _use_dma(const spi_conf_t *conf)
 {
     return conf->tx_dma != DMA_STREAM_UNDEF && conf->rx_dma != DMA_STREAM_UNDEF;
 }
+
+static void _unlock(void *ctx)
+{
+    mutex_unlock(ctx);
+}
 #endif
 
 static uint8_t _get_prescaler(const spi_conf_t *conf, uint32_t clock)
@@ -337,7 +342,9 @@ void spi_acquire(spi_t bus, spi_cs_t cs, spi_mode_t mode, spi_clk_t clk)
                   (uint32_t*)&(dev(bus)->DR),
                   DMA_MEM_TO_PERIPH,
                   DMA_DATA_WIDTH_BYTE,
-                  0);
+                  0,
+                  _unlock,
+                  NULL);
 
         dma_acquire(spi_config[bus].rx_dma);
         dma_setup(spi_config[bus].rx_dma,
@@ -345,7 +352,9 @@ void spi_acquire(spi_t bus, spi_cs_t cs, spi_mode_t mode, spi_clk_t clk)
                   (uint32_t*)&(dev(bus)->DR),
                   DMA_PERIPH_TO_MEM,
                   DMA_DATA_WIDTH_BYTE,
-                  0);
+                  0,
+                  _unlock,
+                  NULL);
     }
 #  endif
     dev(bus)->CR1 = cr1;
@@ -398,11 +407,6 @@ static inline void _wait_for_end(spi_t bus)
 }
 
 #ifdef MODULE_PERIPH_DMA
-static void _unlock(void *ctx)
-{
-    mutex_unlock(ctx);
-}
-
 static void _transfer_dma(spi_t bus, const void *out, void *in, size_t len)
 {
     uint8_t tmp = 0;
@@ -420,22 +424,22 @@ static void _transfer_dma(spi_t bus, const void *out, void *in, size_t len)
     if (out) {
         dma_configure(spi_config[bus].tx_dma, spi_config[bus].tx_dma_chan,
                       (void*)out, (uint32_t*)&(dev(bus)->TXDR), len,
-                      DMA_MEM_TO_PERIPH, DMA_INC_SRC_ADDR);
+                      DMA_MEM_TO_PERIPH, DMA_INC_SRC_ADDR, _unlock, NULL);
     }
     else {
         dma_configure(spi_config[bus].tx_dma, spi_config[bus].tx_dma_chan, &tmp,
                       (uint32_t*)&(dev(bus)->TXDR), len, DMA_MEM_TO_PERIPH,
-                      0);
+                      0, _unlock, NULL);
     }
     if (in) {
         dma_configure(spi_config[bus].rx_dma, spi_config[bus].rx_dma_chan,
                       (uint32_t*)&(dev(bus)->RXDR), in, len, DMA_PERIPH_TO_MEM,
-                      DMA_INC_DST_ADDR);
+                      DMA_INC_DST_ADDR, _unlock, NULL);
     }
     else {
         dma_configure(spi_config[bus].rx_dma, spi_config[bus].rx_dma_chan,
                       (uint32_t*)&(dev(bus)->RXDR), &tmp, len, DMA_PERIPH_TO_MEM,
-                      0);
+                      0, _unlock, NULL);
     }
 #else
     if (out) {
@@ -454,8 +458,8 @@ static void _transfer_dma(spi_t bus, const void *out, void *in, size_t len)
 
     mutex_t rx_lock = MUTEX_INIT_LOCKED;
     mutex_t tx_lock = MUTEX_INIT_LOCKED;
-    dma_set_cb(spi_config[bus].rx_dma, _unlock, &rx_lock);
-    dma_set_cb(spi_config[bus].tx_dma, _unlock, &tx_lock);
+    dma_set_cb_arg(spi_config[bus].rx_dma, &rx_lock);
+    dma_set_cb_arg(spi_config[bus].tx_dma, &tx_lock);
 
     /* Start RX first to ensure it is active before the SPI transfers are
      * triggered by the TX dma activity */

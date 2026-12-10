@@ -581,7 +581,7 @@ static int _xfer_prepare(sdmmc_dev_t *sdmmc_dev, sdmmc_xfer_desc_t *xfer)
         dma_acquire(conf->dma);
         dma_setup(conf->dma, conf->dma_chan, (uint32_t*)&(conf->dev->FIFO),
                   xfer->write ? DMA_MEM_TO_PERIPH : DMA_PERIPH_TO_MEM,
-                  DMA_DATA_WIDTH_WORD, false);
+                  DMA_DATA_WIDTH_WORD, false, NULL, NULL);
         /* additional configuration needed for F2/F4/F7 */
         dma_setup_ext(conf->dma, DMA_BURST_INCR4, DMA_BURST_INCR4,
                       true, DMA_FIFO_FULL, true);
