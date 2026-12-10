@@ -22,7 +22,7 @@
 #include "kernel_init.h"
 #include "nrf_clock.h"
 #ifdef MODULE_NRF53_IPC
-#include "nrf53_ipc_shm.h"
+#  include "nrf53_ipc_shm.h"
 #endif
 #include "periph_conf.h"
 #include "periph/gpio.h"
@@ -67,9 +67,9 @@ static void _netcore_start(void)
     /* restart the network core: it may run since a previous start of this
      * core, and it begins again with the messages of this start */
     NRF_RESET_S->NETWORK.FORCEOFF = RESET_NETWORK_FORCEOFF_FORCEOFF_Hold;
-#ifdef MODULE_NRF53_IPC
+#  ifdef MODULE_NRF53_IPC
     nrf53_ipc_shm_init();
-#endif
+#  endif
     NRF_RESET_S->NETWORK.FORCEOFF = RESET_NETWORK_FORCEOFF_FORCEOFF_Release;
 }
 #endif
