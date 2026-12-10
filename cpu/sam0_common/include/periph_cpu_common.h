@@ -1194,7 +1194,7 @@ void dma_setup(dma_t dma, unsigned trigger, uint8_t prio, dma_cb_t cb, void *ctx
 /**
  * @brief   Update the DMA Completion callback context
  *
- * @param[in]   dma DMA channel to release
+ * @param[in]   dma DMA channel reference
  * @param[in]   ctx DMA complete callback context
  */
 void dma_set_cb_arg(dma_t dma, void *ctx);
