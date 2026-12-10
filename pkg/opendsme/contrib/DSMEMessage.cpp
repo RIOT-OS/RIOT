@@ -139,7 +139,7 @@ void DSMEMessage::dispatchMessage()
     gnrc_pktsnip_t *netif_hdr = gnrc_netif_hdr_build((uint8_t *)_addr, IEEE802154_SHORT_ADDRESS_LEN,
                                                      (uint8_t *)_dst_addr,
                                                      IEEE802154_SHORT_ADDRESS_LEN);
-    size_t mhr_len = ieee802154_check_hdr(static_cast<uint8_t *>(pkt->data));
+    size_t mhr_len = ieee802154_get_frame_hdr_len(static_cast<uint8_t *>(pkt->data));
 
     pkt->type = CONFIG_OPENDSME_GNRC_PKTSNIP_TYPE;
     gnrc_netif_hdr_t *hdr = static_cast<gnrc_netif_hdr_t *>(netif_hdr->data);

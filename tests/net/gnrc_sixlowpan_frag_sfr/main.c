@@ -2850,7 +2850,7 @@ static size_t _wait_for_packet(size_t exp_size)
 
     xtimer_mutex_lock_timeout(&_target_buf_filled,
                               SEND_PACKET_TIMEOUT);
-    while ((mhr_len = ieee802154_check_hdr(_target_buf))) {
+    while ((mhr_len = ieee802154_get_frame_hdr_len(_target_buf))) {
         now = xtimer_now_usec();
         size_t size = _target_buf_len - mhr_len;
 #ifdef MODULE_OD

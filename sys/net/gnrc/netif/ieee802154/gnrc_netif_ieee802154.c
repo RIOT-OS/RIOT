@@ -138,7 +138,7 @@ static gnrc_pktsnip_t *_recv(gnrc_netif_t *netif)
             /* Normal mode, try to parse the frame according to IEEE 802.15.4 */
             gnrc_pktsnip_t *ieee802154_hdr, *netif_hdr;
             gnrc_netif_hdr_t *hdr;
-            size_t mhr_len = ieee802154_check_hdr(pkt->data);
+            size_t mhr_len = ieee802154_get_frame_hdr_len(pkt->data);
             uint8_t *mhr = pkt->data;
             /* nread was checked for <= 0 before so we can safely cast it to
              * unsigned */

@@ -110,7 +110,7 @@ size_t ieee802154_set_frame_hdr(uint8_t *buf, const uint8_t *src, size_t src_len
     return pos;
 }
 
-size_t ieee802154_check_hdr(const uint8_t *mhr)
+size_t ieee802154_get_frame_hdr_len(const uint8_t *mhr)
 {
     /* TODO: include security header implications */
     uint8_t tmp, has_dst = 0;

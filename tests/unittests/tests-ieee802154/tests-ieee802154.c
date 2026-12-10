@@ -401,142 +401,142 @@ static void test_ieee802154_set_frame_hdr_dst8_src8_pancomp(void)
     TEST_ASSERT_EQUAL_INT(0, memcmp(exp, res, sizeof(exp)));
 }
 
-static void test_ieee802154_check_hdr_dst0_src0(void)
+static void test_ieee802154_get_frame_hdr_len_dst0_src0(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA, IEEE802154_FCF_DST_ADDR_VOID |
                                                       IEEE802154_FCF_SRC_ADDR_VOID };
 
     /* either source or destination are required, so expect an error */
-    TEST_ASSERT_EQUAL_INT(0, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(0, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dstr(void)
+static void test_ieee802154_get_frame_hdr_len_dstr(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA, IEEE802154_FCF_DST_ADDR_RESV };
 
-    TEST_ASSERT_EQUAL_INT(0, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(0, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_srcr(void)
+static void test_ieee802154_get_frame_hdr_len_srcr(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA, IEEE802154_FCF_DST_ADDR_RESV };
 
-    TEST_ASSERT_EQUAL_INT(0, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(0, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst2_src0(void)
+static void test_ieee802154_get_frame_hdr_len_dst2_src0(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA, IEEE802154_FCF_DST_ADDR_SHORT |
                                                       IEEE802154_FCF_SRC_ADDR_VOID };
 
-    TEST_ASSERT_EQUAL_INT(7, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(7, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst8_src0(void)
+static void test_ieee802154_get_frame_hdr_len_dst8_src0(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA, IEEE802154_FCF_DST_ADDR_LONG };
 
-    TEST_ASSERT_EQUAL_INT(13, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(13, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst0_src2(void)
+static void test_ieee802154_get_frame_hdr_len_dst0_src2(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA, IEEE802154_FCF_SRC_ADDR_SHORT };
 
-    TEST_ASSERT_EQUAL_INT(7, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(7, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst0_src2_pancomp(void)
+static void test_ieee802154_get_frame_hdr_len_dst0_src2_pancomp(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA | IEEE802154_FCF_PAN_COMP,
                             IEEE802154_FCF_SRC_ADDR_SHORT };
 
-    TEST_ASSERT_EQUAL_INT(0, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(0, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst0_src8(void)
+static void test_ieee802154_get_frame_hdr_len_dst0_src8(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA, IEEE802154_FCF_SRC_ADDR_LONG };
 
-    TEST_ASSERT_EQUAL_INT(13, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(13, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst0_src8_pancomp(void)
+static void test_ieee802154_get_frame_hdr_len_dst0_src8_pancomp(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA | IEEE802154_FCF_PAN_COMP,
                             IEEE802154_FCF_SRC_ADDR_LONG };
 
-    TEST_ASSERT_EQUAL_INT(0, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(0, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst2_src2(void)
+static void test_ieee802154_get_frame_hdr_len_dst2_src2(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_DST_ADDR_SHORT | IEEE802154_FCF_SRC_ADDR_SHORT };
 
-    TEST_ASSERT_EQUAL_INT(11, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(11, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst8_src2(void)
+static void test_ieee802154_get_frame_hdr_len_dst8_src2(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_DST_ADDR_LONG | IEEE802154_FCF_SRC_ADDR_SHORT };
 
-    TEST_ASSERT_EQUAL_INT(17, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(17, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst8_src8(void)
+static void test_ieee802154_get_frame_hdr_len_dst8_src8(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA,
                             IEEE802154_FCF_DST_ADDR_LONG | IEEE802154_FCF_SRC_ADDR_LONG };
 
-    TEST_ASSERT_EQUAL_INT(23, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(23, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst2_src2_pancomp(void)
+static void test_ieee802154_get_frame_hdr_len_dst2_src2_pancomp(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA | IEEE802154_FCF_PAN_COMP,
                             IEEE802154_FCF_DST_ADDR_SHORT | IEEE802154_FCF_SRC_ADDR_SHORT };
 
-    TEST_ASSERT_EQUAL_INT(9, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(9, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_dst8_src8_pancomp(void)
+static void test_ieee802154_get_frame_hdr_len_dst8_src8_pancomp(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_DATA | IEEE802154_FCF_PAN_COMP,
                             IEEE802154_FCF_DST_ADDR_LONG | IEEE802154_FCF_SRC_ADDR_LONG };
 
-    TEST_ASSERT_EQUAL_INT(21, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(21, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_ack(void)
+static void test_ieee802154_get_frame_hdr_len_ack(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_ACK, IEEE802154_FCF_DST_ADDR_VOID |
                                                      IEEE802154_FCF_SRC_ADDR_VOID };
 
-    TEST_ASSERT_EQUAL_INT(3, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(3, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_ack_dst2_src2(void)
+static void test_ieee802154_get_frame_hdr_len_ack_dst2_src2(void)
 {
     /* an Imm-Ack has no address fields */
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_ACK, IEEE802154_FCF_DST_ADDR_SHORT |
                                                      IEEE802154_FCF_SRC_ADDR_SHORT };
 
-    TEST_ASSERT_EQUAL_INT(0, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(0, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_enh_ack_dst2_src2(void)
+static void test_ieee802154_get_frame_hdr_len_enh_ack_dst2_src2(void)
 {
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_ACK, IEEE802154_FCF_VERS_V2 |
                                                      IEEE802154_FCF_DST_ADDR_SHORT |
                                                      IEEE802154_FCF_SRC_ADDR_SHORT };
 
     /* ieee802154_get_dst() and ieee802154_get_src() read these fields */
-    TEST_ASSERT_EQUAL_INT(11, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(11, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_beacon_dst0_src8(void)
+static void test_ieee802154_get_frame_hdr_len_beacon_dst0_src8(void)
 {
     const network_uint64_t src = byteorder_htonll(TEST_UINT64);
     const le_uint16_t src_pan = byteorder_htols(TEST_UINT16);
@@ -547,16 +547,16 @@ static void test_ieee802154_check_hdr_beacon_dst0_src8(void)
                                        IEEE802154_FCF_TYPE_BEACON, TEST_UINT8);
 
     TEST_ASSERT_EQUAL_INT(13, len);
-    TEST_ASSERT_EQUAL_INT(len, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(len, ieee802154_get_frame_hdr_len(mhr));
 }
 
-static void test_ieee802154_check_hdr_beacon_dst2_src2(void)
+static void test_ieee802154_get_frame_hdr_len_beacon_dst2_src2(void)
 {
     /* a beacon of frame version 0b00/0b01 has no destination address */
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON, IEEE802154_FCF_DST_ADDR_SHORT |
                                                         IEEE802154_FCF_SRC_ADDR_SHORT };
 
-    TEST_ASSERT_EQUAL_INT(0, ieee802154_check_hdr(mhr));
+    TEST_ASSERT_EQUAL_INT(0, ieee802154_get_frame_hdr_len(mhr));
 }
 
 static void test_ieee802154_get_src_dstr(void)
@@ -1229,25 +1229,25 @@ Test *tests_ieee802154_tests(void)
         new_TestFixture(test_ieee802154_set_frame_hdr_dst8_src2_pancomp),
         new_TestFixture(test_ieee802154_set_frame_hdr_dst8_src8),
         new_TestFixture(test_ieee802154_set_frame_hdr_dst8_src8_pancomp),
-        new_TestFixture(test_ieee802154_check_hdr_dst0_src0),
-        new_TestFixture(test_ieee802154_check_hdr_dstr),
-        new_TestFixture(test_ieee802154_check_hdr_srcr),
-        new_TestFixture(test_ieee802154_check_hdr_dst2_src0),
-        new_TestFixture(test_ieee802154_check_hdr_dst8_src0),
-        new_TestFixture(test_ieee802154_check_hdr_dst0_src2),
-        new_TestFixture(test_ieee802154_check_hdr_dst0_src2_pancomp),
-        new_TestFixture(test_ieee802154_check_hdr_dst0_src8),
-        new_TestFixture(test_ieee802154_check_hdr_dst0_src8_pancomp),
-        new_TestFixture(test_ieee802154_check_hdr_dst2_src2),
-        new_TestFixture(test_ieee802154_check_hdr_dst8_src2),
-        new_TestFixture(test_ieee802154_check_hdr_dst8_src8),
-        new_TestFixture(test_ieee802154_check_hdr_dst2_src2_pancomp),
-        new_TestFixture(test_ieee802154_check_hdr_dst8_src8_pancomp),
-        new_TestFixture(test_ieee802154_check_hdr_ack),
-        new_TestFixture(test_ieee802154_check_hdr_ack_dst2_src2),
-        new_TestFixture(test_ieee802154_check_hdr_enh_ack_dst2_src2),
-        new_TestFixture(test_ieee802154_check_hdr_beacon_dst0_src8),
-        new_TestFixture(test_ieee802154_check_hdr_beacon_dst2_src2),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst0_src0),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dstr),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_srcr),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst2_src0),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst8_src0),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst0_src2),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst0_src2_pancomp),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst0_src8),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst0_src8_pancomp),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst2_src2),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst8_src2),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst8_src8),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst2_src2_pancomp),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_dst8_src8_pancomp),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_ack),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_ack_dst2_src2),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_enh_ack_dst2_src2),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_beacon_dst0_src8),
+        new_TestFixture(test_ieee802154_get_frame_hdr_len_beacon_dst2_src2),
         new_TestFixture(test_ieee802154_get_src_dstr),
         new_TestFixture(test_ieee802154_get_src_srcr),
         new_TestFixture(test_ieee802154_get_src_dst0_pancomp),

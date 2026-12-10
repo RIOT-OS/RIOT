@@ -275,7 +275,7 @@ static void submac_rx_done(ieee802154_submac_t *submac)
         puts("Couldn't read frame");
         return;
     }
-    mhr_len = ieee802154_check_hdr(buffer);
+    mhr_len = ieee802154_get_frame_hdr_len(buffer);
     if (mhr_len == 0) {
         puts("Unexpected MHR for incoming packet");
         return;
