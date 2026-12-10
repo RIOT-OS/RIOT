@@ -102,7 +102,7 @@ close_file:
  *
  * This function will increment the counters regarding storage space.
  *
- * @param[inout] inst bplib instance
+ * @param[in,out] inst bplib instance
  * @param[in] bundle The bundle to store
  *
  * @retval BPLIB_SUCCESS on success
