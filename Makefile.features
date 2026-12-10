@@ -67,3 +67,7 @@ endif
 ifneq (,$(filter netif_%,$(FEATURES_PROVIDED)))
   FEATURES_PROVIDED += netif
 endif
+
+ifneq (,$(filter emulator_qemu,$(FEATURES_PROVIDED)))
+  RIOT_EMULATOR ?= qemu
+endif

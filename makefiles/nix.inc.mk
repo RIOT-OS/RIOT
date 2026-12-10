@@ -57,19 +57,9 @@ else
   _NIX_ENV_DEFAULT := default
 endif
 
-# Native applications with SDL-backed displays need the larger native shell.
-ifeq (native,$(_NIX_ENV_DEFAULT))
-  ifneq (,$(filter lvgl lv_drivers u8g2 ucglib,$(USEPKG))$(filter lv_drivers_sdl u8g2_sdl ucglib_sdl,$(USEMODULE)))
-    _NIX_ENV_DEFAULT := nativeFull
-  endif
-endif
-
-# QEMU is only part of the full default shell. boards/microbit/Makefile.include
-# sets RIOT_EMULATOR ?= qemu and is intentionally not read during early wrap.
-ifeq (1,$(EMULATE))
-  ifneq (,$(or $(filter qemu,$(RIOT_EMULATOR)),$(if $(RIOT_EMULATOR),,$(filter microbit,$(BOARD)))))
-    _NIX_ENV_DEFAULT := default
-  endif
+# QEMU is only part of the full default shell.
+ifeq (1-qemu,$(EMULATE)-$(RIOT_EMULATOR))
+  _NIX_ENV_DEFAULT := default
 endif
 
 ifeq (,$(NIX_ENV))

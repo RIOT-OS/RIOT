@@ -81,11 +81,13 @@ Show the selected environment without entering it:
 make -C examples/basic/hello-world BOARD=rpi-pico BUILD_IN_NIX=1 info-nix-env
 ```
 
-Some environments are selected from application or board properties:
+Additional environment rules:
 
-- Native applications using LVGL or SDL-backed U8g2/Ucglib displays use
-  `nativeFull`.
-- Boards emulated with QEMU (`EMULATE=1`) use the `default` shell.
+- Boards emulated with QEMU (`EMULATE=1` with `RIOT_EMULATOR=qemu`, the default
+  for boards providing `emulator_qemu`) automatically use the `default` shell.
+- Native applications requiring SDL2 (such as LVGL or SDL-backed U8g2/Ucglib
+  displays) or extra Python test packages should pass `NIX_ENV=nativeFull`
+  explicitly.
 
 `BUILD_IN_DOCKER` is not needed and should not be set inside the Nix shell.
 

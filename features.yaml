@@ -489,6 +489,8 @@ groups:
   - name: rust_target
     help: The Rust target definition ("triple") is known. This is
           a mandatory requirement to build Rust code.
+  - name: emulator_qemu
+    help: The platform is compatible with the QEMU emulator.
   - name: emulator_renode
     help: The platform is compatible with the Renode emulator.
 
