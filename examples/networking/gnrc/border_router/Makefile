@@ -141,6 +141,11 @@ endif
 # the variable to empty
 SHOULD_RUN_KCONFIG ?=
 
+# Pass through application configuration to the docker container, if
+# BUILD_IN_DOCKER=1 is used:
+DOCKER_ENV_VARS += UPLINK
+DOCKER_ENV_VARS += DOWNLINK
+
 include $(RIOTBASE)/Makefile.include
 
 # Compile-time configuration for DHCPv6 client (needs to come after
