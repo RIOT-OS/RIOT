@@ -519,21 +519,11 @@ static void test_ieee802154_get_frame_hdr_len_ack(void)
 
 static void test_ieee802154_get_frame_hdr_len_ack_dst2_src2(void)
 {
-    /* an Imm-Ack has no address fields */
+    /* an ACK has no address fields */
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_ACK, IEEE802154_FCF_DST_ADDR_SHORT |
                                                      IEEE802154_FCF_SRC_ADDR_SHORT };
 
     TEST_ASSERT_EQUAL_INT(0, ieee802154_get_frame_hdr_len(mhr));
-}
-
-static void test_ieee802154_get_frame_hdr_len_enh_ack_dst2_src2(void)
-{
-    const uint8_t mhr[] = { IEEE802154_FCF_TYPE_ACK, IEEE802154_FCF_VERS_V2 |
-                                                     IEEE802154_FCF_DST_ADDR_SHORT |
-                                                     IEEE802154_FCF_SRC_ADDR_SHORT };
-
-    /* ieee802154_get_dst() and ieee802154_get_src() read these fields */
-    TEST_ASSERT_EQUAL_INT(11, ieee802154_get_frame_hdr_len(mhr));
 }
 
 static void test_ieee802154_get_frame_hdr_len_beacon_dst0_src8(void)
@@ -552,7 +542,7 @@ static void test_ieee802154_get_frame_hdr_len_beacon_dst0_src8(void)
 
 static void test_ieee802154_get_frame_hdr_len_beacon_dst2_src2(void)
 {
-    /* a beacon of frame version 0b00/0b01 has no destination address */
+    /* a beacon has no destination address */
     const uint8_t mhr[] = { IEEE802154_FCF_TYPE_BEACON, IEEE802154_FCF_DST_ADDR_SHORT |
                                                         IEEE802154_FCF_SRC_ADDR_SHORT };
 
@@ -1245,7 +1235,6 @@ Test *tests_ieee802154_tests(void)
         new_TestFixture(test_ieee802154_get_frame_hdr_len_dst8_src8_pancomp),
         new_TestFixture(test_ieee802154_get_frame_hdr_len_ack),
         new_TestFixture(test_ieee802154_get_frame_hdr_len_ack_dst2_src2),
-        new_TestFixture(test_ieee802154_get_frame_hdr_len_enh_ack_dst2_src2),
         new_TestFixture(test_ieee802154_get_frame_hdr_len_beacon_dst0_src8),
         new_TestFixture(test_ieee802154_get_frame_hdr_len_beacon_dst2_src2),
         new_TestFixture(test_ieee802154_get_src_dstr),

@@ -117,44 +117,34 @@ size_t ieee802154_get_frame_hdr_len(const uint8_t *mhr)
     size_t len = 3; /* 2 byte FCF, 1 byte sequence number */
 
     tmp = (mhr[0] & IEEE802154_FCF_TYPE_MASK);
-    if ((mhr[1] & IEEE802154_FCF_VERS_MASK) <= IEEE802154_FCF_VERS_V1) {
-        if (tmp == IEEE802154_FCF_TYPE_ACK) {
-            /* Imm-Ack contains no other fields */
-            return (mhr[1] & (IEEE802154_FCF_DST_ADDR_MASK |
-                              IEEE802154_FCF_SRC_ADDR_MASK)) ? 0 : len;
-        }
-        if ((tmp == IEEE802154_FCF_TYPE_BEACON) &&
-            (mhr[1] & IEEE802154_FCF_DST_ADDR_MASK)) {
-            /* Beacon contains no dst address */
+    if (tmp == IEEE802154_FCF_TYPE_ACK) {
+        /* ACK contains no other fields */
+        if (mhr[1] & (IEEE802154_FCF_DST_ADDR_MASK | IEEE802154_FCF_SRC_ADDR_MASK)) {
             return 0;
         }
-    }
-    else if ((tmp == IEEE802154_FCF_TYPE_ACK) &&
-             !(mhr[1] & (IEEE802154_FCF_DST_ADDR_MASK | IEEE802154_FCF_SRC_ADDR_MASK))) {
-        /* Enh-Ack without address fields */
         return len;
-    }
-    if ((tmp == IEEE802154_FCF_TYPE_BEACON) && (mhr[0] & IEEE802154_FCF_PAN_COMP)) {
+    } else if (tmp != IEEE802154_FCF_TYPE_BEACON) {
+        tmp = (mhr[1] & IEEE802154_FCF_DST_ADDR_MASK);
+        if (tmp == IEEE802154_FCF_DST_ADDR_SHORT) {
+            len += 4;   /* 2 byte dst PAN + 2 byte dst short address */
+            has_dst = 1;
+        }
+        else if (tmp == IEEE802154_FCF_DST_ADDR_LONG) {
+            len += 10;  /* 2 byte dst PAN + 8 byte dst long address */
+            has_dst = 1;
+        }
+        else if (tmp != IEEE802154_FCF_DST_ADDR_VOID) {
+            return 0;
+        }
+        else if (mhr[0] & IEEE802154_FCF_PAN_COMP) {
+            /* PAN compression, but no destination address => illegal state */
+            return 0;
+        }
+    } else if (mhr[1] & IEEE802154_FCF_DST_ADDR_MASK) {
+        /* Beacon contains no dst address */
+        return 0;
+    } else if (mhr[0] & IEEE802154_FCF_PAN_COMP) {
         /* Beacon can't use PAN compression */
-        return 0;
-    }
-    /* TODO: frame version 0b10 changes the PAN ID compression rules (IEEE
-     * 802.15.4-2015, Table 7-2). Until then, count the address fields the
-     * same way ieee802154_get_dst() and ieee802154_get_src() parse them */
-    tmp = (mhr[1] & IEEE802154_FCF_DST_ADDR_MASK);
-    if (tmp == IEEE802154_FCF_DST_ADDR_SHORT) {
-        len += 4;   /* 2 byte dst PAN + 2 byte dst short address */
-        has_dst = 1;
-    }
-    else if (tmp == IEEE802154_FCF_DST_ADDR_LONG) {
-        len += 10;  /* 2 byte dst PAN + 8 byte dst long address */
-        has_dst = 1;
-    }
-    else if (tmp != IEEE802154_FCF_DST_ADDR_VOID) {
-        return 0;
-    }
-    else if (mhr[0] & IEEE802154_FCF_PAN_COMP) {
-        /* PAN compression, but no destination address => illegal state */
         return 0;
     }
     tmp = (mhr[1] & IEEE802154_FCF_SRC_ADDR_MASK);
