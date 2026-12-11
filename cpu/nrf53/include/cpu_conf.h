@@ -69,6 +69,16 @@ extern "C" {
 #define FLASHPAGE_WRITE_BLOCK_ALIGNMENT (4U)    /**< Mandatory alignment */
 /** @} */
 
+/**
+ * @brief   Pause the watchdog while a debugger halts the core
+ *
+ * The watchdog survives the debugger resets and the access port of the core
+ * is closed until the firmware opens it after a reset: a watchdog reset while
+ * the debugger holds the core halted locks the debugger out, it then erases
+ * the flash of both cores to get access again.
+ */
+#define NRF_WDT_HALT_MODE               (WDT_CONFIG_HALT_Pause)
+
 #ifdef __cplusplus
 }
 #endif
