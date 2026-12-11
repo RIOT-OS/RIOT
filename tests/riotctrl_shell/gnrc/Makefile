@@ -17,6 +17,8 @@ USEMODULE += od
 USEMODULE += shell_cmd_sys
 USEMODULE += sock_dns_mock
 
+export DEBUG_TEST := 1
+
 include $(CURDIR)/../Makefile.riotctrl_shell_common
 
 CFLAGS += -D"TESTING_MOCK_SHELL_CMD_NETIF_LORA"
