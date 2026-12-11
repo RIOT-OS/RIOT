@@ -14,6 +14,8 @@
 #include "platform/hal_time.h"
 #include "platform/hal_types.h"
 
+#include "irq.h"
+#include "mutex.h"
 #include <stdbool.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -24,6 +26,39 @@ struct task_description {
     void (*task_function)(void *param);
     void *task_parameter;
 };
+
+struct task_entry {
+    struct task_entry *next;
+    char *stack;
+    kernel_pid_t pid;
+};
+
+static struct task_entry *task_list;
+static mutex_t task_list_lock = MUTEX_INIT;
+
+static void reap_finished_tasks(void)
+{
+    struct task_entry **cur = &task_list;
+
+    while (*cur != NULL) {
+        struct task_entry *entry = *cur;
+        unsigned state = irq_disable();
+        const thread_t *t = thread_get(entry->pid);
+        const bool alive = (t != NULL) &&
+                           ((const char *)t >= entry->stack) &&
+                           ((const char *)t < (entry->stack + THREAD_STACKSIZE_DEFAULT));
+        irq_restore(state);
+
+        if (!alive) {
+            *cur = entry->next;
+            free(entry->stack);
+            free(entry);
+        }
+        else {
+            cur = &entry->next;
+        }
+    }
+}
 
 static void *execute_riot_compat(void *task_description)
 {
@@ -45,12 +80,19 @@ enum ud3tn_result hal_task_create(
     TaskIdentifier_t *task_id)
 {
     (void)detach;
+
+    mutex_lock(&task_list_lock);
+    reap_finished_tasks();
+
     struct task_description *desc = malloc(sizeof(*desc));
+    struct task_entry *entry = malloc(sizeof(*entry));
     char *stack = malloc(THREAD_STACKSIZE_DEFAULT);
 
-    if (desc == NULL || stack == NULL) {
+    if (desc == NULL || entry == NULL || stack == NULL) {
+        mutex_unlock(&task_list_lock);
         UD3TN_LOG_ERROR("Allocating the task structure or stack failed!");
         free(desc);
+        free(entry);
         free(stack);
         return UD3TN_FAIL;
     }
@@ -61,7 +103,7 @@ enum ud3tn_result hal_task_create(
     kernel_pid_t pid = thread_create(
         stack,
         THREAD_STACKSIZE_DEFAULT,
-        THREAD_PRIORITY_MAIN ,
+        THREAD_PRIORITY_MAIN,
         THREAD_CREATE_WOUT_YIELD,
         execute_riot_compat,
         desc,
@@ -69,18 +111,21 @@ enum ud3tn_result hal_task_create(
         );
 
     if (pid <= KERNEL_PID_UNDEF) {
+        mutex_unlock(&task_list_lock);
         UD3TN_LOG_ERROR("Thread Creation failed!");
         free(desc);
+        free(entry);
         free(stack);
         return UD3TN_FAIL;
     }
 
-    /* Set the task_id to pid */
+    entry->stack = stack;
+    entry->pid = pid;
+    entry->next = task_list;
+    task_list = entry;
+    mutex_unlock(&task_list_lock);
+
     if (task_id) {
-        /*
-         * non-detached handling not fully mapped in RIOT out of the box,
-         * return PID regardless
-         */
         *task_id = (TaskIdentifier_t)(uintptr_t)pid;
     }
 
