@@ -10,7 +10,7 @@ FEATURES_PROVIDED += periph_timer_query_freqs
 FEATURES_PROVIDED += periph_uart_modecfg
 FEATURES_PROVIDED += periph_wdt periph_wdt_cb
 
-ifeq (,$(filter nrf5340_app,$(CPU_MODEL)))
+ifeq (,$(filter nrf5340_app nrf5340_net,$(CPU_MODEL)))
   FEATURES_PROVIDED += periph_gpio_ll
   FEATURES_PROVIDED += periph_gpio_ll_disconnect
   FEATURES_PROVIDED += periph_gpio_ll_input_pull_down
@@ -25,7 +25,7 @@ ifeq (,$(filter nrf5340_app,$(CPU_MODEL)))
 endif
 
 # nRF9160/nRF5340 don't support these drivers right now
-ifeq (,$(filter nrf9160 nrf5340_app,$(CPU_MODEL)))
+ifeq (,$(filter nrf9160 nrf5340_app nrf5340_net,$(CPU_MODEL)))
   FEATURES_PROVIDED += periph_hwrng
   FEATURES_PROVIDED += periph_rtt_overflow
   FEATURES_PROVIDED += periph_temperature

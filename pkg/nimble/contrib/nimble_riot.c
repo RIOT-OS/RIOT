@@ -21,8 +21,11 @@
 #include "nimble_riot.h"
 
 #include "nimble/nimble_port.h"
+#ifdef MODULE_NIMBLE_HOST
 #include "host/ble_hs.h"
 #include "host/util/util.h"
+#include "nimble/transport.h"
+#endif
 
 #ifdef MODULE_NIMBLE_SVC_GAP
 #include "services/gap/ble_svc_gap.h"
@@ -49,7 +52,7 @@
 #endif
 
 #ifdef MODULE_NIMBLE_CONTROLLER
-#if defined(CPU_FAM_NRF52) || defined(CPU_FAM_NRF51)
+#if defined(CPU_FAM_NRF52) || defined(CPU_FAM_NRF51) || defined(CPU_FAM_NRF53)
 #include "nrf_clock.h"
 #endif
 #include "controller/ble_ll.h"
@@ -74,6 +77,10 @@ static void *_host_thread(void *arg)
     (void)arg;
 
     nimble_port_init();
+#if !IS_ACTIVE(NIMBLE_CFG_CONTROLLER)
+    /* the controller is on the other side of the HCI transport */
+    ble_transport_ll_init();
+#endif
     nimble_port_initialized = true;
 
 #ifdef MODULE_NIMBLE_CONTROLLER
@@ -110,6 +117,34 @@ static void *_host_thread(void *arg)
 }
 #endif
 
+#if !defined(MODULE_NIMBLE_HOST) && defined(MODULE_NIMBLE_CONTROLLER)
+/* only the controller, the host is on the other side of the HCI transport */
+void nimble_riot_init(void)
+{
+    int rc = hal_timer_init(MYNEWT_VAL_OS_CPUTIME_TIMER_NUM, NULL);
+
+    assert(rc == 0);
+    rc = hal_timer_config(MYNEWT_VAL_OS_CPUTIME_TIMER_NUM,
+                          MYNEWT_VAL_OS_CPUTIME_FREQ);
+    assert(rc == 0);
+    (void)rc;
+
+    nimble_port_init();
+#if IS_USED(MODULE_NIMBLE_TRANSPORT_NRF53_IPC)
+    /* the controller is ready for the commands of the host */
+    nimble_transport_nrf53_ipc_start();
+#endif
+    /* NimBLE needs the LF clock to run */
+    clock_start_lf();
+    thread_create(_stack_controller, sizeof(_stack_controller),
+                  NIMBLE_CONTROLLER_PRIO,
+                  0,
+                  (thread_task_func_t)nimble_port_ll_task_func, NULL,
+                  "nimble_ctrl");
+    /* seed the PRNG out of interrupt context, see _host_thread() */
+    ble_ll_rand();
+}
+#else
 void nimble_riot_init(void)
 {
     int res;
@@ -197,6 +232,7 @@ void nimble_riot_init(void)
     assert(res == 0);
 #endif
 }
+#endif
 
 #if MYNEWT_VAL_BLE_EXT_ADV
 int nimble_riot_get_phy_hci(uint8_t mode)

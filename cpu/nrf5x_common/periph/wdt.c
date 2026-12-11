@@ -48,6 +48,8 @@
 #define isr_wdt isr_wdt0
 #elif defined(NRF_WDT_S)
 #define NRF_WDT NRF_WDT_S
+#elif defined(CPU_MODEL_NRF5340_NET)
+#define NRF_WDT NRF_WDT_NS
 #endif
 
 /* Wrapper around vendor files inconsistency */

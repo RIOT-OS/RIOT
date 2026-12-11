@@ -38,6 +38,23 @@ else
   endif
 endif
 
+# on the nRF5340, the controller runs on the network core and the host on the
+# application core: they exchange HCI packets over nrf53_ipc
+ifneq (,$(filter nrf5340_app nrf5340_net,$(CPU_MODEL)))
+  ifeq (nrf5340_app,$(CPU_MODEL))
+    USEMODULE += nimble_host
+  else
+    USEMODULE += nimble_controller
+  endif
+  USEMODULE += nimble_transport_nrf53_ipc
+endif
+
+ifneq (,$(filter nimble_transport_nrf53_ipc,$(USEMODULE)))
+  USEMODULE += nimble_transport_hci_h4
+  USEMODULE += nrf53_ipc
+  USEMODULE += event_thread
+endif
+
 # if nothing else is specified, we build the host and controller
 ifeq (,$(filter nimble_host nimble_controller,$(USEMODULE)))
   USEMODULE += nimble_host
@@ -53,7 +70,7 @@ endif
 
 # nimble controller dependencies
 ifneq (,$(filter nimble_controller,$(USEMODULE)))
-  ifneq (,$(filter nrf51 nrf52,$(CPU_FAM)))
+  ifneq (,$(filter nrf51 nrf52 nrf53,$(CPU_FAM)))
     USEMODULE += nimble_drivers_nrf5x
   endif
 endif

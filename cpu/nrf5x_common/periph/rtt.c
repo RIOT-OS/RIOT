@@ -25,7 +25,7 @@
 /* get the IRQ configuration */
 #if defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
 #if (RTT_DEV == 0)
-#ifdef NRF_TRUSTZONE_NONSECURE
+#if defined(NRF_TRUSTZONE_NONSECURE) || defined(CPU_MODEL_NRF5340_NET)
 #define DEV             NRF_RTC0_NS
 #else
 #define DEV             NRF_RTC0_S
@@ -33,7 +33,11 @@
 #define ISR             isr_rtc0
 #define IRQn            RTC0_IRQn
 #elif (RTT_DEV == 1)
+#ifdef CPU_MODEL_NRF5340_NET
+#define DEV             NRF_RTC1_NS
+#else
 #define DEV             NRF_RTC1_S
+#endif
 #define ISR             isr_rtc1
 #define IRQn            RTC1_IRQn
 #else
