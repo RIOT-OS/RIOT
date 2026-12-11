@@ -10,20 +10,14 @@
 #include "platform/hal_time.h"
 #include "platform/hal_semaphore.h"
 
-#include <stdbool.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
-#include <time.h>
 #include <ztimer.h>
 
-static Semaphore_t time_string_semph;
 
 void hal_time_init(void)
 {
-    time_string_semph = hal_semaphore_init_binary();
-    hal_semaphore_release(time_string_semph);
 }
 
 uint64_t hal_time_get_timestamp_s(void)
@@ -32,11 +26,6 @@ uint64_t hal_time_get_timestamp_s(void)
 }
 
 uint64_t hal_time_get_timestamp_ms(void)
-{
-    return ztimer_now(ZTIMER_MSEC);
-}
-
-int _gettimeofday(void)
 {
     return ztimer_now(ZTIMER_MSEC);
 }
@@ -55,13 +44,8 @@ uint64_t hal_time_get_system_time(void)
 
 void hal_time_print_log_time_string(void)
 {
-    time_t t;
-    char *timestr;
+    uint32_t now_ms = ztimer_now(ZTIMER_MSEC);
 
-    hal_semaphore_take_blocking(time_string_semph);
-    time(&t);
-    timestr = ctime(&t);
-    timestr[strlen(timestr) - 1] = '\0'; /* remove '\n' */
-    fprintf(stderr, "[%s] ", timestr);
-    hal_semaphore_release(time_string_semph);
+    fprintf(stderr, "[%" PRIu32 ".%03" PRIu32 "] ",
+            now_ms / 1000U, now_ms % 1000U);
 }
