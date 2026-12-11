@@ -32,7 +32,9 @@ extern "C" {
 static const timer_conf_t timer_config[] = {
     {
         .dev      = NRF_TIMER1_NS,
-        .channels = 7,
+        /* TIMER_CHANNEL_NUMOF of the 8 channels, the last one is used for
+         * timer_read() */
+        .channels = 5,
         .bitmode  = TIMER_BITMODE_BITMODE_32Bit,
         .irqn     = TIMER1_IRQn
     },
