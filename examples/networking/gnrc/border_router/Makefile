@@ -133,6 +133,13 @@ ifeq (,$(filter native native32 native64,$(BOARD)))
     # SSID and Password need to be configured
     include $(CURDIR)/Makefile.wifi.conf
   endif
+  ifeq (slip,$(DOWNLINK))
+    ifeq (slip,$(UPLINK))
+      $(warning SLIP on UPLINK and DOWNLINK requires a custom SLIPDEV_PARAMS)
+    endif
+    SLIP_BAUDRATE ?= 115200
+    CFLAGS += -DSLIPDEV_PARAM_BAUDRATE=$(SLIP_BAUDRATE)
+  endif
 else
   # The number of native (emulated) ZigBee/6LoWPAN devices
   ZEP_DEVICES ?= 1
