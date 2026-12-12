@@ -1,0 +1,1 @@
+include $(RIOTBASE)/drivers/sx127x/Makefile.features

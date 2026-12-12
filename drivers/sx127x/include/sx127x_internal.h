@@ -48,6 +48,23 @@ extern "C" {
 #endif
 /** @} */
 
+#define SX1276_PA_RFO_MIN_POWER                            (-4)
+#define SX1276_PA_RFO_MAX_POWER                            (15)
+
+#define SX1276_PA_BOOST_MIN_POWER                          (2)
+#define SX1276_PA_BOOST_MAX_POWER                          (17)
+
+#define SX1276_PA_BOOST_HIGH_POWER                         (20)
+
+#define SX1272_PA_RFO_MIN_POWER                            (-1)
+#define SX1272_PA_RFO_MAX_POWER                            (14)
+
+#define SX1272_PA_BOOST_MIN_POWER                          (2)
+#define SX1272_PA_BOOST_MAX_POWER                          (17)
+
+#define SX1272_PA_BOOST_HIGH_MIN_POWER                     (5)
+#define SX1272_PA_BOOST_HIGH_MAX_POWER                     (20)
+
 /**
  * @brief   Check the transceiver version
  *
@@ -125,6 +142,54 @@ void sx127x_read_fifo(const sx127x_t *dev, uint8_t *buffer, uint8_t size);
  * @return current value of RSSI in [dBm]
  */
 int16_t sx127x_read_rssi(const sx127x_t *dev);
+
+/**
+ * @brief   Sets the transmission power of the PA Boost
+ *
+ * @param[in] dev       The sx1276 device descriptor
+ * @param[in] power     Transmission power in dBm
+ *
+ * @return success or error
+ * @retval 0 on success
+ * @retval -EINVAL on error
+ */
+int sx1276_set_tx_power_pa_boost(const sx127x_t *dev, int8_t power);
+
+/**
+ * @brief   Sets the transmission power of the RFO
+ *
+ * @param[in] dev       The sx1276 device descriptor
+ * @param[in] power     Transmission power in dBm
+ *
+ * @return success or error
+ * @retval 0 on success
+ * @retval -EINVAL on error
+ */
+int sx1276_set_tx_power_rfo(const sx127x_t *dev, int8_t power);
+
+/**
+ * @brief   Sets the transmission power of the PA Boost
+ *
+ * @param[in] dev       The sx1272 device descriptor
+ * @param[in] power     Transmission power in dBm
+ *
+ * @return success or error
+ * @retval 0 on success
+ * @retval -EINVAL on error
+ */
+int sx1272_set_tx_power_pa_boost(const sx127x_t *dev, int8_t power);
+
+/**
+ * @brief   Sets the transmission power of the RFO
+ *
+ * @param[in] dev       The sx1272 device descriptor
+ * @param[in] power     Transmission power in dBm
+ *
+ * @return success or error
+ * @retval 0 on success
+ * @retval -EINVAL on error
+ */
+int sx1272_set_tx_power_rfo(const sx127x_t *dev, int8_t power);
 
 #if defined(MODULE_SX1276)
 /**
