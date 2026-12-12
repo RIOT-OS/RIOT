@@ -49,7 +49,6 @@
 #define CONFIG_SX126X_RAMP_TIME_DEFAULT         (SX126X_RAMP_10_US)
 #endif
 
-#if IS_USED(MODULE_SX1268)
 /* sx1268 */
 const sx126x_pa_cfg_params_t sx1268_pa_cfg[] = {
     /* 10 dBm */
@@ -88,9 +87,7 @@ const sx126x_pa_cfg_params_t sx1268_pa_cfg[] = {
         .pa_lut = 0x01
     },
 };
-#endif
 
-#if IS_USED(MODULE_SX1261) || IS_USED(MODULE_SX126X_STM32WL)
 /* sx1261 */
 const sx126x_pa_cfg_params_t lpa_cfg[] = {
     /* 10 dBm */
@@ -115,9 +112,7 @@ const sx126x_pa_cfg_params_t lpa_cfg[] = {
         .pa_lut = 0x01
     },
 };
-#endif
 
-#if IS_USED(MODULE_SX1262) || IS_USED(MODULE_LLCC68) || IS_USED(MODULE_SX126X_STM32WL)
 /* sx1262, llcc68 */
 const sx126x_pa_cfg_params_t hpa_cfg[] = {
     /* 14 dBm */
@@ -149,113 +144,49 @@ const sx126x_pa_cfg_params_t hpa_cfg[] = {
         .pa_lut = 0x01
     }
 };
-#endif
 
-/* Configure PA optimal settings for maximum output power.
- * These values are defined by Semtech in the respective IC datasheet,
- * section 13.1.14 SetPaConfig.
- * and are optimal for respectively desired TX output power. */
+const sx126x_pa_cfg_params_t *sx126x_get_nominal_lpa_config(void)
+{
+    return &lpa_cfg[1];
+}
 
-static int8_t _select_pa_cfg(sx126x_t *dev, int8_t tx_power_dbm,
-                             const sx126x_pa_cfg_params_t **pa_cfg)
+const sx126x_pa_cfg_params_t *sx126x_get_nominal_hpa_config(void)
+{
+    return &hpa_cfg[3];
+}
+
+const sx126x_pa_cfg_params_t *sx1268_get_nominal_hpa_config(void)
+{
+    return &sx1268_pa_cfg[4];
+}
+
+const sx126x_pa_cfg_params_t *sx126x_get_default_pa_cfg(sx126x_t *dev, int8_t tx_power_dbm)
 {
 #if IS_USED(MODULE_SX126X_STM32WL)
     if (sx126x_is_stm32wl(dev)) {
-        if (tx_power_dbm <= 10) {
-            *pa_cfg = &lpa_cfg[0];
-            return 10;
-        }
-        else if (tx_power_dbm <= 14) {
-#if IS_USED(MODULE_SX126X_RF_SWITCH)
-            /* Only lora-e5 and nucleo-wl55jc are using this module
-            I think the parameter was introduced because 14dbm can be
-            achieved with both LPA and HPA settings. */
-            if (dev->params->tx_pa_mode == SX126X_RF_MODE_TX_LPA) {
-                *pa_cfg = &lpa_cfg[1];
-            }
-            else {
-                *pa_cfg = &hpa_cfg[0];
-            }
-#else
-            *pa_cfg = &hpa_cfg[0];
-#endif
-            return 14;
-        }
-        else if (tx_power_dbm <= 17) {
-            *pa_cfg = &hpa_cfg[1];
-            return 17;
-        }
-        else if (tx_power_dbm <= 20) {
-            *pa_cfg = &hpa_cfg[2];
-            return 20;
-        }
-        else {
-            *pa_cfg = &hpa_cfg[3];
-            return 22;
-        }
+        /* STM32WL should use a tailored get_pa_config callback */
+        (void) tx_power_dbm;
+        assert(false);
+        return NULL;
     }
 #endif
 #if IS_USED(MODULE_SX1261)
-    if (sx126x_is_sx1261(dev)) {
-        if (tx_power_dbm <= 10) {
-            *pa_cfg = &lpa_cfg[0];
-            return 10;
-        }
-        else if (tx_power_dbm <= 14) {
-            *pa_cfg = &lpa_cfg[1];
-            return 14;
-        }
-        else {
-            *pa_cfg = &lpa_cfg[2];
-            return 15;
-        }
+    if (sx126x_is_sx1261(dev) && sx126x_lpa_power_is_valid(tx_power_dbm)) {
+        return sx126x_get_nominal_lpa_config();
     }
 #endif
 #if IS_USED(MODULE_SX1262) || IS_USED(MODULE_LLCC68)
-    if (sx126x_is_sx1262(dev) || sx126x_is_llcc68(dev)) {
-        if (tx_power_dbm <= 14) {
-            *pa_cfg = &hpa_cfg[0];
-            return 14;
-        }
-        else if (tx_power_dbm <= 17) {
-            *pa_cfg = &hpa_cfg[1];
-            return 17;
-        }
-        else if (tx_power_dbm <= 20) {
-            *pa_cfg = &hpa_cfg[2];
-            return 20;
-        }
-        else {
-            *pa_cfg = &hpa_cfg[3];
-            return 22;
-        }
+    if ((sx126x_is_sx1262(dev) || sx126x_is_llcc68(dev)) &&
+        sx126x_hpa_power_is_valid(tx_power_dbm)) {
+        return sx126x_get_nominal_hpa_config();
     }
 #endif
 #if IS_USED(MODULE_SX1268)
-    if (sx126x_is_sx1268(dev)) {
-        if (tx_power_dbm <= 10) {
-            *pa_cfg = &sx1268_pa_cfg[0];
-            return 10;
-        }
-        else if (tx_power_dbm <= 14) {
-            *pa_cfg = &sx1268_pa_cfg[1];
-            return 14;
-        }
-        else if (tx_power_dbm <= 17) {
-            *pa_cfg = &sx1268_pa_cfg[2];
-            return 17;
-        }
-        else if (tx_power_dbm <= 20) {
-            *pa_cfg = &sx1268_pa_cfg[3];
-            return 20;
-        }
-        else {
-            *pa_cfg = &sx1268_pa_cfg[4];
-            return 22;
-        }
+    if (sx126x_is_sx1268(dev) && sx126x_hpa_power_is_valid(tx_power_dbm)) {
+        return sx1268_get_nominal_hpa_config();
     }
 #endif
-    return -1; /* should not be return if any available driver is used */
+    return NULL; /* should not be return if any available driver is used */
 }
 
 void sx126x_setup(sx126x_t *dev, const sx126x_params_t *params, uint8_t index)
@@ -582,15 +513,19 @@ void sx126x_set_coding_rate(sx126x_t *dev, uint8_t cr)
     sx126x_set_lora_mod_params(dev, &dev->mod_params);
 }
 
-void sx126x_set_tx_power(sx126x_t *dev, int8_t power_dbm, sx126x_ramp_time_t ramp_time)
+int sx126x_set_tx_power(sx126x_t *dev, int8_t power_dbm, sx126x_ramp_time_t ramp_time)
 {
     DEBUG("[sx126x]: sx126x_set_tx_power %ddBm\n", power_dbm);
-    const sx126x_pa_cfg_params_t *pa_cfg;
-    int8_t pow = _select_pa_cfg(dev, power_dbm, &pa_cfg);
-    if (pow > 0) {
-        sx126x_set_pa_cfg(dev, pa_cfg);
-        sx126x_set_tx_params(dev, pow, ramp_time);
+    assert(dev->params->get_pa_config);
+    const sx126x_pa_cfg_params_t *pa_cfg = dev->params->get_pa_config(dev, power_dbm);
+    if (!pa_cfg) {
+        DEBUG("[sx126x]: couldn't set TX power\n");
+        return -EINVAL;
     }
+    sx126x_set_pa_cfg(dev, pa_cfg);
+    sx126x_set_tx_params(dev, power_dbm, ramp_time);
+
+    return 0;
 }
 
 uint8_t sx126x_get_lora_payload_length(const sx126x_t *dev)
