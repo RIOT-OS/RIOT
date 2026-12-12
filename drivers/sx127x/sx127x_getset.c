@@ -17,12 +17,13 @@
  * @}
  */
 
-#include <math.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <inttypes.h>
 
+#include "macros/math.h"
+#include "modules.h"
 #include "ztimer.h"
 
 #include "net/lora.h"
@@ -137,62 +138,20 @@ void sx127x_set_channel(sx127x_t *dev, uint32_t channel)
 
 uint32_t sx127x_get_time_on_air(const sx127x_t *dev, uint8_t pkt_len)
 {
-    uint32_t air_time = 0;
-
-    switch (dev->settings.modem) {
-    case SX127X_MODEM_FSK:
-        /* todo */
-        break;
-    case SX127X_MODEM_LORA:
-    {
-        double bw = 0.0;
-
-        /* Note: When using LoRa modem only bandwidths 125, 250 and 500 kHz are supported. */
-        switch (dev->settings.lora.bandwidth) {
-        case LORA_BW_125_KHZ:
-            bw = 125e3;
-            break;
-        case LORA_BW_250_KHZ:
-            bw = 250e3;
-            break;
-        case LORA_BW_500_KHZ:
-            bw = 500e3;
-            break;
-        default:
-            DEBUG("Invalid bandwidth: %d\n", dev->settings.lora.bandwidth);
-            break;
-        }
-
-        /* Symbol rate : time for one symbol [secs] */
-        double rs = bw / (1 << dev->settings.lora.datarate);
-        double ts = 1 / rs;
-
-        /* time of preamble */
-        double t_preamble = (dev->settings.lora.preamble_len + 4.25) * ts;
-
-        /* Symbol length of payload and time */
-        double tmp =
-            ceil(
-                (8 * pkt_len - 4 * dev->settings.lora.datarate + 28
-                 + 16 * (dev->settings.lora.flags & SX127X_ENABLE_CRC_FLAG)
-                 - (!(dev->settings.lora.flags & SX127X_ENABLE_FIXED_HEADER_LENGTH_FLAG) ? 20 : 0))
-                / (double)(4 * dev->settings.lora.datarate
-                           - (((dev->settings.lora.flags & SX127X_LOW_DATARATE_OPTIMIZE_FLAG)
-                               > 0) ? 2 : 0)))
-            * (dev->settings.lora.coderate + 4);
-        double n_payload = 8 + ((tmp > 0) ? tmp : 0);
-        double t_payload = n_payload * ts;
-
-        /* Time on air */
-        double t_on_air = t_preamble + t_payload;
-
-        /* return milli seconds */
-        air_time = floor(t_on_air * 1e3 + 0.999);
-    }
-    break;
+    if (dev->settings.modem != SX127X_MODEM_LORA) {
+        /* todo: FSK */
+        return 0;
     }
 
-    return air_time;
+    const sx127x_lora_settings_t *lora = &dev->settings.lora;
+    uint32_t time_us = lora_time_on_air_us(
+        pkt_len, lora->datarate, lora->bandwidth, lora->coderate, lora->preamble_len,
+        (lora->flags & SX127X_ENABLE_FIXED_HEADER_LENGTH_FLAG) != 0,
+        (lora->flags & SX127X_ENABLE_CRC_FLAG) != 0,
+        (lora->flags & SX127X_LOW_DATARATE_OPTIMIZE_FLAG) != 0);
+
+    /* the API returns milliseconds, rounded up */
+    return DIV_ROUND_UP(time_us, US_PER_MS);
 }
 
 void sx127x_set_sleep(sx127x_t *dev)
@@ -251,29 +210,32 @@ void sx127x_set_rx(sx127x_t *dev)
                            SX127X_IQ_INVERTED_FLAG) ? SX127X_RF_LORA_INVERTIQ2_ON :
                           SX127X_RF_LORA_INVERTIQ2_OFF));
 
-#if defined(MODULE_SX1276)
-        /* ERRATA 2.3 - Receiver Spurious Reception of a LoRa Signal */
-        if (dev->settings.lora.bandwidth < 9) {
-            sx127x_reg_write(dev, SX127X_REG_LR_DETECTOPTIMIZE,
-                             sx127x_reg_read(dev, SX127X_REG_LR_DETECTOPTIMIZE) & 0x7F);
-            sx127x_reg_write(dev, SX127X_REG_LR_TEST30, 0x00);
-            switch (dev->settings.lora.bandwidth) {
-            case LORA_BW_125_KHZ:         /* 125 kHz */
-                sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
-                break;
-            case LORA_BW_250_KHZ:         /* 250 kHz */
-                sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
-                break;
+        if (IS_USED(MODULE_SX1276)) {
+            /* ERRATA 2.3 - Receiver Spurious Reception of a LoRa Signal */
+            if (dev->settings.lora.bandwidth != LORA_BW_500_KHZ) {
+                sx127x_reg_write(dev, SX127X_REG_LR_DETECTOPTIMIZE,
+                                 sx127x_reg_read(dev, SX127X_REG_LR_DETECTOPTIMIZE) & 0x7F);
+                sx127x_reg_write(dev, SX127X_REG_LR_TEST30, 0x00);
+                switch (dev->settings.lora.bandwidth) {
+                case LORA_BW_62_5_KHZ:        /* 62.5 kHz */
+                    sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
+                    break;
+                case LORA_BW_125_KHZ:         /* 125 kHz */
+                    sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
+                    break;
+                case LORA_BW_250_KHZ:         /* 250 kHz */
+                    sx127x_reg_write(dev, SX127X_REG_LR_TEST2F, 0x40);
+                    break;
 
-            default:
-                break;
+                default:
+                    break;
+                }
+            }
+            else {
+                sx127x_reg_write(dev, SX127X_REG_LR_DETECTOPTIMIZE,
+                                 sx127x_reg_read(dev, SX127X_REG_LR_DETECTOPTIMIZE) | 0x80);
             }
         }
-        else {
-            sx127x_reg_write(dev, SX127X_REG_LR_DETECTOPTIMIZE,
-                             sx127x_reg_read(dev, SX127X_REG_LR_DETECTOPTIMIZE) | 0x80);
-        }
-#endif
 
         /* Setup interrupts */
         if (dev->settings.lora.flags & SX127X_CHANNEL_HOPPING_FLAG) {
@@ -474,13 +436,27 @@ uint8_t sx127x_get_bandwidth(const sx127x_t *dev)
     return dev->settings.lora.bandwidth;
 }
 
+bool sx127x_bandwidth_is_supported(lora_bw_t bandwidth)
+{
+    switch (bandwidth) {
+    case LORA_BW_125_KHZ:
+    case LORA_BW_250_KHZ:
+    case LORA_BW_500_KHZ:
+        return true;
+
+    /* The SX1276 also supports 62.5 kHz. Its narrower bandwidths, from 7.8 to
+     * 41.7 kHz, require a shift of the RF frequency for the errata 2.3, which
+     * the driver doesn't implement */
+    case LORA_BW_62_5_KHZ:
+        return IS_USED(MODULE_SX1276);
+    default:
+        return false;
+    }
+}
+
 static void _low_datarate_optimize(sx127x_t *dev)
 {
-    if (((dev->settings.lora.bandwidth == LORA_BW_125_KHZ) &&
-         ((dev->settings.lora.datarate == LORA_SF11) ||
-          (dev->settings.lora.datarate == LORA_SF12))) ||
-        ((dev->settings.lora.bandwidth == LORA_BW_250_KHZ) &&
-         (dev->settings.lora.datarate == LORA_SF12))) {
+    if (lora_ldro_required(dev->settings.lora.datarate, dev->settings.lora.bandwidth)) {
         dev->settings.lora.flags |= SX127X_LOW_DATARATE_OPTIMIZE_FLAG;
     }
     else {
@@ -531,6 +507,9 @@ static void _update_bandwidth(const sx127x_t *dev)
         break;
     case LORA_BW_500_KHZ:
         config1_reg |=  SX1276_RF_LORA_MODEMCONFIG1_BW_500_KHZ;
+        break;
+    case LORA_BW_62_5_KHZ:
+        config1_reg |=  SX1276_RF_LORA_MODEMCONFIG1_BW_62_50_KHZ;
         break;
     default:
         DEBUG("[sx127x] Unsupported bandwidth, %d\n",

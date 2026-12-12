@@ -17,10 +17,12 @@
  * @author      Alexandre Abadie <alexandre.abadie@inria.fr>
  */
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
 
 #include "modules.h"
+#include "time_units.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -236,7 +238,7 @@ extern "C" {
 /**
  * @brief   LoRa modulation bandwidth.
  */
-enum {
+typedef enum {
     LORA_BW_125_KHZ = 0,               /**< 125 kHz bandwidth */
     LORA_BW_250_KHZ,                   /**< 250 kHz bandwidth */
     LORA_BW_500_KHZ,                   /**< 500 kHz bandwidth */
@@ -244,7 +246,14 @@ enum {
     LORA_BW_400_KHZ,                   /**< 400 kHz bandwidth, only 2.4Ghz */
     LORA_BW_800_KHZ,                   /**< 800 kHz bandwidth, only 2.4Ghz  */
     LORA_BW_1600_KHZ,                  /**< 1600 kHz bandwidth, only 2.4Ghz  */
-};
+    LORA_BW_7_8_KHZ,                   /**< 7.8 kHz bandwidth, only sub-GHz */
+    LORA_BW_10_4_KHZ,                  /**< 10.4 kHz bandwidth, only sub-GHz */
+    LORA_BW_15_6_KHZ,                  /**< 15.6 kHz bandwidth, only sub-GHz */
+    LORA_BW_20_8_KHZ,                  /**< 20.8 kHz bandwidth, only sub-GHz */
+    LORA_BW_31_25_KHZ,                 /**< 31.25 kHz bandwidth, only sub-GHz */
+    LORA_BW_41_7_KHZ,                  /**< 41.7 kHz bandwidth, only sub-GHz */
+    LORA_BW_62_5_KHZ,                  /**< 62.5 kHz bandwidth, only sub-GHz */
+} lora_bw_t;
 
 /**
  * @brief   LoRa modulation spreading factor rate
@@ -273,6 +282,139 @@ enum {
     LORA_CR_LI_4_8                     /**< coding rate long interleaving 4/8 */
 };
 /** @} */
+
+/**
+ * @brief   Returns the frequency of a LoRa modulation bandwidth
+ *
+ * @param[in] bw    LoRa modulation bandwidth, LORA_BW_*
+ *
+ * @return  the bandwidth in Hz
+ * @retval  0 if @p bw is unknown
+ */
+static inline uint32_t lora_bw_to_hz(lora_bw_t bw)
+{
+    switch (bw) {
+    case LORA_BW_7_8_KHZ:
+        return 7812;
+    case LORA_BW_10_4_KHZ:
+        return 10417;
+    case LORA_BW_15_6_KHZ:
+        return 15625;
+    case LORA_BW_20_8_KHZ:
+        return 20833;
+    case LORA_BW_31_25_KHZ:
+        return 31250;
+    case LORA_BW_41_7_KHZ:
+        return 41667;
+    case LORA_BW_62_5_KHZ:
+        return 62500;
+    case LORA_BW_125_KHZ:
+        return 125000;
+    case LORA_BW_200_KHZ:
+        return 203125;
+    case LORA_BW_250_KHZ:
+        return 250000;
+    case LORA_BW_400_KHZ:
+        return 406250;
+    case LORA_BW_500_KHZ:
+        return 500000;
+    case LORA_BW_800_KHZ:
+        return 812500;
+    case LORA_BW_1600_KHZ:
+        return 1625000;
+    default:
+        return 0;
+    }
+}
+
+/**
+ * @brief   Returns the duration of LoRa symbols
+ *
+ * A symbol lasts 2^SF / BW, see the section 6.1.4 "LoRa Time-on-Air" of the
+ * SX1261/2 datasheet.
+ *
+ * @param[in] sf        spreading factor, LORA_SF*
+ * @param[in] bw        bandwidth
+ * @param[in] symbols   number of symbols
+ *
+ * @return  the duration of @p symbols symbols, in microseconds
+ * @retval  0 if @p bw is unknown
+ */
+static inline uint32_t lora_symbol_to_usec(uint8_t sf, lora_bw_t bw, uint16_t symbols)
+{
+    uint32_t bw_hz = lora_bw_to_hz(bw);
+
+    if (bw_hz == 0) {
+        return 0;
+    }
+    return ((uint64_t)symbols * (1UL << sf) * US_PER_SEC) / bw_hz;
+}
+
+/**
+ * @brief   Tells whether a LoRa modulation needs the low data rate
+ *          optimization, which is required from 16 ms per symbol
+ *
+ * @param[in] sf    spreading factor, LORA_SF*
+ * @param[in] bw    bandwidth
+ *
+ * @return  true if the symbols last 16 ms or more
+ */
+static inline bool lora_ldro_required(uint8_t sf, lora_bw_t bw)
+{
+    return lora_symbol_to_usec(sf, bw, 1) >= (16 * US_PER_MS);
+}
+
+/**
+ * @brief   Computes the time on air of a LoRa packet
+ *
+ * The formula is the one of the section 4.1.1.7 "Time on air" of the
+ * SX1276/77/78/79 datasheet and of the section 6.1.4 "LoRa Time-on-Air" of the
+ * SX1261/2 datasheet, which also covers the spreading factors 5 and 6.
+ *
+ * @param[in] len               length of the payload, in bytes
+ * @param[in] sf                spreading factor, LORA_SF*
+ * @param[in] bw                bandwidth
+ * @param[in] cr                coding rate, LORA_CR_4_5 to LORA_CR_4_8
+ * @param[in] preamble_len      length of the preamble, in symbols
+ * @param[in] implicit_header   true without the LoRa header
+ * @param[in] crc               true with the CRC of the payload
+ * @param[in] ldro              true with the low data rate optimization,
+ *                              see @ref lora_ldro_required
+ *
+ * @return  the time on air, in microseconds
+ * @retval  0 if @p bw is unknown
+ */
+static inline uint32_t lora_time_on_air_us(size_t len, uint8_t sf, lora_bw_t bw, uint8_t cr,
+                                           uint16_t preamble_len, bool implicit_header,
+                                           bool crc, bool ldro)
+{
+    uint32_t bw_hz = lora_bw_to_hz(bw);
+    if (bw_hz == 0) {
+        return 0;
+    }
+
+    /* the spreading factors 5 and 6 have a longer preamble and no extra
+     * 8 bits in the payload */
+    bool low_sf = (sf < LORA_SF7);
+    int32_t crc_bits = crc ? 16 : 0;
+    int32_t header_bits = implicit_header ? 0 : 20;
+    int32_t extra_bits = low_sf ? 0 : 8;
+    /* in quarters of symbol: the preamble lasts preamble_len + 6.25 symbols
+     * with SF5 and SF6, preamble_len + 4.25 symbols otherwise */
+    uint32_t preamble_quarters = ((uint32_t)preamble_len * 4) + (low_sf ? 25 : 17);
+
+    int32_t num = (8 * (int32_t)len) + crc_bits - (4 * sf) + extra_bits + header_bits;
+    int32_t den = 4 * (sf - (ldro ? 2 : 0));
+    uint32_t payload_symbols = 8;
+    if (num > 0) {
+        /* rounded up */
+        payload_symbols += ((num + den - 1) / den) * (cr + 4);
+    }
+
+    uint64_t quarters = preamble_quarters + ((uint64_t)payload_symbols * 4);
+
+    return (quarters * (1UL << sf) * US_PER_SEC) / (4 * (uint64_t)bw_hz);
+}
 
 #ifdef __cplusplus
 }
