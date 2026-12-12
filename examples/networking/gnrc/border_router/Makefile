@@ -120,6 +120,8 @@ ifeq (,$(filter native native32 native64,$(BOARD)))
   ifeq (slip,$(UPLINK))
     # SLIP baudrate and UART device can be configured from make command
     SLIP_BAUDRATE ?= 115200
+    # stdio is multiplexed over the SLIP line with SLIP_STDIO=1 (default)
+    SLIP_STDIO ?= 1
     include $(CURDIR)/Makefile.slip.conf
   else ifeq (ethos,$(UPLINK))
     # ethos baudrate can be configured from make command

@@ -34,7 +34,9 @@ for a SLIP uplink.
 
 `ethos` and `slip` will make use of the existing serial interface that is used for the
 RIOT shell to provide an upstream interface. Your computer will act as the upstream
-router, stdio is multiplexed over the same line.
+router, stdio is multiplexed over the same line. With `UPLINK=slip`, this can be
+disabled with `SLIP_STDIO=0`. The SLIP line is then used only for the network,
+and the default stdio and terminal of the board are used instead.
 
 The `wifi` uplink will connect to an existing WiFi (IEEE 802.11) network.
 The network must provide a DHCPv6 server that supports prefix delegation (IA_PD) when

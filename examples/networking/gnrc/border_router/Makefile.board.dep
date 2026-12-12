@@ -2,7 +2,9 @@
 ifeq (,$(filter native native32 native64,$(BOARD)))
   ifeq (slip,$(UPLINK))
     USEMODULE += slipdev_net
-    USEMODULE += stdio_slipdev
+    ifneq (0,$(SLIP_STDIO))
+      USEMODULE += stdio_slipdev
+    endif
   else ifeq (ethos,$(UPLINK))
     USEMODULE += stdio_ethos
   else ifeq (wifi,$(UPLINK))
