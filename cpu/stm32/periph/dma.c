@@ -37,6 +37,9 @@
                                  DMA_LISR_TEIF0 | DMA_LISR_HTIF0 | \
                                  DMA_LISR_TCIF0)
 #define DMA_EN                  DMA_SxCR_EN
+#define DMA_MEM2MEM             DMA_SxCR_DIR_1
+#define DMA_CIRC                DMA_SxCR_CIRC
+#define DMA_HTIE                DMA_SxCR_HTIE
 #else /* CPU_FAM_STM32F2 || CPU_FAM_STM32F4 || CPU_FAM_STM32F7 */
 #define STM32_DMA_Stream_Type   DMA_Channel_TypeDef
 #if CPU_FAM_STM32L4
@@ -52,6 +55,9 @@
 #endif /* CPU_FAM_STM32F1 || CPU_FAM_STM32F3 || CPU_FAM_STM32L1 */
 #define RCC_MASK_DMA2           RCC_AHBENR_DMA2EN
 #endif /* CPU_FAM_STM32L4 */
+#define DMA_MEM2MEM             DMA_CCR_MEM2MEM
+#define DMA_CIRC                DMA_CCR_CIRC
+#define DMA_HTIE                DMA_CCR_HTIE
 #define PERIPH_ADDR             CPAR
 #define MEM_ADDR                CMAR
 #define NDTR_REG                CNDTR
@@ -88,7 +94,8 @@
 struct dma_ctx {
     STM32_DMA_Stream_Type *stream;
     mutex_t conf_lock;
-    mutex_t sync_lock;
+    dma_cb_t cb;
+    void *ctx;
     uint16_t len;
 };
 
@@ -320,8 +327,6 @@ void dma_init(void)
 {
     for (unsigned i = 0; i < DMA_NUMOF; i++) {
         mutex_init(&dma_ctx[i].conf_lock);
-        mutex_init(&dma_ctx[i].sync_lock);
-        mutex_lock(&dma_ctx[i].sync_lock);
         int stream_n = dma_config[i].stream;
         dma_poweron(stream_n);
         dma_isr_enable(stream_n);
@@ -329,17 +334,28 @@ void dma_init(void)
     }
 }
 
+static void _unlock(void *arg)
+{
+    mutex_unlock(arg);
+}
+
 int dma_transfer(dma_t dma, int chan, const volatile void *src, volatile void *dst, size_t len,
                  dma_mode_t mode, uint8_t flags)
 {
-    int ret = dma_configure(dma, chan, src, dst, len, mode, flags);
+    dma_cb_t prev_cb = dma_ctx[dma].cb;
+    void *prev_ctx = dma_ctx[dma].ctx;
+
+    mutex_t lock = MUTEX_INIT_LOCKED;
+    int ret = dma_configure(dma, chan, src, dst, len, mode, flags, _unlock, &lock);
     if (ret != 0) {
         return ret;
     }
-    dma_start(dma);
-    dma_wait(dma);
-    dma_stop(dma);
 
+    dma_start(dma);
+    mutex_lock(&lock);
+    dma_stop(dma);
+    dma_ctx[dma].cb = prev_cb;
+    dma_ctx[dma].ctx = prev_ctx;
     return len;
 }
 
@@ -370,11 +386,19 @@ void dma_release(dma_t dma)
     /* unblock STOP mode */
     pm_unblock(STM32_PM_STOP);
 #endif
+    dma_ctx[dma].cb = NULL;
+    dma_ctx[dma].ctx = NULL;
     mutex_unlock(&dma_ctx[dma].conf_lock);
 }
 
+void dma_set_cb_arg(dma_t dma, void *ctx)
+{
+    assert(dma < DMA_NUMOF);
+    dma_ctx[dma].ctx = ctx;
+}
+
 void dma_setup(dma_t dma, int chan, void *periph_addr, dma_mode_t mode,
-               uint8_t width, bool inc_periph)
+               uint8_t width, bool inc_periph, dma_cb_t cb, void *ctx)
 {
     STM32_DMA_Stream_Type *stream = dma_ctx[dma].stream;
 
@@ -413,6 +437,9 @@ void dma_setup(dma_t dma, int chan, void *periph_addr, dma_mode_t mode,
     stream->CONTROL_REG = ctr_reg;
 #endif
     stream->PERIPH_ADDR = (uint32_t)periph_addr;
+
+    dma_ctx[dma].cb = cb;
+    dma_ctx[dma].ctx = ctx;
 }
 
 void dma_prepare(dma_t dma, void *mem, size_t len, bool incr_mem)
@@ -507,7 +534,7 @@ void dma_setup_ext(dma_t dma, dma_burst_t pburst, dma_burst_t mburst,
 }
 
 int dma_configure(dma_t dma, int chan, const volatile void *src, volatile void *dst, size_t len,
-                  dma_mode_t mode, uint8_t flags)
+                  dma_mode_t mode, uint8_t flags, dma_cb_t cb, void *ctx)
 {
     assert(src != NULL);
     assert(dst != NULL);
@@ -538,7 +565,7 @@ int dma_configure(dma_t dma, int chan, const volatile void *src, volatile void *
     }
 
     uint32_t width = (flags & DMA_DATA_WIDTH_MASK) >> DMA_DATA_WIDTH_SHIFT;
-    dma_setup(dma, chan, periph_addr, mode, width, inc_periph);
+    dma_setup(dma, chan, periph_addr, mode, width, inc_periph, cb, ctx);
     dma_prepare(dma, mem_addr, len, inc_mem);
 #if CPU_FAM_STM32H7
     dma_req(dma)->CCR |= DMAMUX_CxCR_DMAREQ_ID_Msk & (chan << DMAMUX_CxCR_DMAREQ_ID_Pos);
@@ -617,16 +644,49 @@ void dma_stop(dma_t dma)
     stream->CONTROL_REG &= ~(uint32_t)DMA_EN;
 }
 
-void dma_wait(dma_t dma)
+void dma_enable_loop(dma_t dma)
 {
-    mutex_lock(&dma_ctx[dma].sync_lock);
+    assert(dma < DMA_NUMOF);
+
+    STM32_DMA_Stream_Type *stream = dma_ctx[dma].stream;
+
+    /* DMA stream needs to be disabled to configure */
+    assert(!(stream->CONTROL_REG & DMA_EN));
+
+    /* Circular mode must not be used in memory-to-memory mode */
+    assert(!(stream->CONTROL_REG & DMA_MEM2MEM));
+
+    stream->CONTROL_REG |= (uint32_t)(DMA_CIRC | DMA_HTIE);
+}
+
+void dma_disable_loop(dma_t dma)
+{
+    assert(dma < DMA_NUMOF);
+
+    STM32_DMA_Stream_Type *stream = dma_ctx[dma].stream;
+
+    /* DMA stream needs to be disabled to configure */
+    assert(!(stream->CONTROL_REG & DMA_EN));
+
+    stream->CONTROL_REG &= ~(uint32_t)(DMA_CIRC | DMA_HTIE);
+}
+
+uint16_t dma_get_remaining(dma_t dma)
+{
+    assert(dma < DMA_NUMOF);
+
+    STM32_DMA_Stream_Type *stream = dma_ctx[dma].stream;
+
+    return (uint16_t)stream->NDTR_REG;
 }
 
 void dma_isr_handler(dma_t dma)
 {
     dma_clear_all_flags(dma);
 
-    mutex_unlock(&dma_ctx[dma].sync_lock);
+    if (dma_ctx[dma].cb) {
+        dma_ctx[dma].cb(dma_ctx[dma].ctx);
+    }
 
     cortexm_isr_end();
 }
@@ -739,7 +799,9 @@ static void shared_isr(uint8_t *streams, size_t nb)
         dma_t dma = streams[i];
         if (dma_is_isr(dma)) {
             dma_clear_all_flags(dma);
-            mutex_unlock(&dma_ctx[dma].sync_lock);
+            if (dma_ctx[dma].cb) {
+                dma_ctx[dma].cb(dma_ctx[dma].ctx);
+            }
         }
     }
 

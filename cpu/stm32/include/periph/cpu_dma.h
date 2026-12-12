@@ -86,6 +86,13 @@ typedef enum {
 } dma_fifo_thresh_t;
 
 /**
+ * @brief   Signature of event callback functions triggered from interrupts
+ *
+ * @param[in] arg       optional context for the callback
+ */
+typedef void (*dma_cb_t)(void *arg);
+
+/**
  * @brief   DMA channel/trigger configuration for DMA peripherals without
  *          channel/trigger filtering such as the stm32f1 and stm32f3.
  */
@@ -188,13 +195,6 @@ void dma_resume(dma_t dma, uint16_t remaining);
 void dma_stop(dma_t dma);
 
 /**
- * @brief   Wait for the end of a transfer
- *
- * @param[in] dma     logical DMA stream
- */
-void dma_wait(dma_t dma);
-
-/**
  * @brief   Configure a DMA stream for a new transfer
  *
  * @param[in]  dma     logical DMA stream
@@ -204,11 +204,14 @@ void dma_wait(dma_t dma);
  * @param[in]  len     number of transfers to perform
  * @param[in]  mode    DMA mode
  * @param[in]  flags   DMA configuration
+ * @param[in]  cb      Callback, called from interrupt context when a transfer
+ *                     is complete, may be NULL
+ * @param[in]  ctx     Context passed to the callback (optional)
  *
  * @return < 0 on error, 0 on success
  */
 int dma_configure(dma_t dma, int chan, const volatile void *src, volatile void *dst, size_t len,
-                  dma_mode_t mode, uint8_t flags);
+                  dma_mode_t mode, uint8_t flags, dma_cb_t cb, void *ctx);
 
 /**
  * @brief   Low level initial DMA stream configuration
@@ -223,9 +226,12 @@ int dma_configure(dma_t dma, int chan, const volatile void *src, volatile void *
  * @param[in]   mode        DMA direction mode
  * @param[in]   width       DMA transfer width (one of DMA_DATA_WIDTH_*)
  * @param[in]   inc_periph  Increment peripheral address after read/write
+ * @param[in]   cb          Callback, called from interrupt context when a
+ *                          transfer is complete, may be NULL
+ * @param[in]   ctx         Context passed to the callback (optional)
  */
 void dma_setup(dma_t dma, int chan, void *periph_addr, dma_mode_t mode,
-               uint8_t width, bool inc_periph);
+               uint8_t width, bool inc_periph, dma_cb_t cb, void *ctx);
 
 /**
  * @brief   Low level extended initial DMA stream configuration for F2/F4/F7
@@ -259,6 +265,50 @@ void dma_setup_ext(dma_t dma, dma_burst_t pburst, dma_burst_t mburst,
  * @param[in]   incr_mem    Increment the memory address (by the transfer width) after read/write
  */
 void dma_prepare(dma_t dma, void *mem, size_t len, bool incr_mem);
+
+/**
+ * @brief   Update the DMA callback context
+ *
+ * @param[in]   dma         Logical DMA stream
+ * @param[in]   ctx         Context passed to the callback
+ */
+void dma_set_cb_arg(dma_t dma, void *ctx);
+
+/**
+ * @brief   Enable circular DMA mode
+ *
+ * In circular mode the transfer restarts automatically at the end of the buffer
+ * and the callback triggers twice per buffer cycle, once when the first half of
+ * the buffer is full and once when the whole buffer is full.
+ *
+ * @note The stream must be stopped before enabling circular mode and it cannot
+ *       be used with memory-to-memory transfers. Call this after @ref dma_setup
+ *       or @ref dma_configure, as both disable circular mode again.
+ *
+ * @param[in] dma     Logical DMA stream
+ */
+void dma_enable_loop(dma_t dma);
+
+/**
+ * @brief   Disable circular DMA mode
+ *
+ * @note The stream must be stopped before disabling circular mode.
+ *
+ * @param[in] dma     Logical DMA stream
+ */
+void dma_disable_loop(dma_t dma);
+
+/**
+ * @brief   Get the remaining number of data items to transfer
+ *
+ * @note In circular mode, a value greater than half the buffer length means
+ *       the second half is complete, otherwise the first half is complete.
+ *
+ * @param[in] dma     Logical DMA stream
+ *
+ * @return  remaining number of data items in the current buffer cycle
+ */
+uint16_t dma_get_remaining(dma_t dma);
 
 #endif /* MODULE_PERIPH_DMA */
 
