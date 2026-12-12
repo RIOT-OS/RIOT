@@ -242,9 +242,12 @@ void test3(void)
  *
  * This allows waiting a little (0.1%) longer than exactly 1000000us.
  * The value should be large enough to not trip over timer inaccuracies, but
- * small enough to catch any fundamental problems.
+ * small enough to catch any fundamental problems. It can be configured via
+ * the Makefile.
  */
-#define TEST4_TIMEOUT_EXCEEDED_MARGIN (1000)
+#ifndef TEST4_TIMEOUT_EXCEEDED_MARGIN
+#  define TEST4_TIMEOUT_EXCEEDED_MARGIN (1000)
+#endif
 
 void test4(void)
 {
