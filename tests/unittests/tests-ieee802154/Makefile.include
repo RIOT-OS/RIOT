@@ -1,1 +1,2 @@
 USEMODULE += ieee802154
+USEMODULE += ieee802154_phy_mr_fsk
