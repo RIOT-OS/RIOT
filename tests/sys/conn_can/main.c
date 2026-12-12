@@ -648,11 +648,17 @@ static void *_receive_thread(void *args)
             while ((ret = conn_can_raw_recv(&conn[thread_nb], &frame,
                    msg.content.value))
                    == sizeof(can_frame_t)) {
-                printf("%d: %-8s %" PRIx32 "  [%x] ",
-                       thread_nb,
-                       raw_can_get_name_by_ifnum(conn[thread_nb].ifnum),
-                       frame.can_id,
-                       frame.len);
+                printf("%d: %-8s ", thread_nb,
+                       raw_can_get_name_by_ifnum(conn[thread_nb].ifnum));
+                /* print the ID without flags like candump, 8 digits for
+                 * extended IDs, 3 digits for standard IDs */
+                if (frame.can_id & CAN_EFF_FLAG) {
+                    printf("%08" PRIX32, frame.can_id & CAN_EFF_MASK);
+                }
+                else {
+                    printf("     %03" PRIX32, frame.can_id & CAN_SFF_MASK);
+                }
+                printf("  [%x] ", frame.len);
                 if (frame.can_id & CAN_RTR_FLAG) {
                     /* remote frames don't carry data, len is the DLC */
                     printf(" RTR");
