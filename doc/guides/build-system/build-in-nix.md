@@ -14,7 +14,8 @@ RIOT provides a [Nix flake](https://nixos.wiki/wiki/Flakes) that contains the
 cross toolchains, static analysis tools, and host utilities needed to build
 RIOT for different platforms. It is an alternative to the [Docker build
 environment](/build-system/build-in-docker/) and does not require root
-privileges or a Docker daemon while also keeping install sizes smaller and allowing system-wide caching of the toolchains.
+privileges or a Docker daemon while also keeping install sizes smaller
+and allowing system-wide caching of the toolchains.
 
 ## Requirements
 
@@ -23,7 +24,8 @@ For installation instructions see your Linux distro's instructions,
 such as the [Arch Wiki](https://wiki.archlinux.org/title/Nix)
 or the [Nix installation guide](https://nixos.org/download.html).
 
-While we try to support both x86 and ARM, some toolchains are only available on x86 and thus will not natively work on ARM. In that case, you can use the Docker image instead.
+While we try to support both x86 and ARM, some toolchains are only available on x86
+and thus will not natively work on ARM. In that case, you have to use the Docker image instead.
 
 :::tip
 Nix is often confused with NixOS, which is a Linux distribution built around the Nix
@@ -55,7 +57,32 @@ nix.settings.experimental-features = [ "nix-command" "flakes" ];
 More details on flakes can be found in the
 [Nix Wiki](https://wiki.nixos.org/wiki/Flakes).
 
-## Entering the Development Shell
+## Automatic Environment Selection
+
+Instead of entering a shell manually, set `BUILD_IN_NIX=1`:
+
+```shell
+BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=rpi-pico
+BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=native64 flash
+```
+
+The environment can be overridden explicitly:
+
+```shell
+BUILD_IN_NIX=1 NIX_ENV=nativeFull make -C examples/basic/hello-world BOARD=native64
+```
+
+Show the selected environment without entering it:
+
+```shell
+BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=rpi-pico info-nix-env
+```
+
+Native applications requiring SDL2 (such as LVGL or SDL-backed U8g2/Ucglib
+displays) or extra Python test packages should pass `NIX_ENV=nativeFull`
+explicitly.
+
+## Entering the Development Shell Manually
 
 From the RIOT repository root:
 
@@ -68,21 +95,16 @@ tools but comes with a larger install size.
 Smaller shells are available for specific tasks / platforms:
 
 ```shell
-nix develop .#native
-nix develop .#rp-pico
-nix develop .#esp
-nix develop .#nrf
-nix develop .#arm
-nix develop .#avr
+nix develop .#native       # native32/native64
+nix develop .#rp-pico      # RP2040 and RP2350 (Arm and RISC-V)
+nix develop .#stm32        # STM32
+nix develop .#esp          # ESP8266 and ESP32
+nix develop .#avr          # AVR
+nix develop .#static-test  # static tests only
 [...]
+nix flake show             # list all environments
 ```
 
-:::tip
-Work is currently underway to integrate nix directly into the
-build system to automatically enter the correct nix shell for the target
-platform when building.
-See [here](https://github.com/RIOT-OS/RIOT/pull/23210).
-:::
 
 ## Building
 
@@ -129,9 +151,16 @@ nix flake check
 
 - When building on ARM, expect the same issues that would occur when building
   RIOT natively on ARM. E.g., issues with the `native32/64` boards,
-  the esp toolchain, etc.
+  the ESP toolchain, etc.
+- The RISC-V, MSP430, and ESP8266 toolchains are prebuilt `x86_64-linux`
+  binaries; they are not available on `aarch64-linux`. The ESP32 toolchains
+  are available on aarch64, so `.#esp` exists there but contains ESP32 only.
+- `native32` is only available on `x86_64-linux`. SDL-backed `native32`
+  applications additionally need a 32-bit SDL2, which is not part of the
+  current shell.
 - The ESP8266 toolchain's GDB is not included. It depends on Python 2.7 and an
   old ncurses ABI that are not available in current nixpkgs. Use an external
   GDB for ESP8266 debugging.
 - The picolibc variants built into riotdocker are not part of the Nix shell.
-  Use the Docker image for builds that require `PICOLIBC=1`.
+  picolibc is blacklisted inside the Nix environment, so applications that
+  only use it optionally fall back to newlib.
