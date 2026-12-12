@@ -19,3 +19,17 @@ endif
 
 # terminate native when the test is complete
 CFLAGS += -DNATIVE_AUTO_EXIT=1
+
+# Tests that check timing with tight margins can use TEST_TIMING_RELAXED to
+# select more relaxed thresholds. This is enabled by default for `native` in
+# the CI: native runs as a regular process (and every RIOT thread as a host
+# thread) and is subject to the host scheduler, which can delay it for several
+# milliseconds on a busy CI worker.
+# The variable is exported, so that it is available to the test scripts, too.
+ifeq (1,$(RIOT_CI_BUILD))
+  ifneq (,$(filter native native32 native64,$(BOARD)))
+    TEST_TIMING_RELAXED ?= 1
+  endif
+endif
+TEST_TIMING_RELAXED ?= 0
+export TEST_TIMING_RELAXED
