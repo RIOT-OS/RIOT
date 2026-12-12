@@ -25,8 +25,10 @@ static char stack[THREAD_STACKSIZE_MAIN];
 
 volatile unsigned done;
 
-#define TIMEOUT     (100UL * US_PER_MS)
-#define THRESHOLD   (500U)
+#define TF_TIMEOUT_US (100UL * US_PER_MS)
+#ifndef TF_THRESHOLD_US
+#  define TF_THRESHOLD_US (500U)
+#endif
 
 static void *_thread(void *arg)
 {
@@ -90,20 +92,20 @@ int main(void)
     puts("main: setting 100ms timeout...");
     xtimer_t t;
     uint32_t before = xtimer_now_usec();
-    xtimer_set_timeout_flag(&t, TIMEOUT);
+    xtimer_set_timeout_flag(&t, TF_TIMEOUT_US);
     thread_flags_wait_any(THREAD_FLAG_TIMEOUT);
     uint32_t diff = xtimer_now_usec() - before;
     printf("main: timeout triggered. time passed: %"PRIu32"us\n", diff);
 
     puts("main: setting 100ms timeout (using uint64)...");
-    uint64_t timeout64 = TIMEOUT;
+    uint64_t timeout64 = TF_TIMEOUT_US;
     before = xtimer_now_usec();
     xtimer_set_timeout_flag64(&t, timeout64);
     thread_flags_wait_any(THREAD_FLAG_TIMEOUT);
     diff = xtimer_now_usec() - before;
     printf("main: timeout triggered. time passed: %"PRIu32"us\n", diff);
 
-    if (diff < (TIMEOUT + THRESHOLD)) {
+    if (diff < (TF_TIMEOUT_US + TF_THRESHOLD_US)) {
         puts("SUCCESS");
         return 0;
     }
