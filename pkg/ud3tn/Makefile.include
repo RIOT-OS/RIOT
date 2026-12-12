@@ -1,0 +1,13 @@
+UD3TN_SRC_DIR = $(PKGDIRBASE)/ud3tn/
+
+INCLUDES += -I$(RIOTBASE)/pkg/ud3tn/include
+INCLUDES += -I$(UD3TN_SRC_DIR)/include
+INCLUDES += -I$(UD3TN_SRC_DIR)/generated
+INCLUDES += -I$(UD3TN_SRC_DIR)/external/util/include
+
+CFLAGS += -DPLATFORM_RIOT
+
+ifneq (,$(filter ud3tn_aap2,$(USEMODULE)))
+  CFLAGS += -DUD3TN_AAP2=1
+endif
+
