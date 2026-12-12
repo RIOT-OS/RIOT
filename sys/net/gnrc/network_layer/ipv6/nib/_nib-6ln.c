@@ -149,7 +149,7 @@ uint8_t _handle_aro(gnrc_netif_t *netif, const ipv6_hdr_t *ipv6,
                           ipv6_addr_to_str(addr_str, &ipv6->dst,
                                            sizeof(addr_str)), rereg_time);
                     netif->ipv6.addrs_flags[idx] &= ~GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_MASK;
-                    netif->ipv6.addrs_flags[idx] |= GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID;
+                    netif->ipv6.addrs_flags[idx] |= GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED;
                     _evtimer_add(&netif->ipv6.addrs[idx],
                                  GNRC_IPV6_NIB_REREG_ADDRESS,
                                  &netif->ipv6.addrs_timers[idx],
@@ -211,7 +211,7 @@ static inline bool _is_tentative(const gnrc_netif_t *netif, int idx)
 
 static inline bool _is_valid(const gnrc_netif_t *netif, int idx)
 {
-    return (gnrc_netif_ipv6_addr_get_state(netif, idx) ==
+    return (gnrc_netif_ipv6_addr_get_state(netif, idx) &
             GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID);
 }
 

@@ -592,7 +592,7 @@ static void _netif_list_ipv6(ipv6_addr_t *addr, uint8_t flags)
         case GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_DEPRECATED:
             printf("  DPR");
             break;
-        case GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID:
+        case GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED:
             printf("  VAL");
             break;
         default:
@@ -1662,7 +1662,7 @@ static int _netif_add(char *cmd_name, netif_t *iface, int argc, char **argv)
     } type = _UNICAST;
     char *addr_str = argv[0];
     ipv6_addr_t addr;
-    uint16_t flags = GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID;
+    uint16_t flags = GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED;
     uint8_t prefix_len;
 
     if (argc > 1) {

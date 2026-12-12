@@ -164,7 +164,7 @@ static bool _add_static_lladdr(gnrc_netif_t *netif)
     if (ipv6_addr_from_str(&lladdr, lladdr_str) != NULL) {
         assert(ipv6_addr_is_link_local(&lladdr));
         return gnrc_netif_ipv6_addr_add_internal(
-                netif, &lladdr, 64U, GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID
+                netif, &lladdr, 64U, GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED
                ) >= 0;
     }
 #else
@@ -191,7 +191,7 @@ static bool _add_dynamic_lladdr(gnrc_netif_t *netif)
 
     assert(ipv6_addr_is_link_local(&lladdr));
     int res = gnrc_netif_ipv6_addr_add_internal(netif, &lladdr, 64U,
-                                                GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID);
+                                                GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED);
     return res >= 0;
 }
 
@@ -850,7 +850,7 @@ static void _handle_rtr_adv(gnrc_netif_t *netif, const ipv6_hdr_t *ipv6,
         /* (register addresses already assigned but not valid yet)*/
         for (int i = 0; i < CONFIG_GNRC_NETIF_IPV6_ADDRS_NUMOF; i++) {
             if ((netif->ipv6.addrs_flags[i] != 0) &&
-                (netif->ipv6.addrs_flags[i] != GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID)) {
+                !(netif->ipv6.addrs_flags[i] & GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID)) {
                 _handle_rereg_address(&netif->ipv6.addrs[i]);
             }
         }

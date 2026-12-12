@@ -60,7 +60,7 @@ static void _config_upstream(gnrc_netif_t *upstream)
     if (static_addr != NULL &&
         ipv6_addr_from_str(&addr, static_addr) != NULL) {
         gnrc_netif_ipv6_addr_add_internal(upstream, &addr, 128,
-                                          GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID);
+                                          GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED);
     }
 
     /* configure static route */

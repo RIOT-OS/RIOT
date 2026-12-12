@@ -342,7 +342,7 @@ int gnrc_netif_set_from_netdev(gnrc_netif_t *netif,
                 /* always assume manually added */
                 uint8_t flags = ((((uint8_t)opt->context & 0xff) &
                                   ~GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_MASK) |
-                                 GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID);
+                                 GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED);
                 uint8_t pfx_len = (uint8_t)(opt->context >> 8U);
                 /* acquire locks a recursive mutex so we are safe calling this
                  * public function */
@@ -680,7 +680,7 @@ int gnrc_netif_ipv6_addr_add_internal(gnrc_netif_t *netif,
     netif->ipv6.addrs_flags[idx] = flags;
     memcpy(&netif->ipv6.addrs[idx], addr, sizeof(netif->ipv6.addrs[idx]));
 #ifdef MODULE_GNRC_IPV6_NIB
-    if (_get_state(netif, idx) == GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID) {
+    if (_get_state(netif, idx) & GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID) {
         void *state = NULL;
         gnrc_ipv6_nib_pl_t ple;
         bool in_pl = false;
@@ -1238,8 +1238,8 @@ static ipv6_addr_t *_src_addr_selection(gnrc_netif_t *netif,
         }
 
         /* Rule 3: Avoid deprecated addresses. */
-        if (_get_state(netif, i) !=
-            GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_DEPRECATED) {
+        if (_get_state(netif, i) &
+            GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED) {
             DEBUG("winner for rule 3 found\n");
             winner_set[i] += RULE_3_PTS;
         }
@@ -1328,7 +1328,7 @@ int gnrc_netif_ipv6_add_prefix(gnrc_netif_t *netif,
 
     /* add address as valid */
     res = gnrc_netif_ipv6_addr_add_internal(netif, &addr, pfx_len,
-                                           GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID);
+                                           GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED);
     if (res < 0) {
         goto out;
     }
