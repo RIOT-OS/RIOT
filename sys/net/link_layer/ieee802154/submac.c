@@ -1081,12 +1081,8 @@ int ieee802154_submac_init(ieee802154_submac_t *submac, const network_uint16_t *
 
     assert(supported_phy_modes != 0);
 
-    uint32_t default_phy_cap = ieee802154_phy_mode_to_cap(CONFIG_IEEE802154_DEFAULT_PHY_MODE);
-
-    /* Check if configuration provides valid PHY */
-    if (CONFIG_IEEE802154_DEFAULT_PHY_MODE != IEEE802154_PHY_DISABLED &&
-        (supported_phy_modes & default_phy_cap)) {
-        /* Check if default PHY is supported */
+    /* Check if the default PHY is valid and supported */
+    if (ieee802154_radio_has_phy_mode(dev, CONFIG_IEEE802154_DEFAULT_PHY_MODE)) {
         conf->phy_mode = CONFIG_IEEE802154_DEFAULT_PHY_MODE;
     }
     else {
@@ -1195,6 +1191,11 @@ int ieee802154_set_phy_conf(ieee802154_submac_t *submac, const ieee802154_phy_co
 
     if (conf_size == 0) {
         return -EINVAL;
+    }
+
+    if (conf->phy_mode != IEEE802154_PHY_NO_OP && conf->phy_mode != IEEE802154_PHY_DISABLED &&
+        !ieee802154_radio_has_phy_mode(dev, conf->phy_mode)) {
+        return -ENOTSUP;
     }
 
     /* Changing state can be only performed on IDLE or RX state */
