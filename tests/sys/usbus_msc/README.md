@@ -22,22 +22,28 @@ USB_VID=1234 USB_PID=5678 BOARD=... make -C tests/pkg/tinyusb_cdc_msc
 ## Usage
 
 Once the application is flashed, the device should start a shell.
-By default, the USB device is not attached to your host computer.
+By default, all MTD devices are exported at startup
+(`CONFIG_USBUS_MSC_AUTO_MTD=1`) and the USB device is attached to your host
+computer (`CONFIG_USBUS_AUTO_ATTACH=1`). The MTD devices should appear under
+/dev/sdX entries.
 
-From RIOT shell, you should be able to list your MTD devices available onboard
-with the command:
+To select the exported MTD devices yourself, disable the automatic export:
+```
+CFLAGS='-DCONFIG_USBUS_MSC_AUTO_MTD=0' BOARD=... make ...
+```
+
+In this case, the USB device is attached without any MTD device. From RIOT
+shell, you can list all MTD devices of the board with the command
 `add_lun` without arguments
+and export one or several of them with the command:
+`add_lun <mtd dev>`
 
-From there you can decide to export one or several MTD devices using the
-command:
-`add_lun`
+Once all the wanted MTD devices are selected, the host has to enumerate the
+USB device again with the command:
+`usb_reset`
 
-Once all the wanted MTD devices are selected, user should start the USB device
-by attaching it to the host with the command:
-`usb_attach`
-
-At this point, the USBUS stack will export the selected MTD devices.
-Devices should appears under /dev/sdX entries.
+On boards with a separate console, the USB device can also be detached and
+attached again with the commands `usb_detach` and `usb_attach`.
 
 If the board does not provide a MTD device, a MTD device can be emulated in RAM
 for testing using module `mtd_emulated`:
@@ -56,6 +62,8 @@ CFLAGS='-DSECTOR_COUNT=128' USEMODULE=mtd_emulated BOARD=... make ...
 
 USB operation can be stopped at any time using:
 `usb_detach`
+
+On boards with stdio over USB CDC ACM, this also stops the console.
 
 ## Limitations
 There is a few limitations that should be taken into account:
