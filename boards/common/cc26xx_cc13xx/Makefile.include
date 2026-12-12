@@ -1,3 +1,5 @@
+INCLUDES += -I$(RIOTBOARD)/common/cc26xx_cc13xx/include
+
 # configure the flash tool
 ifneq (,$(UNIFLASH_PATH))
   PROGRAMMER ?= uniflash
