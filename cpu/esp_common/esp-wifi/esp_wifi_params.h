@@ -16,9 +16,9 @@
  * @author      Gunar Schorcht <gunar@schorcht.net>
  */
 
-#if defined(MODULE_ESP_WIFI) || defined(DOXYGEN)
-
 #include "kernel_defines.h"
+
+#if defined(MODULE_ESP_WIFI) || defined(DOXYGEN)
 
 /**
  * @name    Set default configuration parameters for the ESP WiFi netdev driver
@@ -106,8 +106,7 @@
  * WiFi network by up to one DTIM period. If round-trip times are large and
  * vary strongly, set the parameter to 0.
  *
- * @note    Has to be defined as 0 or 1. On ESP8266, modem sleep is not used
- *          and the parameter has no effect.
+ * @note    Has to be defined as 0 or 1. The parameter has no effect on ESP8266.
  */
 #ifndef ESP_WIFI_MODEM_SLEEP
 #  if IS_USED(MODULE_GNRC_IPV6_ROUTER)
