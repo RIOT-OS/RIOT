@@ -1,0 +1,53 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Gunar Schorcht
+ * SPDX-License-Identifier: LGPL-2.1-only
+ */
+
+/**
+ * @ingroup     tests
+ * @{
+ *
+ * @file
+ * @brief       Test application for the Arduino analog pins of a board
+ *
+ * Initializes and reads all Arduino analog pins A0 ... A<last> with
+ * analogRead() when 's' is received.
+ *
+ * @author      Gunar Schorcht <gunar@schorcht.net>
+ *
+ * @}
+ */
+
+#ifdef STDIO_UART_BAUDRATE
+#  define SERIAL_BAUDRATE   STDIO_UART_BAUDRATE
+#else
+#  define SERIAL_BAUDRATE   115200
+#endif
+
+void setup(void)
+{
+    Serial.begin(SERIAL_BAUDRATE);
+    Serial.print("Arduino analog pins A0 ... A");
+    Serial.print(ARDUINO_ANALOG_PIN_LAST);
+    Serial.println(", press 's' to read them");
+}
+
+void loop(void)
+{
+    if (Serial.available() <= 0) {
+        return;
+    }
+    int c = Serial.read();
+    if ((c != 's') && (c != 'S')) {
+        return;
+    }
+    for (int i = 0; i <= ARDUINO_ANALOG_PIN_LAST; i++) {
+        Serial.print("A");
+        Serial.print(i);
+        Serial.print(": ADC_LINE(");
+        Serial.print((int)arduino_analog_map[i]);
+        Serial.print("), analogRead() = ");
+        Serial.println(analogRead(i));
+    }
+    Serial.println("[SUCCESS]");
+}
