@@ -76,8 +76,8 @@ extern "C" {
 #define ARDUINO_A1          ADC_LINE(1)     /**< ADC line for Arduino pin A1 */
 #define ARDUINO_A2          ADC_LINE(2)     /**< ADC line for Arduino pin A2 */
 #define ARDUINO_A3          ADC_LINE(3)     /**< ADC line for Arduino pin A3 */
-#define ARDUINO_A4          ADC_LINE(4)     /**< ADC line for Arduino pin A4 */
-#define ARDUINO_A5          ADC_LINE(5)     /**< ADC line for Arduino pin A5 */
+#define ARDUINO_A4          ADC_LINE(5)     /**< ADC line for Arduino pin A4 */
+#define ARDUINO_A5          ADC_LINE(4)     /**< ADC line for Arduino pin A5 */
 
 #define ARDUINO_ANALOG_PIN_LAST 5           /**< Last Arduino analog pin index */
 /** @} */
