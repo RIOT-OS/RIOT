@@ -683,8 +683,12 @@ void cc26x2_cc13x2_rf_rx_release_all(void)
     irq_restore(key);
 }
 
-/* Writes the PHR and the PSDU of a frame into a transmit buffer. Returns
- * their length, which is what CMD_PROP_TX_ADV takes as packet length. */
+/*
+ * Writes the PHR and the PSDU of a frame into a transmit buffer. Returns
+ * their length, which is what CMD_PROP_TX_ADV takes as packet length. A frame
+ * that does not fit is refused before anything is written, so the buffer
+ * keeps the frame it had.
+ */
 static int _frame_write(uint8_t *tx_buf, size_t tx_buf_len, const iolist_t *iolist)
 {
     const size_t max_psdu_len = tx_buf_len - IEEE802154_PHY_MR_FSK_PHR_LEN;
@@ -692,22 +696,21 @@ static int _frame_write(uint8_t *tx_buf, size_t tx_buf_len, const iolist_t *ioli
     size_t total_len;
     size_t psdu_len = 0;
 
-    /* the first two bytes are for the PHR, the PSDU comes after them */
-    uint8_t *buf_pos = tx_buf + IEEE802154_PHY_MR_FSK_PHR_LEN;
     for (const iolist_t *iol = iolist; iol; iol = iol->iol_next) {
         psdu_len += iol->iol_len;
-        if (psdu_len > max_psdu_len) {
-            return -EOVERFLOW;
-        }
-
-        cc26x2_cc13x2_rf_copy_psdu(buf_pos, iol->iol_base, iol->iol_len);
-        buf_pos += iol->iol_len;
     }
 
     /* the length in the PHR counts the PSDU and the FCS */
     total_len = psdu_len + fcs_len;
-    if (total_len > IEEE802154G_FRAME_LEN_MAX) {
+    if ((psdu_len > max_psdu_len) || (total_len > IEEE802154G_FRAME_LEN_MAX)) {
         return -EOVERFLOW;
+    }
+
+    /* the first two bytes are for the PHR, the PSDU comes after them */
+    uint8_t *buf_pos = tx_buf + IEEE802154_PHY_MR_FSK_PHR_LEN;
+    for (const iolist_t *iol = iolist; iol; iol = iol->iol_next) {
+        cc26x2_cc13x2_rf_copy_psdu(buf_pos, iol->iol_base, iol->iol_len);
+        buf_pos += iol->iol_len;
     }
 
     /*
