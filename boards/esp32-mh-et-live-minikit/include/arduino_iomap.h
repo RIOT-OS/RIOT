@@ -77,10 +77,10 @@ extern "C" {
  * @name    Mapping of Arduino analog pins to RIOT ADC lines
  * @{
  */
-#define ARDUINO_A0          ADC_LINE(7)     /**< ADC line for Arduino pin A0 */
-#define ARDUINO_A1          ADC_LINE(8)     /**< ADC line for Arduino pin A1 */
+#define ARDUINO_A0          ADC_LINE(0)     /**< ADC line for Arduino pin A0 */
+#define ARDUINO_A1          ADC_LINE(1)     /**< ADC line for Arduino pin A1 */
 #define ARDUINO_A2          ADC_LINE(2)     /**< ADC line for Arduino pin A2 */
-#define ARDUINO_A3          ADC_LINE(6)     /**< ADC line for Arduino pin A3 */
+#define ARDUINO_A3          ADC_LINE(3)     /**< ADC line for Arduino pin A3 */
 
 #define ARDUINO_ANALOG_PIN_LAST 3           /**< Last Arduino analog pin index */
 /** @} */
