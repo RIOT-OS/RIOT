@@ -270,7 +270,6 @@ export default defineConfig({
                 label: "Maintaining RIOT",
                 items: [
                   "misc/ci",
-                  "misc/lost_and_found",
                   "misc/release_cycle",
                   "misc/managing-a-release",
                 ],
