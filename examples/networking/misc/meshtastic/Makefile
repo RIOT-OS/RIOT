@@ -12,12 +12,18 @@ USEPKG += meshtastic
 
 FEATURES_REQUIRED += cpp # basic C++ support
 FEATURES_REQUIRED += libstdcpp # libstdc++ support (for #include <cstdio>)
+ifneq ($(BOARD),native64)
+  FEATURES_REQUIRED += periph_eeprom
+else
+  CFLAGS += -DNATIVE
+endif
+
 USEMODULE += cpp_new_delete
 
 # include radio auto-init if the BOARD is not native (for testing purposes)
-ifneq ($(BOARD),native)
-  USEMODULE += auto_init_radiolib
-endif
+# ifneq ($(BOARD),native)
+#   USEMODULE += auto_init_radiolib
+# endif
 
 USEMODULE += shell
 USEMODULE += shell_cmds_default
