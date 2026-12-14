@@ -11,6 +11,7 @@ BOARD_INSUFFICIENT_MEMORY := \
     bluepill-stm32f030c8 \
     derfmega128 \
     i-nucleo-lrwan1 \
+    im880b \
     microduino-corerf \
     msb-430 \
     msb-430h \
