@@ -35,7 +35,8 @@ static psa_key_id_t privkey_id = 1;
 static psa_key_id_t pubkey_id = 2;
 static psa_key_id_t overwrite_privkey_id = 3;
 
-static const uint8_t msg[EDDSA_MESSAGE_SIZE] = { 0x0b };
+/* not const: the CryptoCell 310 backend of the nRF52840 cannot read from flash */
+static uint8_t msg[EDDSA_MESSAGE_SIZE] = { 0x0b };
 
 static void _test_setup(void)
 {
