@@ -161,14 +161,6 @@ const sx126x_pa_cfg_params_t *sx1268_get_nominal_hpa_config(void)
 
 const sx126x_pa_cfg_params_t *sx126x_get_default_pa_cfg(sx126x_t *dev, int8_t tx_power_dbm)
 {
-#if IS_USED(MODULE_SX126X_STM32WL)
-    if (sx126x_is_stm32wl(dev)) {
-        /* STM32WL should use a tailored get_pa_config callback */
-        (void) tx_power_dbm;
-        assert(false);
-        return NULL;
-    }
-#endif
 #if IS_USED(MODULE_SX1261)
     if (sx126x_is_sx1261(dev) && sx126x_lpa_power_is_valid(tx_power_dbm)) {
         return sx126x_get_nominal_lpa_config();
