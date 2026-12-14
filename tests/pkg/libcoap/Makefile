@@ -1,8 +1,10 @@
 # Include common testing definitions
 include ../Makefile.pkg_common
 
-# This test depends on tap device setup not being set
-PORT=
+# On native, the test runs without a tap interface
+ifneq (,$(filter native native32 native64,$(BOARD)))
+  PORT =
+endif
 
 # Include packages that pull up and auto-init the link layer.
 # NOTE: 6LoWPAN will be included if IEEE802.15.4 devices are present
