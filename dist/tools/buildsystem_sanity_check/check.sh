@@ -398,7 +398,7 @@ check_pinned_docker_version_is_up_to_date() {
 
     if [ "$pinned_repo_digest" != "$upstream_repo_digest" ]; then
         git -C "${RIOTBASE}" grep -n '^DOCKER_TESTED_IMAGE_REPO_DIGEST :=' "$RIOTMAKE/docker.inc.mk" \
-            | error_with_message  "Update manifest digest to ${upstream_repo_digest}"
+            | error_with_message  "The docker manifest digest in master is out of sync with upstream ${upstream_repo_digest}. This is probably not your fault, a fix is already in the making. Feel free to contact us over Matrix if nothing happened after a few hours."
     fi
 }
 
