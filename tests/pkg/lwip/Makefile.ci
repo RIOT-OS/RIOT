@@ -1,10 +1,13 @@
 BOARD_INSUFFICIENT_MEMORY := \
+    airfy-beacon \
     blackpill-stm32f103c8 \
     bluepill-stm32f030c8 \
     bluepill-stm32f103c8 \
+    calliope-mini \
     hifive1 \
     hifive1b \
     i-nucleo-lrwan1 \
+    microbit \
     nucleo-c031c6 \
     nucleo-f030r8 \
     nucleo-f031k6 \
@@ -16,6 +19,7 @@ BOARD_INSUFFICIENT_MEMORY := \
     nucleo-l011k4 \
     nucleo-l031k6 \
     nucleo-l053r8 \
+    nrf51dongle \
     samd10-xmini \
     saml10-xpro \
     saml11-xpro \
@@ -30,4 +34,5 @@ BOARD_INSUFFICIENT_MEMORY := \
     stm32l0538-disco \
     stm32mp157c-dk2 \
     weact-g030f6 \
+    yunjia-nrf51822 \
     #
