@@ -224,7 +224,7 @@ struct ieee802154_submac {
     ieee802154_csma_be_t be;            /**< CSMA-CA backoff exponent params */
     uint16_t csma_backoff_us;           /**< CSMA sender backoff period in µs */
     uint8_t csma_retries;               /**< maximum number of CSMA-CA retries */
-    uint8_t backoff_mask;               /**< internal value used for random backoff calculation */
+    uint8_t backoff_mask;               /**< random backoff mask, 2^BE - 1 */
     uint8_t csma_retries_nb;            /**< current number of CSMA-CA retries */
 #endif
 #if IS_USED(MODULE_IEEE802154_SUBMAC_SOFT_FRAME_RETRANS)

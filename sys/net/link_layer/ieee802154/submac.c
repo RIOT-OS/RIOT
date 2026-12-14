@@ -572,9 +572,8 @@ static ieee802154_submac_fsm_return_t _fsm_state_prepare(ieee802154_submac_t *su
                           submac->csma_backoff_us;
 
             ztimer_sleep(ZTIMER_USEC, bp);
-            /* Prepare for next iteration */
-            uint8_t curr_be = (submac->backoff_mask + 1) >> 1;
-            if (curr_be < submac->be.max) {
+            /* Next iteration, BE = min(BE + 1, macMaxBe) (IEEE 802.15.4-2024, Figure 6-2) */
+            if (submac->backoff_mask < (1U << submac->be.max) - 1) {
                 submac->backoff_mask = (submac->backoff_mask << 1) | 1;
             }
 #endif
