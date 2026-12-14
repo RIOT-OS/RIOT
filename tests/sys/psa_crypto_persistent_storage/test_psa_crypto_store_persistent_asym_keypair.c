@@ -137,6 +137,13 @@ static void test_psa_delete_persistent_asym_keypair(void)
                                                                             signature, sig_length));
 }
 
+static void _test_teardown(void)
+{
+    /* The public key is volatile, its ID is not one of the persistent ones */
+    psa_destroy_key(pubkey_id);
+    tests_psa_persistent_storage_cleanup();
+}
+
 Test* tests_psa_persistent_asym_keypair_storage(void)
 {
     EMB_UNIT_TESTFIXTURES(fixtures) {
@@ -144,7 +151,8 @@ Test* tests_psa_persistent_asym_keypair_storage(void)
         new_TestFixture(test_psa_delete_persistent_asym_keypair),
     };
 
-    EMB_UNIT_TESTCALLER(tests_psa_persistent_asym_keypair_storage_tests, NULL, NULL, fixtures);
+    EMB_UNIT_TESTCALLER(tests_psa_persistent_asym_keypair_storage_tests, NULL,
+                        _test_teardown, fixtures);
 
     return (Test *)&tests_psa_persistent_asym_keypair_storage_tests;
 }

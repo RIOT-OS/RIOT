@@ -64,6 +64,9 @@ static void test_psa_delete_key_and_import_key_with_same_id(void)
                                       (PSA_KEY_LIFETIME_PERSISTENT, PSA_KEY_LOCATION_LOCAL_STORAGE);
     psa_set_key_lifetime(&attr, lifetime);
 
+    /* Import persistent key */
+    TEST_ASSERT_PSA_SUCCESS(psa_import_key(&attr, KEY_128, AES_128_KEY_SIZE, &key_id));
+
     /* Destroy persistent key */
     TEST_ASSERT_PSA_SUCCESS(psa_destroy_key(key_id));
 
@@ -81,7 +84,8 @@ Test* tests_psa_fail_overwrite_existing_key(void)
         new_TestFixture(test_psa_delete_key_and_import_key_with_same_id),
     };
 
-    EMB_UNIT_TESTCALLER(tests_psa_fail_overwrite_existing_key_tests, NULL, NULL, fixtures);
+    EMB_UNIT_TESTCALLER(tests_psa_fail_overwrite_existing_key_tests, NULL,
+                        tests_psa_persistent_storage_cleanup, fixtures);
 
     return (Test *)&tests_psa_fail_overwrite_existing_key_tests;
 }

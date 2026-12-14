@@ -45,6 +45,20 @@ static const uint8_t OVERWRITE_KEY_128[AES_128_KEY_SIZE] = {
     0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10
 };
 
+/**
+ * @brief   Highest persistent key ID used by the tests
+ */
+#define TEST_PSA_MAX_KEY_ID     (3)
+
+/**
+ * @brief   Destroy the persistent keys used by the tests, if they exist
+ *
+ * Called before the tests and after each test, so that the keys of a failed
+ * test, or of a previous run, do not make the next tests fail.
+ * Errors are ignored: a key that does not exist is not a failure.
+ */
+void tests_psa_persistent_storage_cleanup(void);
+
 Test* tests_psa_persistent_single_key_storage(void);
 Test* tests_psa_persistent_asym_keypair_storage(void);
 Test* tests_psa_fail_overwrite_existing_key(void);
