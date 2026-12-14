@@ -24,7 +24,10 @@
 
 #define MALLOC_SIZE 1
 
+/* Allocations freed before the test (e.g. by the C library during startup)
+ * may have left the high watermark above the current usage, so reset it. */
 #define TEST_MALLOC_MONITOR_SAVE \
+    malloc_monitor_reset_high_watermark(); \
     size_t curr = malloc_monitor_get_usage_current(); \
     size_t water = malloc_monitor_get_usage_high_watermark();
 
