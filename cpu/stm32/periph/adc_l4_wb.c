@@ -19,6 +19,7 @@
  */
 
 #include "busy_wait.h"
+#include "compiler_hints.h"
 #include "cpu.h"
 #include "mutex.h"
 #include "periph/adc.h"
@@ -107,6 +108,7 @@ static inline void done(adc_t line)
 /**
  * @brief   Extract the port base address from the given pin identifier
  */
+MAYBE_UNUSED
 static inline GPIO_TypeDef *_port(gpio_t pin)
 {
     return (GPIO_TypeDef *)(pin & ~(0x0f));
@@ -115,6 +117,7 @@ static inline GPIO_TypeDef *_port(gpio_t pin)
 /**
  * @brief   Extract the pin number from the last 4 bit of the pin identifier
  */
+MAYBE_UNUSED
 static inline int _pin_num(gpio_t pin)
 {
     return (pin & 0x0f);

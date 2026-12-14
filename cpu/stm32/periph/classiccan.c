@@ -25,6 +25,7 @@
 #include "periph/gpio.h"
 #include "can/device.h"
 #include "can/common.h"
+#include "compiler_hints.h"
 #include "periph_conf.h"
 #include "pm_layered.h"
 #include "thread.h"
@@ -558,6 +559,7 @@ static inline CAN_TypeDef *get_master(can_t *dev)
 #endif
 }
 
+MAYBE_UNUSED
 static inline int is_master(can_t *dev)
 {
 #if CANDEV_STM32_CHAN_NUMOF == 1

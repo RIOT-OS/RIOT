@@ -21,6 +21,7 @@
 
 #include "cpu.h"
 #include "assert.h"
+#include "compiler_hints.h"
 #include "periph/qdec.h"
 #include "periph/gpio.h"
 
@@ -189,6 +190,7 @@ void qdec_stop(qdec_t qdec)
     dev(qdec)->CR1 &= ~TIM_CR1_CEN;
 }
 
+MAYBE_UNUSED
 static inline void irq_handler(qdec_t qdec)
 {
     uint32_t status = (dev(qdec)->SR & dev(qdec)->DIER);
