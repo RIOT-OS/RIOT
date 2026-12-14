@@ -6,6 +6,10 @@
 import sys
 from testrunner import run
 
+# Erasing up to 16 MiB at once is slow on some flashes, e.g. about 150 s for
+# the 8 MiB MX25R6435F of the nrf52840dk (datasheet maximum: 240 s).
+ERASE_TIMEOUT = 300
+
 
 def testfunc(child):
     child.sendline("mtd info")
@@ -18,7 +22,7 @@ def testfunc(child):
 
         child.sendline("test_erase " + str(dev))
         child.expect_exact("[START]")
-        child.expect_exact("[SUCCESS]")
+        child.expect_exact("[SUCCESS]", timeout=ERASE_TIMEOUT)
 
 
 if __name__ == "__main__":
