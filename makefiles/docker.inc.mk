@@ -6,7 +6,7 @@
 # dist/tools/buildsystem_sanity_check/check.sh start complaining in CI, and
 # provide the latest values to verify and fill in.
 
-DOCKER_TESTED_IMAGE_REPO_DIGEST := 6b74ac50a6c11d53312e2338ca7692d8b2b07e1bb2ff32c6533dcfe0f14eb260
+DOCKER_TESTED_IMAGE_REPO_DIGEST := a62c504bbeee0ad8a2df71e17cc3686454e71a50444ae5c6d2ff644e0ba5414a
 
 DOCKER_PULL_IDENTIFIER := docker.io/riot/riotbuild@sha256:$(DOCKER_TESTED_IMAGE_REPO_DIGEST)
 export DOCKER_IMAGE ?= $(DOCKER_PULL_IDENTIFIER)
