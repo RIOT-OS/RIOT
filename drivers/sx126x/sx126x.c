@@ -185,6 +185,7 @@ const sx126x_pa_cfg_params_t *sx126x_get_default_pa_cfg(sx126x_t *dev, int8_t tx
         return sx1268_get_nominal_hpa_config();
     }
 #endif
+    assert(false);
     return NULL; /* should not be return if any available driver is used */
 }
 
