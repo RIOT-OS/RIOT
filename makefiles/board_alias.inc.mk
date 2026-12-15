@@ -3,9 +3,11 @@
 BOARD_ALIAS += feather-nrf52840:adafruit-feather-nrf52840-express
 BOARD_ALIAS += feather-nrf52840-sense:adafruit-feather-nrf52840-sense
 
-# default to native32 or native64 depending on host platform
-_platform_bits := $(shell getconf LONG_BIT)
-BOARD_ALIAS += native:native$(_platform_bits)
+# default to native32 or native64 depending on host platform. getconf reports
+# the word size of the userland, which may differ from the kernel's (e.g. a
+# 32 bit userland on a 64 bit ARM kernel). Also used by cpu/native.
+NATIVE_HOST_ARCH_BIT := $(shell getconf LONG_BIT)
+BOARD_ALIAS += native:native$(NATIVE_HOST_ARCH_BIT)
 
 # include color echo macros
 include $(RIOTMAKE)/utils/ansi.mk
@@ -27,7 +29,7 @@ ifneq (, $(_BOARD_ALIAS_USED))
   TEST_ON_CI_BLACKLIST += $(if $(filter $(_alias),$(_test_blacklist)), $(_board))
   # inform the user about the alias
   ifeq (native,$(_alias))
-    $(call echoinfo,("using BOARD=\"$(_board)\" as \"$(_alias)\" on a $(_platform_bits)-bit system"))
+    $(call echoinfo,("using BOARD=\"$(_board)\" as \"$(_alias)\" on a $(NATIVE_HOST_ARCH_BIT)-bit system"))
   else
     $(call echoerr,("Warning: BOARD=\"$(_alias)\" is a deprecated alias."\
                     "Consider using BOARD=\"$(_board)\" instead."))
