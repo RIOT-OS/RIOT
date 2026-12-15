@@ -3,14 +3,18 @@
  * @file
  * @brief RIOT-specific types and timeout limits for the uD3TN HAL.
  */
-#ifndef HAL_TYPES_H_INCLUDED
-#define HAL_TYPES_H_INCLUDED
+#ifndef PLATFORM_RIOT_HAL_TYPES_H
+#define PLATFORM_RIOT_HAL_TYPES_H
 
 #include <stdint.h>
 
 #include "platform/posix/simple_queue.h"
 #include "sema.h"
 #include "thread.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /**
  * @brief HAL semaphore handle backed by a RIOT semaphore.
@@ -41,4 +45,8 @@ typedef struct Semaphore {
  */
 #define HAL_QUEUE_MAX_DELAY_MS HAL_SEMAPHORE_MAX_DELAY_MS
 
-#endif /* HAL_TYPES_H_INCLUDED */
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* PLATFORM_RIOT_HAL_TYPES_H */

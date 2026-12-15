@@ -3,12 +3,16 @@
  * @file
  * @brief Logging and message-output interface for the uD3TN HAL.
  */
-#ifndef HAL_IO_H_INCLUDED
-#define HAL_IO_H_INCLUDED
+#ifndef PLATFORM_HAL_IO_H
+#define PLATFORM_HAL_IO_H
 
 #include <stdint.h>
 
 #include "ud3tn/result.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /** @brief Current maximum log level; messages at or below it are emitted. */
 extern uint8_t LOG_LEVEL;
@@ -120,4 +124,8 @@ int hal_io_log_printf(int level, const char *file, int line, const char *format,
 void hal_io_log_perror(int level, const char *component, const char *file, int line,
                        const char *message, int error);
 
-#endif /* HAL_IO_H_INCLUDED */
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* PLATFORM_HAL_IO_H */

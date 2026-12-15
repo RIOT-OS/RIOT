@@ -3,13 +3,17 @@
  * @file
  * @brief Public interface for the RIOT TCPCLv3 convergence-layer adapter.
  */
-#ifndef CLA_TCPCLV3_RIOT_H
-#define CLA_TCPCLV3_RIOT_H
+#ifndef CLA_RIOT_CLA_TCPCLV3_RIOT_H
+#define CLA_RIOT_CLA_TCPCLV3_RIOT_H
 
 #include <stddef.h>
 
 #include "cla/cla.h"
 #include "ud3tn/bundle_processor.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /**
  * @brief Create and initialize a RIOT TCPCLv3 convergence-layer instance.
@@ -23,4 +27,8 @@ extern struct cla_config *
 tcpclv3_riot_create(const char *const *options, size_t options_count,
                     const struct bundle_agent_interface *bundle_agent_interface);
 
-#endif /* CLA_TCPCLV3_RIOT_H */
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* CLA_RIOT_CLA_TCPCLV3_RIOT_H */

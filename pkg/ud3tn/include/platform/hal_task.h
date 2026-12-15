@@ -3,13 +3,17 @@
  * @file
  * @brief Task creation and timing interface for the uD3TN HAL.
  */
-#ifndef HAL_TASK_H_INCLUDED
-#define HAL_TASK_H_INCLUDED
+#ifndef PLATFORM_HAL_TASK_H
+#define PLATFORM_HAL_TASK_H
 
 #include <stdbool.h>
 
 #include "platform/hal_types.h"
 #include "ud3tn/result.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /**
  * @brief Create a task using the platform's task implementation.
@@ -37,4 +41,8 @@ enum ud3tn_result hal_task_start_scheduler(void);
  */
 void hal_task_delay(int delay);
 
-#endif /* HAL_TASK_H_INCLUDED */
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* PLATFORM_HAL_TASK_H */
