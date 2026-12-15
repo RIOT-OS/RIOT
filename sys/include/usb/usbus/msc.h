@@ -103,12 +103,12 @@ int usbus_msc_init(usbus_t *usbus, usbus_msc_device_t *handler);
  * @param[in]   usbus   USBUS context
  * @param[in]   dev     pointer to the MTD device to export
  *
- * @return      0 on success
- *              -ENODEV, if @p dev is NULL or the MTD device can't be initialized
- *              -ENOMEM, if the MTD device is too small to be exported or the
+ * @retval      0 on success
+ * @retval      -ENODEV, if @p dev is NULL or the MTD device can't be initialized
+ * @retval      -ENOMEM, if the MTD device is too small to be exported or the
  *                       transfer buffer can't be allocated
- *              -EBUSY, if the MTD device is already exported
- *              -ENFILE, if no more MTD devices can be exported
+ * @retval      -EBUSY, if the MTD device is already exported
+ * @retval      -ENFILE, if no more MTD devices can be exported
  */
 int usbus_msc_add_lun(usbus_t *usbus, mtd_dev_t *dev);
 
