@@ -54,15 +54,13 @@ you also include the original text.
 
 Reviewers may close your PR or convert it to a draft if it is marked as ready
 for review with any of these boxes unchecked, or if it is considered
-extractive. See our AI policy for details:
-https://doc.riot-os.org/general/ai_policy
+extractive. See our AI policy for details.
 -->
 
 - [ ] PR _description_ is mainly authored by a human and concisely explains
-      what was changed and why.
-- [ ] PR author(s) have read and followed the [Contribution Guidelines]
-      and the [AI Policy].
-- [ ] PR is likely **NOT** extractive: its value for the RIOT community outweighs
+      what was changed and why, author(s) have read and followed the
+      [Contribution Guidelines] and the [AI Policy] and agree that the PR
+      is likely **NOT** extractive: its value for the RIOT community outweighs
       the effort of reviewing, merging, and maintaining it.
 
 [Contribution Guidelines]: https://guide.riot-os.org/general/contributing/
@@ -71,26 +69,30 @@ https://doc.riot-os.org/general/ai_policy
 #### Additional measures
 
 <!--
-If you tick any of these, you are expected to answer reviewers' questions about
-your test setup. Reviewers may close your PR if they suspect false claims about
-testing.
+If you tick any of these, you are expected to answer reviewers' questions.
+Reviewers may close your PR if they suspect false claims about testing.
 Logs and photos of testing done will greatly help us understand your contribution.
+If you have additional boards to test on, please list them here as well.
 -->
 
-- [ ] PR author(s) reviewed all of the changes.
+- [x] PR author(s) reviewed all the changes.
 - [ ] PR author(s) performed compile testing.
-- [ ] PR author(s) performed runtime testing on `native64` / `native32`.
-- [ ] PR author(s) performed runtime testing on real hardware.
+- [ ] PR author(s) performed runtime testing on:
+  - [ ] `native64` / `native32`.
+  - [ ] Real Hardware: <!-- List the hardware you've tested this on here. -->
 
 #### LLM (AI) Usage
 
 <!--
 Check none of the following if you did not use any LLM at all. Otherwise, you
 *MUST* check all boxes that apply.
+You can also specify which LLM(s) you used to help us understand current trends.
 -->
 
 - [ ] LLM used for discussion design decisions / requirements / [...].
-- [ ] LLM tooling used to review code.
+- [ ] LLM tooling used to review code / test changes.
 - [ ] LLM tooling used to generate code.
     - [ ] All of the code is LLM generated.
-- [ ] LLM harness ("AI agent") used to run automatic testing.
+
+LLM(s) used:
+  - None
