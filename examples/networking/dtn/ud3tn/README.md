@@ -28,7 +28,7 @@ sudo ./dist/tools/tapsetup/tapsetup -c 3
 Build and start a node:
 
 ```shell
-PORT=tap0 CFLAGS=' -DUD3TN_AUTO_START -DLOCAL_EID=\"dtn://node-a.dtn/\"' BINDIRBASE=/tmp/ud3tn-node-a  make BOARD=native 
+PORT=tap0 CFLAGS=' -DUD3TN_AUTO_START -DLOCAL_EID=\"dtn://node-a.dtn/\"' BINDIRBASE=/tmp/ud3tn-node-a  make BOARD=native
 PORT=tap0 CFLAGS=' -DUD3TN_AUTO_START -DLOCAL_EID=\"dtn://node-a.dtn/\"' BINDIRBASE=/tmp/ud3tn-node-a  make BOARD=native term
 ```
 

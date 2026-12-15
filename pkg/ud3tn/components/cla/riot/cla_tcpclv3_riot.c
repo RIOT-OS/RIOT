@@ -39,8 +39,8 @@
 #define TCPCLV3_ACCEPT_POLL_MS (100U)
 #define LISTEN_QUEUE_SIZE 4
 /*
-* The length of the queue depends on the CFLAG "DCONFIG_GNRC_TCP_RCV_BUFFERS." 
-* The longer the queue, the more RCV_BUFFERS are required, 
+* The length of the queue depends on the CFLAG "DCONFIG_GNRC_TCP_RCV_BUFFERS."
+* The longer the queue, the more RCV_BUFFERS are required,
 * which leads to higher RAM usage.
 */
 static const char *CLA_NAME = "tcpclv3-riot";

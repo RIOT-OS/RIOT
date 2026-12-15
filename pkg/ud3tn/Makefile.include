@@ -9,5 +9,5 @@ CFLAGS += -DPLATFORM_RIOT
 
 ifneq (,$(filter ud3tn_aap2,$(USEMODULE)))
   CFLAGS += -DUD3TN_AAP2=1
+  CFLAGS += -DPB_ENABLE_MALLOC=1
 endif
-

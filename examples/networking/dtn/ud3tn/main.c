@@ -116,7 +116,7 @@ void send_chat_message(const char *message, const char *peer_eid)
     char payload[256];
 
     snprintf(dest_eid, sizeof(dest_eid), "%schat", peer_eid);
-    snprintf(payload, sizeof(payload), "%s  SRC: %s, DST: %s", message, bundle_agent_interface.local_eid, dest_eid); 
+    snprintf(payload, sizeof(payload), "%s  SRC: %s, DST: %s", message, bundle_agent_interface.local_eid, dest_eid);
     printf("[DTN SEND] %s\n", payload);
 
     char *p_copy = strdup(payload);
@@ -203,7 +203,7 @@ void add_route(const char *sink_id, const char *peer_ip, const char *peer_port,
          peer_eid, peer_cla, dest_eid,
          CONTACT_START_S, CONTACT_END_S, CONTACT_RATE_BYTES_PER_S);
 
-        printf("%s", config_cmd); 
+        printf("%s", config_cmd);
 
         const size_t cmd_len = strlen(config_cmd);
         const size_t payload_len = cmd_len + 1;
@@ -262,7 +262,7 @@ static int _advertise_route(int argc, char **argv)
     const char *advertise_eid = argv[8];
     advertise_route(peer_ip, peer_port, CONFIG_AGENT_ID, peer_eid, advertise_node_eid,
                     local_ip, local_port, chat_sink_id, advertise_eid);
-                   
+
     printf("Route advertised\n");
     return 0;
 }
@@ -288,7 +288,7 @@ static int _start_dtn(int argc, char **argv)
 {
     if (argc < 3 || argc > 4) {
         printf("Usage: %s <eid> <cla_options> <remote_config>[on|off]\n"
-               "Example: %s dtn://node-a.dtn/ tcpclv3-riot:*,4556 on\n", argv[0],argv[0]); 
+               "Example: %s dtn://node-a.dtn/ tcpclv3-riot:*,4556 on\n", argv[0],argv[0]);
         return 1;
     }
 

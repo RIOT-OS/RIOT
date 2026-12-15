@@ -14,7 +14,7 @@ UD3TN_SRC_DIR = $(PKG_SOURCE_DIR)
 UD3TN_RIOT_DIR = $(RIOTBASE)/pkg/ud3tn
 
 UD3TN_COMPONENTS =  ud3tn_util ud3tn_agents ud3tn_bundle6 ud3tn_bundle7 ud3tn_cla \
-                   ud3tn_cla_riot ud3tn_platform ud3tn_spp ud3tn_ud3tn 
+                   ud3tn_cla_riot ud3tn_platform ud3tn_spp ud3tn_ud3tn
 
 ifneq (,$(filter ud3tn_aap2,$(USEMODULE)))
   UD3TN_COMPONENTS += ud3tn_aap2 ud3tn_aap2generated
