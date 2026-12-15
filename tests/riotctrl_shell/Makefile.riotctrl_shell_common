@@ -7,7 +7,8 @@ include $(MAKEFILE_PATH)/../Makefile.tests_common
 
 BUILDDEPS += warn_release_tests
 TERMDEPS += warn_release_tests
-PYTHONPATH += $(MAKEFILE_PATH)
+# PYTHONPATH is separated by colons, not by spaces
+PYTHONPATH := $(MAKEFILE_PATH)$(if $(PYTHONPATH),:$(PYTHONPATH))
 
 # Use a terminal that passes the output through unchanged: pyterm holds back a
 # prompt that does not start a line (e.g. after the output of "od" on an empty
