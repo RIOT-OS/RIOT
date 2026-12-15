@@ -1,6 +1,9 @@
 USEMODULE += newlib
 USEMODULE += periph
 
+# fetch the vendor headers and linker scripts
+USEPKG += msp430_support_files
+
 ifneq (,$(filter newlib,$(USEMODULE)))
   DEFAULT_MODULE += newlib_nano
 endif
