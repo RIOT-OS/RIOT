@@ -117,6 +117,19 @@ void *malloc(size_t size)
 
 void free(void *ptr)
 {
+    /* Shared libraries are initialized before startup() runs and may already
+     * free memory, e.g. libstdc++ creating its C locale via newlocale(). */
+    if (!real_free) {
+        static int _native_in_free = 0;
+        if (_native_in_free) {
+            /* dlsym() itself freed memory, leak it */
+            return;
+        }
+        _native_in_free = 1;
+        *(void **)(&real_free) = dlsym(RTLD_NEXT, "free");
+        _native_in_free = 0;
+    }
+
     _native_syscall_enter();
     real_free(ptr);
     _native_syscall_leave();
@@ -155,6 +168,17 @@ void *calloc(size_t nmemb, size_t size)
 
 void *realloc(void *ptr, size_t size)
 {
+    /* see free() */
+    if (!real_realloc) {
+        static int _native_in_realloc = 0;
+        if (_native_in_realloc) {
+            return NULL;
+        }
+        _native_in_realloc = 1;
+        *(void **)(&real_realloc) = dlsym(RTLD_NEXT, "realloc");
+        _native_in_realloc = 0;
+    }
+
     void *r;
     _native_syscall_enter();
     r = real_realloc(ptr, size);
