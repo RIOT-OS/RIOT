@@ -29,20 +29,27 @@ RIOT_INCLUDES = $(filter-out -%,$(subst -isystem,,$(subst -I,,$(INCLUDES))))
 #no msp430, no AVR support for now
 
 ifeq ($(CPU),native)
-ifeq ($(findstring x86,$(OS_ARCH)),x86)
-ifneq (,$(filter arch_32bit,$(FEATURES_USED)))
-  WAMR_BUILD_TARGET = X86_32
-else
-  WAMR_BUILD_TARGET = X86_64
-endif
-endif
-ifeq ($(findstring arm,$(OS_ARCH)),arm)
-  WAMR_BUILD_TARGET = ARM
-endif
-ifeq ($(findstring aarch,$(OS_ARCH)),aarch)
-  #using 32Bit arm on native aarch
-  WAMR_BUILD_TARGET = ARM
-endif
+  ifeq ($(findstring x86,$(OS_ARCH)),x86)
+    ifneq (,$(filter arch_32bit,$(FEATURES_USED)))
+      WAMR_BUILD_TARGET = X86_32
+    else
+      WAMR_BUILD_TARGET = X86_64
+    endif
+  endif
+  ifeq ($(findstring arm,$(OS_ARCH)),arm)
+    WAMR_BUILD_TARGET = ARM
+  endif
+  ifeq ($(findstring aarch,$(OS_ARCH)),aarch)
+    ifneq (,$(filter arch_32bit,$(FEATURES_USED)))
+      # 32 bit userland on a 64 bit kernel, e.g. Raspberry Pi OS
+      WAMR_BUILD_TARGET = ARM
+    else
+      WAMR_BUILD_TARGET = AARCH64
+    endif
+  endif
+  ifeq ($(OS_ARCH),riscv64)
+    WAMR_BUILD_TARGET = RISCV64
+  endif
 else ifeq ($(findstring arm,$(CPU_ARCH)),arm)
   ifeq ($(findstring cortexm_fpu,$(FEATURES_PROVIDED)),cortexm_fpu)
     WAMR_BUILD_TARGET = THUMB_VFP
