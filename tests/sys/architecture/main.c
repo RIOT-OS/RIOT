@@ -22,10 +22,12 @@
 #include "architecture.h"
 #include "kernel_defines.h"
 
-/* On all but 8bit architectures, at least one of the following should be
- * misaligned */
-static char unaligned_a[1];
-static char unaligned_b[1];
+/* On all but 8bit architectures, at least one of the following is
+ * misaligned as structs are not padded. */
+static struct {
+    char a[1];
+    char b[1];
+} unaligned;
 
 /* If WORD_ALIGNED is not working correctly, at least one of the following
  * should be misaligned (except for 8bit architectures, on which alignment
@@ -82,7 +84,7 @@ int main(void)
     }
     else {
         printf("%s", "Verifying test works: ");
-        if (get_misalignemnt(unaligned_a) || get_misalignemnt(unaligned_b)) {
+        if (get_misalignemnt(unaligned.a) || get_misalignemnt(unaligned.b)) {
             puts("OK");
         }
         else {
