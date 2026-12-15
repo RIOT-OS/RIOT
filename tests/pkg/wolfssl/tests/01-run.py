@@ -24,7 +24,7 @@ def _wait_for_test(child):
 
 
 def _wait_for_bench(child):
-    return child.expect([r"MB\/s", r"ops\/sec",
+    return child.expect([r"Mi?B\/s", r"ops\/sec",
                          "Benchmark complete",
                          "wolfSSL Benchmark disabled"],
                         timeout=BENCH_TIMEOUT)
