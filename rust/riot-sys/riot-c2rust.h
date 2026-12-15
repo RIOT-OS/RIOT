@@ -195,6 +195,10 @@ void use_everything(void) {
 	mbox_avail(0);
 #endif
 
+#ifdef MODULE_CORTEXM_COMMON
+	cortexm_isr_end();
+#endif
+
 #ifdef MODULE_MEMARRAY
 	memarray_alloc(0);
 	memarray_free(0, 0);
