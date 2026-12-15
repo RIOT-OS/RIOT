@@ -54,7 +54,7 @@ EOF
     fi
     sleep 1 # sleep to let TAP become active
     cd "$TMPDIR" || exit 1
-    KEA_PIDFILE_DIR=. KEA_LOCKFILE_DIR=. \
+    KEA_PIDFILE_DIR=. KEA_LOCKFILE_DIR=. KEA_DHCP_DATA_DIR=. \
         kea-dhcp6 -p "$1" -c "$CONFIG" &
 }
 

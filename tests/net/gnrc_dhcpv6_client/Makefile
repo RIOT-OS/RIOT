@@ -8,6 +8,8 @@ RIOTBASE ?= $(CURDIR)/../..
 # boards don't support ethos
 BOARDS_UNSUPPORTED += ruuvitag thingy52
 
+DISABLE_MODULE += auto_init_dhcpv6_client
+
 USEMODULE += dhcpv6_client_ia_pd
 USEMODULE += dhcpv6_client_ia_na
 USEMODULE += gnrc_dhcpv6_client
