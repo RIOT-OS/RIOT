@@ -103,7 +103,7 @@ int gpio_init_int(gpio_t pin, gpio_mode_t mode, gpio_flank_t flank,
     gpio_chan[pin].arg = arg;
 
     /* clears the interrupt flag */
-    GPIO->EVFLAGS |= (1 << pin);
+    GPIO->EVFLAGS = (1UL << pin);
 
     gpio_irq_enable(pin);
 
@@ -125,7 +125,7 @@ void isr_edge(void)
     for (unsigned pin = 0; pin < GPIO_ISR_CHAN_NUMOF; pin++) {
         /* doc claims EVFLAGS will only be set for pins that have edge detection enabled */
         if (GPIO->EVFLAGS & (1UL << pin)) {
-            GPIO->EVFLAGS |= (1UL << pin);
+            GPIO->EVFLAGS = (1UL << pin);
             gpio_chan[pin].cb(gpio_chan[pin].arg);
         }
     }
