@@ -7,14 +7,14 @@
  *
  */
 
-#include "ud3tn/result.h"
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+
 #include "platform/hal_semaphore.h"
 #include "platform/hal_types.h"
-
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
 #include "sema.h"
+#include "ud3tn/result.h"
 #include "ztimer.h"
 
 void hal_semaphore_init_inplace(Semaphore_t sem, int value)

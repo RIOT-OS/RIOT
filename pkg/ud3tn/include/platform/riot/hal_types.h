@@ -9,9 +9,8 @@
 #include <stdint.h>
 
 #include "platform/posix/simple_queue.h"
-
-#include "thread.h"
 #include "sema.h"
+#include "thread.h"
 
 /**
  * @brief HAL semaphore handle backed by a RIOT semaphore.

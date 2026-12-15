@@ -6,20 +6,19 @@
  * abstraction layer interface for thread-related functionality
  *
  */
-#include "ud3tn/common.h"
-#include "ud3tn/result.h"
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
 
+#include "irq.h"
+#include "mutex.h"
 #include "platform/hal_io.h"
 #include "platform/hal_task.h"
 #include "platform/hal_time.h"
 #include "platform/hal_types.h"
-
-#include "irq.h"
-#include "mutex.h"
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdio.h>
 #include "thread.h"
+#include "ud3tn/common.h"
+#include "ud3tn/result.h"
 #include "ztimer.h"
 
 struct task_description {
@@ -44,8 +43,7 @@ static void reap_finished_tasks(void)
         struct task_entry *entry = *cur;
         unsigned state = irq_disable();
         const thread_t *t = thread_get(entry->pid);
-        const bool alive = (t != NULL) &&
-                           ((const char *)t >= entry->stack) &&
+        const bool alive = (t != NULL) && ((const char *)t >= entry->stack) &&
                            ((const char *)t < (entry->stack + THREAD_STACKSIZE_DEFAULT));
         irq_restore(state);
 
@@ -62,8 +60,7 @@ static void reap_finished_tasks(void)
 
 static void *execute_riot_compat(void *task_description)
 {
-    struct task_description *desc =
-        (struct task_description *)task_description;
+    struct task_description *desc = (struct task_description *)task_description;
 
     void (*task_function)(void *param) = desc->task_function;
     void *task_parameter = desc->task_parameter;
@@ -73,11 +70,8 @@ static void *execute_riot_compat(void *task_description)
     return NULL;
 }
 
-enum ud3tn_result hal_task_create(
-    void (*task_function)(void *),
-    void *task_parameters,
-    bool detach,
-    TaskIdentifier_t *task_id)
+enum ud3tn_result hal_task_create(void (*task_function)(void *), void *task_parameters, bool detach,
+                                  TaskIdentifier_t *task_id)
 {
     (void)detach;
 
@@ -100,15 +94,9 @@ enum ud3tn_result hal_task_create(
     desc->task_function = task_function;
     desc->task_parameter = task_parameters;
 
-    kernel_pid_t pid = thread_create(
-        stack,
-        THREAD_STACKSIZE_DEFAULT,
-        THREAD_PRIORITY_MAIN,
-        THREAD_CREATE_WOUT_YIELD,
-        execute_riot_compat,
-        desc,
-        "ud3tn_task"
-        );
+    kernel_pid_t pid = thread_create(stack, THREAD_STACKSIZE_DEFAULT, THREAD_PRIORITY_MAIN,
+                                     THREAD_CREATE_WOUT_YIELD, execute_riot_compat, desc,
+                                     "ud3tn_task");
 
     if (pid <= KERNEL_PID_UNDEF) {
         mutex_unlock(&task_list_lock);

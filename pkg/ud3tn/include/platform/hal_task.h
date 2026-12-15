@@ -6,10 +6,10 @@
 #ifndef HAL_TASK_H_INCLUDED
 #define HAL_TASK_H_INCLUDED
 
-#include "ud3tn/result.h"
-#include "platform/hal_types.h"
-
 #include <stdbool.h>
+
+#include "platform/hal_types.h"
+#include "ud3tn/result.h"
 
 /**
  * @brief Create a task using the platform's task implementation.
@@ -20,11 +20,8 @@
  * @param task_id Optional output location for the created task identifier.
  * @return `UD3TN_OK` on success, otherwise an error result.
  */
-enum ud3tn_result hal_task_create(
-    void (*task_function)(void *),
-    void *task_parameters,
-    bool detach,
-    TaskIdentifier_t *task_id);
+enum ud3tn_result hal_task_create(void (*task_function)(void *), void *task_parameters, bool detach,
+                                  TaskIdentifier_t *task_id);
 
 /**
  * @brief Keep the RIOT scheduler active.

@@ -1,32 +1,4 @@
 /* SPDX-License-Identifier: BSD-3-Clause OR Apache-2.0 */
-#include "cla/cla.h"
-#include "cla/cla_contact_tx_task.h"
-#include "cla/posix/cla_tcpclv3.h"
-#include "cla/posix/cla_tcpclv3_proto.h"
-#include "cla/posix/cla_tcp_common.h"
-
-#include "bundle6/parser.h"
-#include "bundle6/sdnv.h"
-#include "bundle7/parser.h"
-#include "net/ipv6/addr.h"
-
-#include "platform/hal_io.h"
-#include "platform/hal_queue.h"
-#include "platform/hal_semaphore.h"
-#include "platform/hal_task.h"
-
-#include "ud3tn/bundle_processor.h"
-#include "ud3tn/cmdline.h"
-#include "ud3tn/common.h"
-#include "ud3tn/eid.h"
-#include "ud3tn/result.h"
-#include "ud3tn/simplehtab.h"
-
-#include "net/sock/tcp.h"
-#include "net/sock/util.h"
-#include "net/af.h"
-
-
 #include <errno.h>
 #include <limits.h>
 #include <stdbool.h>
@@ -35,16 +7,38 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bundle6/parser.h"
+#include "bundle6/sdnv.h"
+#include "bundle7/parser.h"
+#include "cla/cla.h"
+#include "cla/cla_contact_tx_task.h"
+#include "cla/posix/cla_tcp_common.h"
+#include "cla/posix/cla_tcpclv3.h"
+#include "cla/posix/cla_tcpclv3_proto.h"
+#include "net/af.h"
+#include "net/ipv6/addr.h"
+#include "net/sock/tcp.h"
+#include "net/sock/util.h"
+#include "platform/hal_io.h"
+#include "platform/hal_queue.h"
+#include "platform/hal_semaphore.h"
+#include "platform/hal_task.h"
+#include "ud3tn/bundle_processor.h"
+#include "ud3tn/cmdline.h"
+#include "ud3tn/common.h"
+#include "ud3tn/eid.h"
+#include "ud3tn/result.h"
+#include "ud3tn/simplehtab.h"
+
 #define TCPCLV3_RX_TIMEOUT_MS  (100U)
 #define TCPCLV3_ACCEPT_POLL_MS (100U)
 #define LISTEN_QUEUE_SIZE 4
 /*
-* The length of the queue depends on the CFLAG "DCONFIG_GNRC_TCP_RCV_BUFFERS."
-* The longer the queue, the more RCV_BUFFERS are required,
-* which leads to higher RAM usage.
-*/
+ * The length of the queue depends on the CFLAG "DCONFIG_GNRC_TCP_RCV_BUFFERS."
+ * The longer the queue, the more RCV_BUFFERS are required,
+ * which leads to higher RAM usage.
+ */
 static const char *CLA_NAME = "tcpclv3-riot";
-
 
 /* Wrapper structure for sock_tcp operations */
 struct tcpclv3_socket {
@@ -111,8 +105,7 @@ static void tcpclv3_socket_close(struct tcpclv3_socket *s)
     UD3TN_LOG_INFO("TCPCLv3: Socket disconnected; GNRC close completed");
 }
 
-static ssize_t tcpclv3_send_all(struct tcpclv3_socket *sock,
-                                const void *buffer, size_t length)
+static ssize_t tcpclv3_send_all(struct tcpclv3_socket *sock, const void *buffer, size_t length)
 {
     if (!sock || !sock->valid) {
         LOGF_ERROR("%s", "TCPCLv3: Invalid socket for sending data");
@@ -122,11 +115,8 @@ static ssize_t tcpclv3_send_all(struct tcpclv3_socket *sock,
     const uint8_t *data = (const uint8_t *)buffer;
     size_t total_sent = 0;
     while (total_sent < length) {
-        ssize_t sent = sock_tcp_write(sock->sock,
-                                      data + total_sent,
-                                      length - total_sent);
+        ssize_t sent = sock_tcp_write(sock->sock, data + total_sent, length - total_sent);
         if (sent < 0) {
-
             return sent;
         }
         if (sent == 0) {
@@ -137,8 +127,7 @@ static ssize_t tcpclv3_send_all(struct tcpclv3_socket *sock,
     return total_sent;
 }
 
-static ssize_t tcpclv3_recv_all(struct tcpclv3_socket *sock,
-                                void *buffer, size_t length)
+static ssize_t tcpclv3_recv_all(struct tcpclv3_socket *sock, void *buffer, size_t length)
 {
     if (!sock || !sock->valid) {
         return -1;
@@ -148,9 +137,7 @@ static ssize_t tcpclv3_recv_all(struct tcpclv3_socket *sock,
     size_t total_read = 0;
 
     while (total_read < length) {
-        ssize_t read_bytes = sock_tcp_read(sock->sock,
-                                           data + total_read,
-                                           length - total_read,
+        ssize_t read_bytes = sock_tcp_read(sock->sock, data + total_read, length - total_read,
                                            TCPCLV3_RX_TIMEOUT_MS);
         if (read_bytes < 0) {
             return read_bytes;
@@ -168,17 +155,13 @@ static ssize_t tcpclv3_recv_all(struct tcpclv3_socket *sock,
  * MGMT
  */
 
-static enum ud3tn_result cla_tcpclv3_perform_handshake(
-    struct tcpclv3_contact_parameters *const param)
+static enum ud3tn_result
+cla_tcpclv3_perform_handshake(struct tcpclv3_contact_parameters *const param)
 {
     UD3TN_LOG_INFO("TCPCLv3: Starting handshake");
-    const char *const local_eid =
-        param->config->base.bundle_agent_interface->local_eid;
+    const char *const local_eid = param->config->base.bundle_agent_interface->local_eid;
     size_t header_len;
-    char *const header = cla_tcpclv3_generate_contact_header(
-        local_eid,
-        &header_len
-        );
+    char *const header = cla_tcpclv3_generate_contact_header(local_eid, &header_len);
 
     if (!header) {
         return UD3TN_FAIL;
@@ -198,8 +181,7 @@ static enum ud3tn_result cla_tcpclv3_perform_handshake(
     char header_buf[8];
 
     if (tcpclv3_recv_all(&param->socket, header_buf, 8) != 8 ||
-        memcmp(header_buf, "dtn!", 4) != 0 ||
-        header_buf[4] < 0x03) {
+        memcmp(header_buf, "dtn!", 4) != 0 || header_buf[4] < 0x03) {
         UD3TN_LOG_WARN("TCPCLv3: Did not receive proper \"dtn!\" magic!");
         hal_semaphore_take_blocking(param->param_semphr);
         return UD3TN_FAIL;
@@ -233,32 +215,21 @@ static enum ud3tn_result cla_tcpclv3_perform_handshake(
     char *eid_buf = malloc(peer_eid_len + 1);
 
     if (!eid_buf) {
-        LOGF_ERROR(
-            "TCPCLv3: Error allocating memory (%u byte(s)) for EID!",
-            peer_eid_len
-            );
+        LOGF_ERROR("TCPCLv3: Error allocating memory (%u byte(s)) for EID!", peer_eid_len);
         hal_semaphore_take_blocking(param->param_semphr);
         return UD3TN_FAIL;
     }
 
-    if (tcpclv3_recv_all(&param->socket, eid_buf, peer_eid_len)
-        != (ssize_t)peer_eid_len) {
+    if (tcpclv3_recv_all(&param->socket, eid_buf, peer_eid_len) != (ssize_t)peer_eid_len) {
         free(eid_buf);
-        LOGF_WARN(
-            "TCPCLv3: Error receiving peer EID of len %u byte(s)",
-            peer_eid_len
-            );
+        LOGF_WARN("TCPCLv3: Error receiving peer EID of len %u byte(s)", peer_eid_len);
         hal_semaphore_take_blocking(param->param_semphr);
         return UD3TN_FAIL;
     }
 
     eid_buf[peer_eid_len] = '\0';
     if (validate_eid(eid_buf) != UD3TN_OK) {
-        LOGF_WARN(
-            "TCPCLv3: Received invalid peer EID of len %u: \"%s\"",
-            peer_eid_len,
-            eid_buf
-            );
+        LOGF_WARN("TCPCLv3: Received invalid peer EID of len %u: \"%s\"", peer_eid_len, eid_buf);
         free(eid_buf);
         hal_semaphore_take_blocking(param->param_semphr);
         return UD3TN_FAIL;
@@ -266,18 +237,13 @@ static enum ud3tn_result cla_tcpclv3_perform_handshake(
 
     hal_semaphore_take_blocking(param->param_semphr);
 
-    LOGF_INFO(
-        "TCPCLv3: Handshake performed with \"%s\", reports EID \"%s\"",
-        param->cla_addr ? param->cla_addr : "<incoming>",
-        eid_buf
-        );
+    LOGF_INFO("TCPCLv3: Handshake performed with \"%s\", reports EID \"%s\"",
+              param->cla_addr ? param->cla_addr : "<incoming>", eid_buf);
     if (param->eid) {
         if (strcmp(param->eid, eid_buf) != 0) {
             LOGF_WARN(
                 "TCPCLv3: EID \"%s\" differs from configured EID \"%s\", using own configuration",
-                eid_buf,
-                param->eid
-                );
+                eid_buf, param->eid);
         }
         free(eid_buf);
     }
@@ -288,23 +254,20 @@ static enum ud3tn_result cla_tcpclv3_perform_handshake(
     return UD3TN_OK;
 }
 
-static enum ud3tn_result handle_established_connection(
-    struct tcpclv3_contact_parameters *const param)
+static enum ud3tn_result
+handle_established_connection(struct tcpclv3_contact_parameters *const param)
 {
     struct tcpclv3_config *const tcpclv3_config = param->config;
 
     hal_semaphore_take_blocking(tcpclv3_config->param_htab_sem);
 
-    struct tcpclv3_contact_parameters *const other =
-        htab_get(&tcpclv3_config->param_htab, param->eid);
+    struct tcpclv3_contact_parameters *const other = htab_get(&tcpclv3_config->param_htab,
+                                                              param->eid);
 
     if (other && other != param) {
         hal_semaphore_take_blocking(other->param_semphr);
 
-        LOGF_INFO(
-            "TCPCLv3: Taking over management of connection with \"%s\"",
-            param->eid
-            );
+        LOGF_INFO("TCPCLv3: Taking over management of connection with \"%s\"", param->eid);
         htab_remove(&tcpclv3_config->param_htab, param->eid);
         if (!other->opportunistic) {
             other->opportunistic = true;
@@ -327,8 +290,8 @@ static enum ud3tn_result handle_established_connection(
     param->link.base.cla_addr = param->cla_addr;
     param->link.connection_socket = -1; /* Not used with sock_tcp */
 
-    if (cla_link_init(&param->link.base, &tcpclv3_config->base,
-                      param->cla_addr, true, true) != UD3TN_OK) {
+    if (cla_link_init(&param->link.base, &tcpclv3_config->base, param->cla_addr, true, true) !=
+        UD3TN_OK) {
         UD3TN_LOG_ERROR("TCPCLv3: Error initializing CLA link!");
         param->state = TCPCLV3_CONNECTING;
         hal_semaphore_release(tcpclv3_config->param_htab_sem);
@@ -354,7 +317,6 @@ static void tcpclv3_link_management_task(void *p)
     /* Invariant: param_semphr is held here and released only around I/O. */
     for (;;) {
         if (param->state == TCPCLV3_CONNECTING) {
-
             hal_semaphore_release(param->param_semphr);
 
             if (cla_tcp_rate_limit_connection_attempts(&param->rl_config)) {
@@ -364,11 +326,9 @@ static void tcpclv3_link_management_task(void *p)
 
             hal_semaphore_take_blocking(param->param_semphr);
 
-            if (param->opportunistic || !param->cla_addr ||
-                param->cla_addr[0] == '\0') {
+            if (param->opportunistic || !param->cla_addr || param->cla_addr[0] == '\0') {
                 UD3TN_LOG_WARN(
-                    "TCPCLv3: No CLA address present, not initiating connection attempt"
-                    );
+                    "TCPCLv3: No CLA address present, not initiating connection attempt");
                 break;
             }
 
@@ -394,11 +354,10 @@ static void tcpclv3_link_management_task(void *p)
                 }
 
                 LOGF_INFO("TCPCLv3: Connecting to remote CLA addr \"%s\"", cla_addr);
-                conn_ret = sock_tcp_connect(
-                    &param->socket.storage, &remote, 0, 0);
+                conn_ret = sock_tcp_connect(&param->socket.storage, &remote, 0, 0);
                 if (conn_ret != 0) {
-                    LOGF_WARN("TCPCLv3: Connection to \"%s\" failed with code %d",
-                              cla_addr, conn_ret);
+                    LOGF_WARN("TCPCLv3: Connection to \"%s\" failed with code %d", cla_addr,
+                              conn_ret);
                 }
             }
 
@@ -410,8 +369,7 @@ static void tcpclv3_link_management_task(void *p)
                 continue;
             }
 
-            LOGF_INFO("TCPCLv3: Connected successfully to \"%s\"",
-                      cla_addr);
+            LOGF_INFO("TCPCLv3: Connected successfully to \"%s\"", cla_addr);
             free(cla_addr);
             param->socket.sock = &param->socket.storage;
             param->socket.valid = true;
@@ -438,15 +396,10 @@ static void tcpclv3_link_management_task(void *p)
         else {
             abort();
         }
-
     }
 
-    LOGF_INFO(
-        "TCPCLv3: Terminating contact link manager%s%s%s",
-        param->eid ? " for \"" : "",
-        param->eid ? param->eid : "",
-        param->eid ? "\"" : ""
-        );
+    LOGF_INFO("TCPCLv3: Terminating contact link manager%s%s%s", param->eid ? " for \"" : "",
+              param->eid ? param->eid : "", param->eid ? "\"" : "");
 
     param->state = TCPCLV3_INACTIVE;
     tcpclv3_socket_close(&param->socket);
@@ -469,13 +422,12 @@ static void tcpclv3_link_management_task(void *p)
     free(param);
 }
 
-static void launch_connection_management_task(
-    struct tcpclv3_config *const tcpclv3_config,
-    sock_tcp_t *sock,
-    const char *eid, const char *cla_addr)
+static void launch_connection_management_task(struct tcpclv3_config *const tcpclv3_config,
+                                              sock_tcp_t *sock, const char *eid,
+                                              const char *cla_addr)
 {
-    struct tcpclv3_contact_parameters *contact_params =
-        malloc(sizeof(struct tcpclv3_contact_parameters));
+    struct tcpclv3_contact_parameters *contact_params = malloc(
+        sizeof(struct tcpclv3_contact_parameters));
 
     if (!contact_params) {
         UD3TN_LOG_ERROR("TCPCLv3: Failed to allocate memory!");
@@ -546,32 +498,21 @@ static void launch_connection_management_task(
     struct htab_entrylist *htab_entry = NULL;
 
     if (contact_params->eid) {
-        htab_entry = htab_add(
-            &tcpclv3_config->param_htab,
-            contact_params->eid,
-            contact_params
-            );
+        htab_entry = htab_add(&tcpclv3_config->param_htab, contact_params->eid, contact_params);
         if (!htab_entry) {
             UD3TN_LOG_ERROR("TCPCLv3: Error creating htab entry!");
             goto fail_sem;
         }
     }
 
-    const enum ud3tn_result task_creation_result = hal_task_create(
-        tcpclv3_link_management_task,
-        contact_params,
-        true,
-        NULL
-        );
+    const enum ud3tn_result task_creation_result = hal_task_create(tcpclv3_link_management_task,
+                                                                   contact_params, true, NULL);
 
     if (task_creation_result != UD3TN_OK) {
         UD3TN_LOG_ERROR("TCPCLv3: Error creating management task!");
         if (htab_entry) {
             ASSERT(contact_params->eid);
-            ASSERT(htab_remove(
-                       &tcpclv3_config->param_htab,
-                       contact_params->eid
-                       ) == contact_params);
+            ASSERT(htab_remove(&tcpclv3_config->param_htab, contact_params->eid) == contact_params);
         }
         goto fail_sem;
     }
@@ -589,11 +530,10 @@ fail:
     free(contact_params);
 }
 
-static struct tcpclv3_contact_parameters *get_contact_parameters(
-    struct cla_config *config, const char *eid)
+static struct tcpclv3_contact_parameters *get_contact_parameters(struct cla_config *config,
+                                                                 const char *eid)
 {
-    struct tcpclv3_config *const tcpclv3_config =
-        (struct tcpclv3_config *)config;
+    struct tcpclv3_config *const tcpclv3_config = (struct tcpclv3_config *)config;
 
     return htab_get(&tcpclv3_config->param_htab, eid);
 }
@@ -609,8 +549,8 @@ static void tcpclv3_listener_task(void *p)
          * Finite timeout: gnrc_tcp_accept() can miss an ESTABLISHED
          * notification; each call rescans the queue.
          */
-        const int accept_ret = sock_tcp_accept(
-            &tcpclv3_config->listen_queue, &sock, TCPCLV3_ACCEPT_POLL_MS);
+        const int accept_ret = sock_tcp_accept(&tcpclv3_config->listen_queue, &sock,
+                                               TCPCLV3_ACCEPT_POLL_MS);
 
         if (accept_ret == -ETIMEDOUT) {
             continue;
@@ -636,12 +576,7 @@ static void tcpclv3_listener_task(void *p)
         UD3TN_LOG_INFO("TCPCLv3: Accepted incoming socket");
         hal_semaphore_take_blocking(tcpclv3_config->param_htab_sem);
 
-        launch_connection_management_task(
-            tcpclv3_config,
-            sock,
-            NULL,
-            NULL
-            );
+        launch_connection_management_task(tcpclv3_config, sock, NULL, NULL);
         hal_semaphore_release(tcpclv3_config->param_htab_sem);
     }
     UD3TN_LOG_ERROR("TCPCLv3: Unexpected failure to accept connection - abort!");
@@ -654,12 +589,7 @@ static void tcpclv3_listener_task(void *p)
 
 static enum ud3tn_result tcpclv3_launch(struct cla_config *const config)
 {
-    return hal_task_create(
-        tcpclv3_listener_task,
-        config,
-        true,
-        NULL
-        );
+    return hal_task_create(tcpclv3_listener_task, config, true, NULL);
 }
 
 static enum ud3tn_result tcpclv3_terminate(struct cla_config *const config)
@@ -680,18 +610,14 @@ static size_t tcpclv3_mbs_get(struct cla_config *const config)
     return SIZE_MAX;
 }
 
-static struct cla_tx_queue tcpclv3_get_tx_queue(
-    struct cla_config *config, const char *eid, const char *cla_addr)
+static struct cla_tx_queue tcpclv3_get_tx_queue(struct cla_config *config, const char *eid,
+                                                const char *cla_addr)
 {
     (void)cla_addr;
-    struct tcpclv3_config *const tcpclv3_config =
-        (struct tcpclv3_config *)config;
+    struct tcpclv3_config *const tcpclv3_config = (struct tcpclv3_config *)config;
 
     hal_semaphore_take_blocking(tcpclv3_config->param_htab_sem);
-    struct tcpclv3_contact_parameters *const param = get_contact_parameters(
-        config,
-        eid
-        );
+    struct tcpclv3_contact_parameters *const param = get_contact_parameters(config, eid);
 
     if (param != NULL) {
         hal_semaphore_take_blocking(param->param_semphr);
@@ -711,8 +637,8 @@ static struct cla_tx_queue tcpclv3_get_tx_queue(
         }
 
         return (struct cla_tx_queue){
-                   .tx_queue_handle = param->link.base.tx_queue_handle,
-                   .tx_queue_sem = param->link.base.tx_queue_sem,
+            .tx_queue_handle = param->link.base.tx_queue_handle,
+            .tx_queue_sem = param->link.base.tx_queue_sem,
         };
     }
 
@@ -720,25 +646,18 @@ static struct cla_tx_queue tcpclv3_get_tx_queue(
     return (struct cla_tx_queue){ NULL, NULL };
 }
 
-static enum ud3tn_result tcpclv3_start_scheduled_contact(
-    struct cla_config *config, const char *eid, const char *cla_addr)
+static enum ud3tn_result tcpclv3_start_scheduled_contact(struct cla_config *config, const char *eid,
+                                                         const char *cla_addr)
 {
-    struct tcpclv3_config *const tcpclv3_config =
-        (struct tcpclv3_config *)config;
+    struct tcpclv3_config *const tcpclv3_config = (struct tcpclv3_config *)config;
 
     hal_semaphore_take_blocking(tcpclv3_config->param_htab_sem);
-    struct tcpclv3_contact_parameters *const param = get_contact_parameters(
-        config,
-        eid
-        );
+    struct tcpclv3_contact_parameters *const param = get_contact_parameters(config, eid);
 
     if (param != NULL) {
         hal_semaphore_take_blocking(param->param_semphr);
         if (param->state != TCPCLV3_INACTIVE) {
-            LOGF_INFO(
-                "TCPCLv3: Associating open connection with \"%s\" to new contact",
-                eid
-                );
+            LOGF_INFO("TCPCLv3: Associating open connection with \"%s\" to new contact", eid);
             param->opportunistic = false;
             if (param->cla_addr) {
                 free(param->cla_addr);
@@ -752,23 +671,16 @@ static enum ud3tn_result tcpclv3_start_scheduled_contact(
                 return UD3TN_FAIL;
             }
 
-            const struct bundle_agent_interface *bai =
-                config->bundle_agent_interface;
-            const bool link_active = (
-                param->state == TCPCLV3_ESTABLISHED
-                );
+            const struct bundle_agent_interface *bai = config->bundle_agent_interface;
+            const bool link_active = (param->state == TCPCLV3_ESTABLISHED);
 
             hal_semaphore_release(param->param_semphr);
             if (link_active) {
-                bundle_processor_inform(
-                    bai->bundle_signaling_queue,
-                    (struct bundle_processor_signal) {
-                    .type = BP_SIGNAL_NEW_LINK_ESTABLISHED,
-                    .peer_cla_addr = strdup(
-                        cla_addr
-                        ),
-                }
-                    );
+                bundle_processor_inform(bai->bundle_signaling_queue,
+                                        (struct bundle_processor_signal){
+                                            .type = BP_SIGNAL_NEW_LINK_ESTABLISHED,
+                                            .peer_cla_addr = strdup(cla_addr),
+                                        });
             }
 
             hal_semaphore_release(tcpclv3_config->param_htab_sem);
@@ -784,26 +696,19 @@ static enum ud3tn_result tcpclv3_start_scheduled_contact(
     return UD3TN_OK;
 }
 
-static enum ud3tn_result tcpclv3_end_scheduled_contact(
-    struct cla_config *config, const char *eid, const char *cla_addr)
+static enum ud3tn_result tcpclv3_end_scheduled_contact(struct cla_config *config, const char *eid,
+                                                       const char *cla_addr)
 {
     (void)cla_addr;
-    struct tcpclv3_config *const tcpclv3_config =
-        (struct tcpclv3_config *)config;
+    struct tcpclv3_config *const tcpclv3_config = (struct tcpclv3_config *)config;
 
     hal_semaphore_take_blocking(tcpclv3_config->param_htab_sem);
-    struct tcpclv3_contact_parameters *const param = get_contact_parameters(
-        config,
-        eid
-        );
+    struct tcpclv3_contact_parameters *const param = get_contact_parameters(config, eid);
 
     if (param != NULL) {
         hal_semaphore_take_blocking(param->param_semphr);
         if (!param->opportunistic) {
-            LOGF_INFO(
-                "TCPCLv3: Marking active contact with \"%s\" as opportunistic",
-                eid
-                );
+            LOGF_INFO("TCPCLv3: Marking active contact with \"%s\" as opportunistic", eid);
             param->opportunistic = true;
         }
         hal_semaphore_release(param->param_semphr);
@@ -820,8 +725,7 @@ static enum ud3tn_result tcpclv3_end_scheduled_contact(
 
 static void tcpclv3_reset_parsers(struct cla_link *link)
 {
-    struct tcpclv3_contact_parameters *const param =
-        (struct tcpclv3_contact_parameters *)link;
+    struct tcpclv3_contact_parameters *const param = (struct tcpclv3_contact_parameters *)link;
 
     tcpclv3_parser_reset(&param->tcpclv3_parser);
 
@@ -831,21 +735,15 @@ static void tcpclv3_reset_parsers(struct cla_link *link)
     }
 }
 
-static size_t tcpclv3_forward_to_specific_parser(struct cla_link *link,
-                                                 const uint8_t *buffer,
+static size_t tcpclv3_forward_to_specific_parser(struct cla_link *link, const uint8_t *buffer,
                                                  size_t length)
 {
-    struct tcpclv3_contact_parameters *const param =
-        (struct tcpclv3_contact_parameters *)link;
+    struct tcpclv3_contact_parameters *const param = (struct tcpclv3_contact_parameters *)link;
     struct rx_task_data *const rx_data = &link->rx_task_data;
 
     ASSERT(param->state == TCPCLV3_ESTABLISHED);
     if (param->tcpclv3_parser.stage != TCPCLV3_FORWARD_BUNDLE) {
-        return tcpclv3_parser_read(
-            &param->tcpclv3_parser,
-            buffer,
-            length
-            );
+        return tcpclv3_parser_read(&param->tcpclv3_parser, buffer, length);
     }
 
     if (length > param->tcpclv3_parser.fragment_size) {
@@ -863,19 +761,11 @@ static size_t tcpclv3_forward_to_specific_parser(struct cla_link *link,
         break;
     case PAYLOAD_BUNDLE6:
         rx_data->cur_parser = rx_data->bundle6_parser.basedata;
-        result = bundle6_parser_read(
-            &rx_data->bundle6_parser,
-            buffer,
-            length
-            );
+        result = bundle6_parser_read(&rx_data->bundle6_parser, buffer, length);
         break;
     case PAYLOAD_BUNDLE7:
         rx_data->cur_parser = rx_data->bundle7_parser.basedata;
-        result = bundle7_parser_read(
-            &rx_data->bundle7_parser,
-            buffer,
-            length
-            );
+        result = bundle7_parser_read(&rx_data->bundle7_parser, buffer, length);
         break;
     default:
         tcpclv3_reset_parsers(link);
@@ -904,13 +794,10 @@ static size_t tcpclv3_forward_to_specific_parser(struct cla_link *link,
  * it as milliseconds.
  */
 
-
-static enum ud3tn_result tcpclv3_read(struct cla_link *link,
-                                      uint8_t *buffer, size_t length,
+static enum ud3tn_result tcpclv3_read(struct cla_link *link, uint8_t *buffer, size_t length,
                                       size_t *bytes_read)
 {
-    struct tcpclv3_contact_parameters *const param =
-        (struct tcpclv3_contact_parameters *)link;
+    struct tcpclv3_contact_parameters *const param = (struct tcpclv3_contact_parameters *)link;
 
     ssize_t ret;
 
@@ -919,8 +806,7 @@ static enum ud3tn_result tcpclv3_read(struct cla_link *link,
             link->config->vtable->cla_disconnect_handler(link);
             return UD3TN_FAIL;
         }
-        ret = sock_tcp_read(param->socket.sock, buffer, length,
-                            TCPCLV3_RX_TIMEOUT_MS);
+        ret = sock_tcp_read(param->socket.sock, buffer, length, TCPCLV3_RX_TIMEOUT_MS);
     } while (ret == -ETIMEDOUT);
 
     if (ret < 0) {
@@ -947,19 +833,14 @@ static enum ud3tn_result tcpclv3_read(struct cla_link *link,
 
 static void tcpclv3_begin_packet(struct cla_link *link, size_t length, char *cla_addr)
 {
-    struct tcpclv3_contact_parameters *const param =
-        (struct tcpclv3_contact_parameters *)link;
+    struct tcpclv3_contact_parameters *const param = (struct tcpclv3_contact_parameters *)link;
 
     ASSERT(param->state == TCPCLV3_ESTABLISHED);
     (void)cla_addr;
 
     uint8_t header_buffer[1 + MAX_SDNV_SIZE];
 
-    header_buffer[0] = (
-        TCPCLV3_TYPE_DATA_SEGMENT |
-        TCPCLV3_FLAG_S |
-        TCPCLV3_FLAG_E
-        );
+    header_buffer[0] = (TCPCLV3_TYPE_DATA_SEGMENT | TCPCLV3_FLAG_S | TCPCLV3_FLAG_E);
 
     int sdnv_len = sdnv_write_u32(&header_buffer[1], length);
 
@@ -971,18 +852,15 @@ static void tcpclv3_begin_packet(struct cla_link *link, size_t length, char *cla
 
 static void tcpclv3_end_packet(struct cla_link *link)
 {
-    struct tcpclv3_contact_parameters *const param =
-        (struct tcpclv3_contact_parameters *)link;
+    struct tcpclv3_contact_parameters *const param = (struct tcpclv3_contact_parameters *)link;
 
     ASSERT(param->state == TCPCLV3_ESTABLISHED);
     (void)param;
 }
 
-static void tcpclv3_send_packet_data(
-    struct cla_link *link, const void *data, const size_t length)
+static void tcpclv3_send_packet_data(struct cla_link *link, const void *data, const size_t length)
 {
-    struct tcpclv3_contact_parameters *const param =
-        (struct tcpclv3_contact_parameters *)link;
+    struct tcpclv3_contact_parameters *const param = (struct tcpclv3_contact_parameters *)link;
 
     ASSERT(param->state == TCPCLV3_ESTABLISHED);
 
@@ -994,8 +872,7 @@ static void tcpclv3_send_packet_data(
 
 static void tcpclv3_disconnect_handler(struct cla_link *link)
 {
-    struct tcpclv3_contact_parameters *const param =
-        (struct tcpclv3_contact_parameters *)link;
+    struct tcpclv3_contact_parameters *const param = (struct tcpclv3_contact_parameters *)link;
 
     tcpclv3_socket_close(&param->socket);
     cla_generic_disconnect_handler(link);
@@ -1022,18 +899,16 @@ const struct cla_vtable tcpclv3_riot_vtable = {
     .cla_send_packet_data = tcpclv3_send_packet_data,
 
     .cla_rx_task_reset_parsers = tcpclv3_reset_parsers,
-    .cla_rx_task_forward_to_specific_parser =
-        &tcpclv3_forward_to_specific_parser,
+    .cla_rx_task_forward_to_specific_parser = &tcpclv3_forward_to_specific_parser,
 
     .cla_read = tcpclv3_read,
 
     .cla_disconnect_handler = tcpclv3_disconnect_handler,
 };
 
-static enum ud3tn_result tcpclv3_init(
-    struct tcpclv3_config *config,
-    const char *node, const char *service,
-    const struct bundle_agent_interface *bundle_agent_interface)
+static enum ud3tn_result tcpclv3_init(struct tcpclv3_config *config, const char *node,
+                                      const char *service,
+                                      const struct bundle_agent_interface *bundle_agent_interface)
 {
     /* Initialize base_config */
     if (cla_config_init(&config->base, bundle_agent_interface) != UD3TN_OK) {
@@ -1073,10 +948,9 @@ static enum ud3tn_result tcpclv3_init(
     }
 
     /* Start listening */
-    int listen_ret = sock_tcp_listen(&config->listen_queue, &local,
-                                     config->listen_queue_array,
+    int listen_ret = sock_tcp_listen(&config->listen_queue, &local, config->listen_queue_array,
                                      sizeof(config->listen_queue_array) /
-                                     sizeof(config->listen_queue_array[0]),
+                                         sizeof(config->listen_queue_array[0]),
                                      0);
     if (listen_ret < 0) {
         LOGF_ERROR("TCPCLv3: sock_tcp_listen failed with code %d", listen_ret);
@@ -1091,9 +965,8 @@ static enum ud3tn_result tcpclv3_init(
     return UD3TN_OK;
 }
 
-struct cla_config *tcpclv3_riot_create(
-    const char *const options[], const size_t option_count,
-    const struct bundle_agent_interface *bundle_agent_interface)
+struct cla_config *tcpclv3_riot_create(const char *const options[], const size_t option_count,
+                                       const struct bundle_agent_interface *bundle_agent_interface)
 {
     if (option_count != 2) {
         UD3TN_LOG_ERROR("TCPCLv3: Options format has to be: <IP>,<PORT>");
@@ -1107,8 +980,7 @@ struct cla_config *tcpclv3_riot_create(
         return NULL;
     }
 
-    if (tcpclv3_init(config, options[0], options[1],
-                     bundle_agent_interface) != UD3TN_OK) {
+    if (tcpclv3_init(config, options[0], options[1], bundle_agent_interface) != UD3TN_OK) {
         free(config);
         UD3TN_LOG_ERROR("TCPCLv3: Initialization failed!");
         return NULL;

@@ -7,15 +7,15 @@
  *
  */
 
-#include "platform/hal_io.h"
-#include "platform/hal_platform.h"
-#include "platform/hal_time.h"
-#include "platform/hal_task.h"
-
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "platform/hal_io.h"
+#include "platform/hal_platform.h"
+#include "platform/hal_task.h"
+#include "platform/hal_time.h"
 
 static char **restart_args;
 

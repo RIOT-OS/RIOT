@@ -23,11 +23,11 @@
 #include "ztimer.h"
 
 #ifndef UD3TN_AUTO_START
-#define UD3TN_AUTO_START 0
+#  define UD3TN_AUTO_START 0
 #endif
 
 #ifndef LOCAL_EID
-#define LOCAL_EID "dtn://node-a.dtn/"
+#  define LOCAL_EID "dtn://node-a.dtn/"
 #endif
 
 /*Define your generated 64-bit ULA Prefix (fd00::/64)*/
@@ -44,9 +44,7 @@ static msg_t _main_msg_queue[MAIN_MSG_QUEUE_SIZE];
 #define CONTACT_END_S            4102444800ULL
 #define CONTACT_RATE_BYTES_PER_S 100000U
 
-
-
-struct dtn_config_t{
+struct dtn_config_t {
     const char *eid;
     const char *cla_options;
     bool remote_config;
@@ -55,7 +53,6 @@ struct dtn_config_t{
 static bool dtn_started;
 
 extern struct bundle_agent_interface bundle_agent_interface;
-
 
 #if UD3TN_AUTO_START
 static const struct dtn_config_t default_dtn_config = {
@@ -67,9 +64,9 @@ static const struct dtn_config_t default_dtn_config = {
 
 void send_chat_message(const char *message, const char *peer_eid);
 void advertise_route(const char *peer_ip, const char *peer_port, const char *peer_sink_id,
-                     const char *peer_eid, const char *advertise_node_eid,
-                     const char *advertise_ip, const char *advertise_port,
-                     const char *advertise_sink_id, const char *advertise_eid);
+                     const char *peer_eid, const char *advertise_node_eid, const char *advertise_ip,
+                     const char *advertise_port, const char *advertise_sink_id,
+                     const char *advertise_eid);
 void add_route(const char *sink_id, const char *peer_ip, const char *peer_port,
                const char *peer_eid);
 void auto_init_ula(void);
@@ -104,19 +101,19 @@ static void dtn_chat_thread(void *arg)
                                           chat_agent, false);
 
     printf("DTN Chat Thread started.\n");
-
 }
 
 void send_chat_message(const char *message, const char *peer_eid)
 {
-    if(!dtn_started) {
+    if (!dtn_started) {
         return;
     }
     char dest_eid[128];
     char payload[256];
 
     snprintf(dest_eid, sizeof(dest_eid), "%schat", peer_eid);
-    snprintf(payload, sizeof(payload), "%s  SRC: %s, DST: %s", message, bundle_agent_interface.local_eid, dest_eid);
+    snprintf(payload, sizeof(payload), "%s  SRC: %s, DST: %s", message,
+             bundle_agent_interface.local_eid, dest_eid);
     printf("[DTN SEND] %s\n", payload);
 
     char *p_copy = strdup(payload);
@@ -128,22 +125,21 @@ void send_chat_message(const char *message, const char *peer_eid)
 }
 
 void advertise_route(const char *peer_ip, const char *peer_port, const char *peer_sink_id,
-                     const char *peer_eid, const char *advertise_node_eid,
-                     const char *advertise_ip, const char *advertise_port,
-                     const char *advertise_sink_id, const char *advertise_eid)
+                     const char *peer_eid, const char *advertise_node_eid, const char *advertise_ip,
+                     const char *advertise_port, const char *advertise_sink_id,
+                     const char *advertise_eid)
 {
     char config_eid[128];
     char advertise_cla[64];
     char advertise_dest_eid[128];
     char config_cmd[320];
 
-    if(!dtn_started) {
+    if (!dtn_started) {
         return;
     }
 
-    if (!peer_ip || !peer_port || !peer_sink_id || !peer_eid ||
-        !advertise_node_eid || !advertise_ip || !advertise_port ||
-        !advertise_sink_id || !advertise_eid) {
+    if (!peer_ip || !peer_port || !peer_sink_id || !peer_eid || !advertise_node_eid ||
+        !advertise_ip || !advertise_port || !advertise_sink_id || !advertise_eid) {
         return;
     }
 
@@ -157,10 +153,9 @@ void advertise_route(const char *peer_ip, const char *peer_port, const char *pee
     /* Example: node B advertises a route to node C via itself to node A.
      * (dtn://node-b.dtn/):(tcpclv3-riot:[B_IP]:4556):[(dtn://node-c.dtn/chat)]:[{0,4102444800,100000}];
      */
-    snprintf(config_cmd, sizeof(config_cmd),
-         "(%s):(%s):[(%s)]:[{%llu,%llu,%u}];",
-         advertise_node_eid, advertise_cla, advertise_dest_eid,
-         CONTACT_START_S, CONTACT_END_S, CONTACT_RATE_BYTES_PER_S);
+    snprintf(config_cmd, sizeof(config_cmd), "(%s):(%s):[(%s)]:[{%llu,%llu,%u}];",
+             advertise_node_eid, advertise_cla, advertise_dest_eid, CONTACT_START_S, CONTACT_END_S,
+             CONTACT_RATE_BYTES_PER_S);
 
     const size_t cmd_len = strlen(config_cmd);
     const size_t payload_len = cmd_len + 1;
@@ -183,7 +178,7 @@ void advertise_route(const char *peer_ip, const char *peer_port, const char *pee
 void add_route(const char *sink_id, const char *peer_ip, const char *peer_port,
                const char *peer_eid)
 {
-    if(!dtn_started) {
+    if (!dtn_started) {
         return;
     }
 
@@ -191,17 +186,16 @@ void add_route(const char *sink_id, const char *peer_ip, const char *peer_port,
     char config_eid[128];
 
     snprintf(dest_eid, sizeof(dest_eid), "%s%s", peer_eid, sink_id);
-    snprintf(config_eid, sizeof(config_eid), "%s%s", bundle_agent_interface.local_eid, CONFIG_AGENT_ID);
+    snprintf(config_eid, sizeof(config_eid), "%s%s", bundle_agent_interface.local_eid,
+             CONFIG_AGENT_ID);
 
     {
         char peer_cla[64];
         char config_cmd[320];
 
         snprintf(peer_cla, sizeof(peer_cla), "tcpclv3-riot:[%s]:%s", peer_ip, peer_port);
-        snprintf(config_cmd, sizeof(config_cmd),
-         "(%s):(%s):[(%s)]:[{%llu,%llu,%u}];",
-         peer_eid, peer_cla, dest_eid,
-         CONTACT_START_S, CONTACT_END_S, CONTACT_RATE_BYTES_PER_S);
+        snprintf(config_cmd, sizeof(config_cmd), "(%s):(%s):[(%s)]:[{%llu,%llu,%u}];", peer_eid,
+                 peer_cla, dest_eid, CONTACT_START_S, CONTACT_END_S, CONTACT_RATE_BYTES_PER_S);
 
         printf("%s", config_cmd);
 
@@ -227,9 +221,9 @@ static int _add_route(int argc, char **argv)
 {
     printf("adding route...\n");
     if (argc < 5) {
-        printf("Usage: %s <sink_id> <peer_ip> <peer_port> <peer_eid>\n"
-               "Example: %s chat fd12:dead:beef:1:8c82:41ff:fe6c:4b32 "
-               "4556 dtn://node-a.dtn/\n", argv[0], argv[0]);
+        printf(
+            "Usage: %s <sink_id> <peer_ip> <peer_port> <peer_eid>\n" "Example: %s chat fd12:dead:beef:1:8c82:41ff:fe6c:4b32 " "4556 dtn://node-a.dtn/\n",
+            argv[0], argv[0]);
         return 1;
     }
 
@@ -246,9 +240,9 @@ static int _add_route(int argc, char **argv)
 static int _advertise_route(int argc, char **argv)
 {
     if (argc < 9) {
-        printf("Usage: %s <config_peer_ip> <config_peer_port> <config_peer_eid> "
-               "<next_hop_eid> <next_hop_ip> <next_hop_port> <destination_sink_id> "
-               "<destination_eid>\n", argv[0]);
+        printf(
+            "Usage: %s <config_peer_ip> <config_peer_port> <config_peer_eid> " "<next_hop_eid> <next_hop_ip> <next_hop_port> <destination_sink_id> " "<destination_eid>\n",
+            argv[0]);
         return 1;
     }
     printf("advertising route...\n");
@@ -260,20 +254,19 @@ static int _advertise_route(int argc, char **argv)
     const char *local_port = argv[6];
     const char *chat_sink_id = argv[7];
     const char *advertise_eid = argv[8];
-    advertise_route(peer_ip, peer_port, CONFIG_AGENT_ID, peer_eid, advertise_node_eid,
-                    local_ip, local_port, chat_sink_id, advertise_eid);
+    advertise_route(peer_ip, peer_port, CONFIG_AGENT_ID, peer_eid, advertise_node_eid, local_ip,
+                    local_port, chat_sink_id, advertise_eid);
 
     printf("Route advertised\n");
     return 0;
 }
 
-
-
 static int _send_msg(int argc, char **argv)
 {
     if (argc < 3) {
-        printf("Usage: %s <message> <peer_eid>\n"
-               "Example: %s \"Hello, World!\" dtn://node-a.dtn/\n", argv[0], argv[0]);
+        printf(
+            "Usage: %s <message> <peer_eid>\n" "Example: %s \"Hello, World!\" dtn://node-a.dtn/\n",
+            argv[0], argv[0]);
         return 1;
     }
 
@@ -287,8 +280,9 @@ static int _send_msg(int argc, char **argv)
 static int _start_dtn(int argc, char **argv)
 {
     if (argc < 3 || argc > 4) {
-        printf("Usage: %s <eid> <cla_options> <remote_config>[on|off]\n"
-               "Example: %s dtn://node-a.dtn/ tcpclv3-riot:*,4556 on\n", argv[0],argv[0]);
+        printf(
+            "Usage: %s <eid> <cla_options> <remote_config>[on|off]\n" "Example: %s dtn://node-a.dtn/ tcpclv3-riot:*,4556 on\n",
+            argv[0], argv[0]);
         return 1;
     }
 
@@ -311,7 +305,6 @@ static int _start_dtn(int argc, char **argv)
 
     return start_dtn(&config);
 }
-
 
 static int start_dtn(const struct dtn_config_t *config)
 {
@@ -354,8 +347,7 @@ static int start_dtn(const struct dtn_config_t *config)
 
     init(ud3tn_argc, ud3tn_argv);
 
-    const struct ud3tn_cmdline_options *options =
-        parse_cmdline(ud3tn_argc, ud3tn_argv);
+    const struct ud3tn_cmdline_options *options = parse_cmdline(ud3tn_argc, ud3tn_argv);
     free(eid_copy);
     free(cla_copy);
     if (!options) {
@@ -403,7 +395,6 @@ void auto_init_ula(void)
         }
     }
 }
-
 
 SHELL_COMMAND(add_route, "Adds a route", _add_route);
 SHELL_COMMAND(advertise_route, "Advertises a route", _advertise_route);

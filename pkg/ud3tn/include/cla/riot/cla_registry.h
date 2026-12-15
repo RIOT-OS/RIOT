@@ -10,16 +10,14 @@
 #ifndef CLA_RIOT_REGISTRY_H
 #define CLA_RIOT_REGISTRY_H
 
-#include "cla/riot/cla_tcpclv3_riot.h"
-
 #include <stddef.h>
+
+#include "cla/riot/cla_tcpclv3_riot.h"
 
 struct available_cla_list_entry {
     const char *name;
-    struct cla_config *(*create_func)(
-        const char *const *options,
-        size_t options_count,
-        const struct bundle_agent_interface *bundle_agent_interface);
+    struct cla_config *(*create_func)(const char *const *options, size_t options_count,
+                                      const struct bundle_agent_interface *bundle_agent_interface);
 };
 
 static const struct available_cla_list_entry AVAILABLE_CLAS[] = {

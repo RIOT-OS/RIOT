@@ -6,9 +6,9 @@
 #ifndef HAL_IO_H_INCLUDED
 #define HAL_IO_H_INCLUDED
 
-#include "ud3tn/result.h"
-
 #include <stdint.h>
+
+#include "ud3tn/result.h"
 
 /** @brief Current maximum log level; messages at or below it are emitted. */
 extern uint8_t LOG_LEVEL;
@@ -50,14 +50,14 @@ do { \
 
 #ifdef DEBUG
 /** @brief Log a debug message; available when the build enables `DEBUG`. */
-#define LOGF_DEBUG(...) LOGF_GENERIC(4, __VA_ARGS__)
+#  define LOGF_DEBUG(...) LOGF_GENERIC(4, __VA_ARGS__)
 /** @brief Log a string as a debug message; available in debug builds. */
-#define UD3TN_LOG_DEBUG(message) LOGF_DEBUG("%s", message)
+#  define UD3TN_LOG_DEBUG(message) LOGF_DEBUG("%s", message)
 #else
 /** @brief No-op when the build does not enable `DEBUG`. */
-#define LOGF_DEBUG(...) ((void)0)
+#  define LOGF_DEBUG(...) ((void)0)
 /** @brief No-op when the build does not enable `DEBUG`. */
-#define UD3TN_LOG_DEBUG(message) ((void)0)
+#  define UD3TN_LOG_DEBUG(message) ((void)0)
 #endif
 /** @brief Compatibility alias for @ref UD3TN_LOG_DEBUG. */
 #define LOG_DEBUG(message) UD3TN_LOG_DEBUG(message)
@@ -106,8 +106,7 @@ int hal_io_message_printf(const char *format, ...);
  * @param ... Values referenced by @p format.
  * @return Number of formatted message characters, or a negative value on error.
  */
-int hal_io_log_printf(int level, const char *file, int line,
-                      const char *format, ...);
+int hal_io_log_printf(int level, const char *file, int line, const char *format, ...);
 
 /**
  * @brief Write a system error with component and source-location context.
@@ -118,7 +117,7 @@ int hal_io_log_printf(int level, const char *file, int line,
  * @param message Description of the failed operation.
  * @param error Error number used to format the system-error description.
  */
-void hal_io_log_perror(int level, const char *component, const char *file,
-                       int line, const char *message, int error);
+void hal_io_log_perror(int level, const char *component, const char *file, int line,
+                       const char *message, int error);
 
 #endif /* HAL_IO_H_INCLUDED */
