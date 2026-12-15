@@ -1,4 +1,10 @@
-/* SPDX-License-Identifier: BSD-3-Clause OR Apache-2.0 */
+/* 
+ * SPDX-FileCopyrightText: 2026 HAW Hamburg
+ * SPDX-License-Identifier: BSD-3-Clause OR Apache-2.0 
+ *
+ * Based on ud3tn's example implementation in [ud3tn]/components/cla/posix/cla_tcp_common.c
+ */
+ 
 #include "cla/posix/cla_tcp_common.h"
 #include "platform/hal_io.h"
 #include "platform/hal_task.h"

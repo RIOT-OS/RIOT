@@ -1,4 +1,10 @@
-/* SPDX-License-Identifier: BSD-3-Clause OR Apache-2.0 */
+/* 
+ * SPDX-FileCopyrightText: 2026 HAW Hamburg
+ * SPDX-License-Identifier: BSD-3-Clause OR Apache-2.0 
+ *
+ * Based on ud3tn's example implementation in [ud3tn]/components/cla/posix/cla_tcpclv3.c
+ */
+
 #include <errno.h>
 #include <limits.h>
 #include <stdbool.h>

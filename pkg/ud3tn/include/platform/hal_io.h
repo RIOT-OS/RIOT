@@ -1,4 +1,7 @@
-/* SPDX-License-Identifier: BSD-3-Clause OR Apache-2.0 */
+/* 
+ * SPDX-FileCopyrightText: 2026 HAW Hamburg
+ * SPDX-License-Identifier: BSD-3-Clause OR Apache-2.0
+ */
 /**
  * @file
  * @brief Logging and message-output interface for the uD3TN HAL.
