@@ -50,7 +50,7 @@ void hal_semaphore_delete(Semaphore_t sem)
 
 enum ud3tn_result hal_semaphore_try_take(Semaphore_t sem, int64_t timeout_ms)
 {
-    if (timeout_ms < 0) {
+    if (timeout_ms < 0 || (uint64_t)timeout_ms >= HAL_SEMAPHORE_MAX_DELAY_MS) {
         hal_semaphore_take_blocking(sem);
         return UD3TN_OK;
     }

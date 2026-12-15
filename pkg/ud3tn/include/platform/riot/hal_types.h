@@ -6,6 +6,8 @@
 #ifndef HAL_TYPES_H_INCLUDED
 #define HAL_TYPES_H_INCLUDED
 
+#include <stdint.h>
+
 #include "platform/posix/simple_queue.h"
 
 #include "thread.h"
@@ -32,7 +34,7 @@ typedef struct Semaphore {
  * @brief Timeout threshold in milliseconds above which a semaphore wait
  * blocks indefinitely.
  */
-#define HAL_SEMAPHORE_MAX_DELAY_MS 9223372036854ULL
+#define HAL_SEMAPHORE_MAX_DELAY_MS UINT32_MAX
 
 /**
  * @brief Timeout threshold in milliseconds above which a queue wait blocks
