@@ -28,6 +28,19 @@ extern "C" {
  *
  * @{
  */
+/**
+ * @brief Smallest thread stack the host C library accepts (`PTHREAD_STACK_MIN`)
+ *
+ * `PTHREAD_STACK_MIN` itself cannot be used here: since glibc 2.34 it expands to
+ * a `sysconf()` call when `_GNU_SOURCE` is defined, as it is for native, which
+ * breaks statically allocated thread stacks. glibc requires 128 KiB on aarch64
+ * (to support 64 KiB pages) and 16 KiB on x86 and riscv64.
+ */
+#if defined(__aarch64__) || defined(DOXYGEN)
+#  define NATIVE_HOST_STACKSIZE_MIN           (131072)
+#else
+#  define NATIVE_HOST_STACKSIZE_MIN           (16384)
+#endif
 #if !defined(THREAD_STACKSIZE_DEFAULT) || defined(DOXYGEN)
 /**
  * @brief Default size of a thread stack
@@ -36,26 +49,27 @@ extern "C" {
  * must be at least `PTHREAD_STACK_MIN` and also holds the host thread's TLS,
  * libc internal state and signal frames.
  */
-#  define THREAD_STACKSIZE_DEFAULT            (32768)
+#  define THREAD_STACKSIZE_DEFAULT            (NATIVE_HOST_STACKSIZE_MIN + 16384)
 #endif
 /**
  * @name Small and tiny stack sizes
  *
  * Don't derive these from @ref THREAD_STACKSIZE_DEFAULT because every thread stack
- * must be larger than `PTHREAD_STACK_MIN` (16 KiB) plus the control block.
+ * must be larger than `PTHREAD_STACK_MIN` (see @ref NATIVE_HOST_STACKSIZE_MIN)
+ * plus the control block.
  * @{
  */
 #if !defined(THREAD_STACKSIZE_SMALL) || defined(DOXYGEN)
 /**
  * @brief Size of a small thread stack
  */
-#  define THREAD_STACKSIZE_SMALL              (24576)
+#  define THREAD_STACKSIZE_SMALL              (NATIVE_HOST_STACKSIZE_MIN + 8192)
 #endif
 #if !defined(THREAD_STACKSIZE_TINY) || defined(DOXYGEN)
 /**
  * @brief Size of a tiny thread stack
  */
-#  define THREAD_STACKSIZE_TINY               (20480)
+#  define THREAD_STACKSIZE_TINY               (NATIVE_HOST_STACKSIZE_MIN + 4096)
 #endif
 /** @} */
 /**
