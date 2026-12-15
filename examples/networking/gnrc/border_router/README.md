@@ -34,7 +34,9 @@ for a SLIP uplink.
 
 `ethos` and `slip` will make use of the existing serial interface that is used for the
 RIOT shell to provide an upstream interface. Your computer will act as the upstream
-router, stdio is multiplexed over the same line.
+router, stdio is multiplexed over the same line. With `UPLINK=slip`, this can be
+disabled with `SLIP_STDIO=0`. The SLIP line is then used only for the network,
+and the default stdio and terminal of the board are used instead.
 
 The `wifi` uplink will connect to an existing WiFi (IEEE 802.11) network.
 The network must provide a DHCPv6 server that supports prefix delegation (IA_PD) when
@@ -56,6 +58,28 @@ example:
     WIFI_SSID="SSID" WIFI_PASS="password" make -C examples/networking/gnrc/border_router flash term
 
 The WiFi uplink and the IEEE 802.15.4 downlink then share the radio of the SoC.
+
+### Two-chip border router with SLIP
+
+With `DOWNLINK=slip`, a SLIP interface is used as downlink instead of a radio.
+This allows two-chip border routers, where an MCU with the uplink, e.g. WiFi,
+is connected via SLIP to a second MCU with an IEEE 802.15.4 radio, which runs
+this example with `UPLINK=slip` as 6LoWPAN border router, e.g. an ESP32-S3
+with WiFi coupled with an ESP32-H2. The second MCU uses `SLIP_STDIO=0`. On
+boards with `stdio_uart`, SLIP uses `UART_DEV(1)` by default on both MCUs, so
+that stdio remains on `UART_DEV(0)`.
+
+Both nodes use `PREFIX_CONF=auto_subnets`. The upstream router has to advertise
+a prefix that is large enough for both subnets, e.g. a /62 split into a /63 for
+the SLIP link and a /64 for the 6LoWPAN network. A Linux router needs
+`accept_ra=2` and `accept_ra_rt_info_max_plen=64` on its interface to accept
+the routes to the subnets.
+
+    BOARD=<uplink board> UPLINK=wifi DOWNLINK=slip PREFIX_CONF=auto_subnets \
+    WIFI_SSID="SSID" WIFI_PASS="password" make -C examples/networking/gnrc/border_router flash term
+
+    BOARD=<802.15.4 board> UPLINK=slip SLIP_STDIO=0 PREFIX_CONF=auto_subnets \
+    make -C examples/networking/gnrc/border_router flash term
 
 ### Connection sharing with host
 

@@ -120,6 +120,8 @@ ifeq (,$(filter native native32 native64,$(BOARD)))
   ifeq (slip,$(UPLINK))
     # SLIP baudrate and UART device can be configured from make command
     SLIP_BAUDRATE ?= 115200
+    # stdio is multiplexed over the SLIP line with SLIP_STDIO=1 (default)
+    SLIP_STDIO ?= 1
     include $(CURDIR)/Makefile.slip.conf
   else ifeq (ethos,$(UPLINK))
     # ethos baudrate can be configured from make command
@@ -130,6 +132,13 @@ ifeq (,$(filter native native32 native64,$(BOARD)))
   else ifeq (wifi,$(UPLINK))
     # SSID and Password need to be configured
     include $(CURDIR)/Makefile.wifi.conf
+  endif
+  ifeq (slip,$(DOWNLINK))
+    ifeq (slip,$(UPLINK))
+      $(warning SLIP on UPLINK and DOWNLINK requires a custom SLIPDEV_PARAMS)
+    endif
+    SLIP_BAUDRATE ?= 115200
+    CFLAGS += -DSLIPDEV_PARAM_BAUDRATE=$(SLIP_BAUDRATE)
   endif
 else
   # The number of native (emulated) ZigBee/6LoWPAN devices
