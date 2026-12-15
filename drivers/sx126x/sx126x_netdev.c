@@ -239,6 +239,11 @@ static int _get(netdev_t *netdev, netopt_t opt, void *val, size_t max_len)
         assert(max_len >= sizeof(netopt_state_t));
         return _get_state(dev, val);
 
+    case NETOPT_SINGLE_RECEIVE:
+        assert(max_len >= sizeof(netopt_enable_t));
+        *((netopt_enable_t *)val) = dev->rx_continuous ? NETOPT_DISABLE : NETOPT_ENABLE;
+        return sizeof(netopt_enable_t);
+
     case NETOPT_DEVICE_TYPE:
         assert(max_len >= sizeof(uint16_t));
         *((uint16_t *)val) = NETDEV_TYPE_LORA;
@@ -415,6 +420,12 @@ static int _set(netdev_t *netdev, netopt_t opt, const void *val, size_t len)
         assert(len <= sizeof(uint16_t));
         dev->rx_timeout = *(const uint16_t *)val;
         return sizeof(uint16_t);
+
+    case NETOPT_SINGLE_RECEIVE:
+        assert(len <= sizeof(netopt_enable_t));
+        /* applied when the reception starts */
+        dev->rx_continuous = !*((const netopt_enable_t *)val);
+        return sizeof(netopt_enable_t);
 
     case NETOPT_TX_POWER:
         assert(len <= sizeof(int16_t));

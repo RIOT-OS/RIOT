@@ -160,6 +160,7 @@ struct sx126x {
     sx126x_mod_params_lora_t mod_params;    /**< Lora modulation parameters */
     uint32_t channel;                       /**< Current channel frequency (in Hz) */
     uint16_t rx_timeout;                    /**< Rx Timeout in terms of symbols */
+    bool rx_continuous;                     /**< Stay in RX after a received frame */
     bool radio_sleep;                       /**< Radio sleep status */
 };
 

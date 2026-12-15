@@ -515,7 +515,11 @@ void sx126x_set_state(sx126x_t *dev, sx126x_chip_modes_t state)
     case SX126X_CHIP_MODE_RX: {
         int timeout = (sx126x_symbol_to_msec(dev, dev->rx_timeout));
         sx126x_set_rx_tx_fallback_mode(dev, SX126X_FALLBACK_STDBY_XOSC);
-        if (timeout > 0) {
+        if (dev->rx_continuous) {
+            /* not a timeout in ms: sx126x_set_rx() rejects it */
+            sx126x_set_rx_with_timeout_in_rtc_step(dev, SX126X_RX_CONTINUOUS);
+        }
+        else if (timeout > 0) {
             sx126x_set_rx(dev, timeout);
         }
         else {
