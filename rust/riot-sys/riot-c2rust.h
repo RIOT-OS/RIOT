@@ -193,6 +193,10 @@ void use_everything(void) {
 	coap_get_code_raw(0);
 #endif
 
+#ifdef MODULE_SEMA
+	sema_try_wait(0);
+#endif
+
 #ifdef MODULE_SOCK_UDP
 	sock_udp_send(0, 0, 0, 0);
 	sock_udp_recv(0, 0, 0, 0, 0);
