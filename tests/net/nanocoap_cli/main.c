@@ -69,7 +69,7 @@ static void _print_addr(ipv6_addr_t *addr, uint8_t flags)
             case GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_DEPRECATED:
                 printf("  DPR");
                 break;
-            case GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID:
+            case GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED:
                 printf("  VAL");
                 break;
             default:

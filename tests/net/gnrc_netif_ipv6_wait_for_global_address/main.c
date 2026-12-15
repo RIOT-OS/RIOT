@@ -53,7 +53,7 @@ static void *_adder_thread(void *netif)
 {
     ztimer_sleep(ZTIMER_MSEC, 10);
     gnrc_netif_ipv6_addr_add(netif, &_test_addr, 64,
-                             GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID);
+                             GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED);
     return NULL;
 }
 

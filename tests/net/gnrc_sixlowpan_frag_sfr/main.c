@@ -2800,7 +2800,7 @@ static int _add_dst(const ipv6_addr_t *dst, unsigned pfx_len)
 {
     /* discarding const qualifier should be safe */
     return gnrc_netif_ipv6_addr_add(_mock_netif, (ipv6_addr_t *)dst, pfx_len,
-                                    GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID);
+                                    GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED);
 }
 
 static gnrc_pktsnip_t *_create_send_datagram(bool compressed, bool payload)

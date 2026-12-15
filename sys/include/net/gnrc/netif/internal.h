@@ -77,7 +77,7 @@ void gnrc_netif_release(gnrc_netif_t *netif);
  *                        stateless auto-address configuration and actions
  *                        related to that may be performed in the background.
  *                      - Setting the address' state to
- *                        @ref GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_VALID means
+ *                        @ref GNRC_NETIF_IPV6_ADDRS_FLAGS_STATE_PREFERRED means
  *                        that the address is assumed to be manually configured
  *                        and its prefix will be added to the node's prefix
  *                        list (valid and preferred lifetime will be set to
