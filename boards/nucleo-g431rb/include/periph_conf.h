@@ -41,7 +41,8 @@ extern "C" {
 /**
  * @name    ADC configuration
  *
- * The lines follow the order of the Arduino analog pins A0...A5.
+ * The lines follow the order of the Arduino analog pins A0...A5, followed
+ * by the internal lines V_REFINT and V_BAT.
  *
  * Channel numbers according to the STM32G431RB datasheet, table
  * "STM32G431x6/x8/xB pin definition".
@@ -55,6 +56,7 @@ static const adc_conf_t adc_config[] = {
     { .pin = GPIO_PIN(PORT_C, 1), .dev = 0, .chan = 7 },    /* A4, ADC12_IN7 */
     { .pin = GPIO_PIN(PORT_C, 0), .dev = 0, .chan = 6 },    /* A5, ADC12_IN6 */
     { .pin = GPIO_UNDEF, .dev = 0, .chan = 18 },            /* V_REFINT, ADC1_IN18 */
+    { .pin = GPIO_UNDEF, .dev = 0, .chan = 17 },            /* V_BAT/3, ADC1_IN17 */
 };
 
 /**
@@ -62,6 +64,14 @@ static const adc_conf_t adc_config[] = {
  */
 #define VREFINT_ADC         ADC_LINE(6)
 
+/**
+ * @brief   ADC line of the battery voltage V_BAT
+ */
+#define VBAT_ADC            ADC_LINE(7)
+
+/**
+ * @brief   Number of ADC lines
+ */
 #define ADC_NUMOF           ARRAY_SIZE(adc_config)
 /** @} */
 
