@@ -36,6 +36,7 @@
 #include "cpu.h"
 #include "mutex.h"
 #include "byteorder.h"
+#include "compiler_hints.h"
 #include "panic.h"
 
 #include "stmclk.h"
@@ -425,6 +426,7 @@ static inline int _wait_for_bus(I2C_TypeDef *i2c)
     return 0;
 }
 
+MAYBE_UNUSED
 static inline void irq_handler(i2c_t dev)
 {
     assert(dev < I2C_NUMOF);

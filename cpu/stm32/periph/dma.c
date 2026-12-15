@@ -22,6 +22,7 @@
 #include "periph_conf.h"
 #include "mutex.h"
 #include "assert.h"
+#include "compiler_hints.h"
 #include "pm_layered.h"
 
 #if CPU_FAM_STM32F2 || CPU_FAM_STM32F4 || CPU_FAM_STM32F7 || CPU_FAM_STM32H7
@@ -116,11 +117,13 @@ static inline DMA_TypeDef *dma_base(int stream)
 }
 
 #if CPU_FAM_STM32F0 || CPU_FAM_STM32F3
+MAYBE_UNUSED
 static inline DMA_TypeDef *dma_req(int stream_n)
 {
     return dma_base(stream_n);
 }
 #elif CPU_FAM_STM32L0 || CPU_FAM_STM32L4 || CPU_FAM_STM32G0 || CPU_FAM_STM32C0
+MAYBE_UNUSED
 static inline DMA_Request_TypeDef *dma_req(int stream_n)
 {
 #ifdef DMA2
