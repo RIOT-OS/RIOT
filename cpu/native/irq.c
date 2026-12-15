@@ -38,7 +38,7 @@ __thread volatile int _native_pending_syscalls;
 sigset_t _native_sig_set;
 static sigset_t _native_sig_set_dint;
 static sigset_t _native_sig_set_all;
-volatile int _native_pending_signals;
+atomic_int _native_pending_signals;
 int _signal_pipe_fd[2];
 
 static _native_callback_t _native_irq_handlers[255];

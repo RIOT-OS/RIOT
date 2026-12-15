@@ -33,6 +33,7 @@
  */
 
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <poll.h>
@@ -104,7 +105,7 @@ extern int _signal_pipe_fd[2];
  * @brief Number of currently pending signals
  * @private
  */
-extern volatile int _native_pending_signals;
+extern atomic_int _native_pending_signals;
 
 /**
  * @brief Registers signal handlers for the native CPU
