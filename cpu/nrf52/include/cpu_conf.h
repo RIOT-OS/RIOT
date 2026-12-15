@@ -66,19 +66,19 @@ extern "C" {
 #define CPU_FLASH_BASE                  (0x00000000)
 
 #if defined(CPU_MODEL_NRF52805XXAA)
-#define CPU_IRQ_NUMOF                   (26U)
+#  define CPU_IRQ_NUMOF                 (26U)
 #elif defined(CPU_MODEL_NRF52810XXAA)
-#define CPU_IRQ_NUMOF                   (30U)
+#  define CPU_IRQ_NUMOF                 (30U)
 #elif defined(CPU_MODEL_NRF52811XXAA)
-#define CPU_IRQ_NUMOF                   (30U)
+#  define CPU_IRQ_NUMOF                 (30U)
 #elif defined(CPU_MODEL_NRF52820XXAA)
-#define CPU_IRQ_NUMOF                   (40U)
+#  define CPU_IRQ_NUMOF                 (40U)
 #elif defined(CPU_MODEL_NRF52832XXAA)
-#define CPU_IRQ_NUMOF                   (39U)
+#  define CPU_IRQ_NUMOF                 (39U)
 #elif defined(CPU_MODEL_NRF52833XXAA)
-#define CPU_IRQ_NUMOF                   (48U)
+#  define CPU_IRQ_NUMOF                 (48U)
 #elif defined(CPU_MODEL_NRF52840XXAA)
-#define CPU_IRQ_NUMOF                   (48U)
+#  define CPU_IRQ_NUMOF                 (48U)
 #endif
 /** @} */
 
@@ -87,17 +87,17 @@ extern "C" {
  * @{
  */
 #ifdef BPROT_PRESENT
-#define FLASHPAGE_SIZE              BPROT_REGIONS_SIZE
-#define FLASHPAGE_NUMOF             BPROT_REGIONS_NUM
+#  define FLASHPAGE_SIZE            BPROT_REGIONS_SIZE
+#  define FLASHPAGE_NUMOF           BPROT_REGIONS_NUM
 #elif defined(CPU_MODEL_NRF52820XXAA)
-#define FLASHPAGE_SIZE              (4096U)
-#define FLASHPAGE_NUMOF             (64U)
+#  define FLASHPAGE_SIZE            (4096U)
+#  define FLASHPAGE_NUMOF           (64U)
 #elif defined(CPU_MODEL_NRF52833XXAA)
-#define FLASHPAGE_SIZE              (4096U)
-#define FLASHPAGE_NUMOF             (128U)
+#  define FLASHPAGE_SIZE            (4096U)
+#  define FLASHPAGE_NUMOF           (128U)
 #elif defined(CPU_MODEL_NRF52840XXAA)
-#define FLASHPAGE_SIZE              (4096U)
-#define FLASHPAGE_NUMOF             (256U)
+#  define FLASHPAGE_SIZE            (4096U)
+#  define FLASHPAGE_NUMOF           (256U)
 #endif
 
 /* The minimum block size which can be written is 4B. However, the erase
@@ -115,13 +115,13 @@ extern "C" {
  * @{
  */
 /* Taken from OpenWSN @32.768Hz */
-#define PORT_maxTxDataPrepare   (400/PORT_US_PER_TICK)
-#define PORT_maxRxAckPrepare    (400/PORT_US_PER_TICK)
-#define PORT_maxRxDataPrepare   (400/PORT_US_PER_TICK)
-#define PORT_maxTxAckPrepare    (400/PORT_US_PER_TICK)
+#  define PORT_maxTxDataPrepare (400/PORT_US_PER_TICK)
+#  define PORT_maxRxAckPrepare  (400/PORT_US_PER_TICK)
+#  define PORT_maxRxDataPrepare (400/PORT_US_PER_TICK)
+#  define PORT_maxTxAckPrepare  (400/PORT_US_PER_TICK)
 /* Measured 220us */
-#define PORT_delayTx            (300/PORT_US_PER_TICK)
-#define PORT_delayRx            (150/PORT_US_PER_TICK)
+#  define PORT_delayTx          (300/PORT_US_PER_TICK)
+#  define PORT_delayRx          (150/PORT_US_PER_TICK)
 /** @} */
 #endif
 

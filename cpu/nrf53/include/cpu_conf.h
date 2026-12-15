@@ -41,8 +41,8 @@ extern "C" {
 #define CPU_DEFAULT_IRQ_PRIO            (1U)    /**< Default ARM IRQ priority */
 
 #ifdef CPU_MODEL_NRF5340_APP
-#define CPU_FLASH_BASE                  (0x00000000) /**< ROM Base Address */
-#define CPU_IRQ_NUMOF                   (69U)   /**< nRF53 specific IRQ count */
+#  define CPU_FLASH_BASE                (0x00000000) /**< ROM Base Address */
+#  define CPU_IRQ_NUMOF                 (69U)   /**< nRF53 specific IRQ count */
 #endif /* def CPU_MODEL_NRF5340_APP */
 /** @} */
 
