@@ -1,5 +1,8 @@
 /* core libraries */
 #include <irq.h>
+#ifdef MODULE_CORE_MBOX
+#include <mbox.h>
+#endif
 #ifdef MODULE_CORE_MSG
 #include <msg.h>
 #endif
@@ -122,6 +125,9 @@
 #include <hashes/sha256.h>
 #include <hashes/sha3.h>
 #include <hashes/sha512.h>
+#endif
+#ifdef MODULE_MEMARRAY
+#include <memarray.h>
 #endif
 #ifdef MODULE_NANOCOAP
 #include <net/nanocoap.h>
