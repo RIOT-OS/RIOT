@@ -19,7 +19,8 @@ FEATURES_PROVIDED += periph_pm
 FEATURES_PROVIDED += periph_pwm
 FEATURES_PROVIDED += periph_timer_periodic
 FEATURES_PROVIDED += periph_timer_query_freqs
-ifeq ($(OS) $(OS_ARCH),Linux x86_64)
+# a 64 bit ARM kernel may run a 32 bit userland, for which no Rust target is set
+ifneq (,$(filter Linux-x86_64 Linux-riscv64,$(OS)-$(OS_ARCH))$(filter Linux-aarch64-64,$(OS)-$(OS_ARCH)-$(NATIVE_ARCH_BIT)))
   FEATURES_PROVIDED += rust_target
 endif
 FEATURES_PROVIDED += ssp
