@@ -1,6 +1,10 @@
 # This must be a different name than 'board' as it is implemented by 'native'
 MODULE = board_external_native
 
-DIRS += $(RIOTBOARD)/native32
+# This is a bit of a hack. The last part of $(BOARDDIR) is either 'native32'
+# or 'native64', but it points to the board directory here in the test, but
+# we want to include the original 'native32'/'native64' board folder.
+# We can not use $(BOARD) here, because it might be set to 'native'.
+DIRS += $(RIOTBOARD)/$(notdir $(BOARDDIR))
 
 include $(RIOTBASE)/Makefile.base

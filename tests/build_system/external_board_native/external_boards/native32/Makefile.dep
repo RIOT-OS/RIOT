@@ -1,4 +1,10 @@
 # This must be a different name than 'board' as it is implemented by 'native'
 USEMODULE += board_external_native
 
-include $(RIOTBOARD)/native32/Makefile.dep
+ifeq (native32,$(BOARD))
+  include $(RIOTBOARD)/native32/Makefile.dep
+else ifeq (native64,$(BOARD))
+  include $(RIOTBOARD)/native64/Makefile.dep
+else
+  $(error Unsupported Board: $(BOARD))
+endif
