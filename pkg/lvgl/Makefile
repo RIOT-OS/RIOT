@@ -1,7 +1,7 @@
 PKG_NAME=lvgl
 PKG_URL=https://github.com/lvgl/lvgl
-# v9.6.0
-PKG_VERSION=80ca777e37a2b176770726a02e07a6fb79ef0b39
+# v9.6.1
+PKG_VERSION=a57f5f6880774798fed780267f0c7f7ed28e4973
 PKG_LICENSE=MIT
 
 include $(RIOTBASE)/pkg/pkg.mk
