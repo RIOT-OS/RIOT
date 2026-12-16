@@ -153,6 +153,9 @@ void setup_trim_device(void)
     /* Enable standby in flash bank */
     FLASH->CFG &= ~FLASH_CFG_DIS_STANDBY;
 
+    /* Set the cache mode given in CCFG, enable prefetch and clock gating */
+    rom_setup_set_cache_mode_according_to_ccfg_setting();
+
     if (!(AON_IOC->IOCLATCH & AON_IOC_IOCLATCH_EN)) {
         trim_after_cold_reset_wakeup_from_shutdown_wakeup_from_powerdown();
     }
