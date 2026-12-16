@@ -48,6 +48,7 @@ extern "C" {
  * @name    Real time counter configuration
  * @{
  */
+#define RTT_MAX_VALUE  (0x0000ffff) /* 16-bit LPTIM */
 /* determined with tests/periph/rtt_min */
 #define RTT_MIN_OFFSET (4U)
 /** @} */
