@@ -43,7 +43,7 @@
  * packet was received, the active context is saved and an interrupt
  * service routine (ISR) that handles the interrupt is executed in
  * another context.
- * When the ISR is finished, the `::sched_context_switch_request` flag
+ * When the ISR is finished, @ref sched_context_switch_requested
  * can be checked. In case it is set, the `sched_run()` function is
  * called to determine the next active thread. (In the special case
  * that the ISR knows that it can not enable a thread switch, this
@@ -76,6 +76,7 @@
  * @author      Hauke Petersen <hauke.petersen@fu-berlin.de>
  */
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <inttypes.h>
 
@@ -220,8 +221,8 @@ void sched_set_status(thread_t *process, thread_status_t status);
  * current thread is not on the runqueue.
  *
  * Depending on whether the current execution is in an ISR (`irq_is_in()`),
- * `thread_yield_higher()` is called or @ref sched_context_switch_request is
- * set, respectively.
+ * `thread_yield_higher()` is called or a context switch is requested via
+ * @ref sched_request_context_switch, respectively.
  *
  * @param[in]   other_prio      The priority of the target thread.
  */
@@ -235,8 +236,57 @@ NORETURN void cpu_switch_context_exit(void);
 /**
  * Flag indicating whether a context switch is necessary after handling an
  * interrupt. Supposed to be set in an ISR.
+ *
+ * @warning Do not access this variable directly, use
+ *          @ref sched_request_context_switch and
+ *          @ref sched_context_switch_requested instead. It is only kept
+ *          for architecture specific (assembly) code.
  */
 extern volatile unsigned int sched_context_switch_request;
+
+/**
+ * @brief   Get the ID of the CPU core executing the caller
+ *
+ * The scheduler keeps the active thread and the context switch request per
+ * CPU core. This returns the index of the core the calling code is running
+ * on, counting from 0.
+ *
+ * @note    RIOT currently schedules threads on a single core only, so this
+ *          always returns 0. The compiler can thus resolve all per core
+ *          accesses at compile time.
+ *
+ * @return  ID of the calling CPU core
+ */
+static inline unsigned sched_cpu_id(void)
+{
+    return 0;
+}
+
+/**
+ * @brief   Request a context switch on the calling CPU core
+ *
+ * The context switch is performed when the current interrupt service routine
+ * returns, or on the next call to @ref thread_yield_higher.
+ *
+ * @note    Outside of interrupt context, use @ref thread_yield_higher
+ *          instead, which switches immediately.
+ */
+static inline void sched_request_context_switch(void)
+{
+    sched_context_switch_request = 1;
+}
+
+/**
+ * @brief   Check if a context switch has been requested on the calling CPU
+ *          core
+ *
+ * @retval  true    a context switch is pending
+ * @retval  false   no context switch is pending
+ */
+static inline bool sched_context_switch_requested(void)
+{
+    return sched_context_switch_request;
+}
 
 /**
  * Thread table
