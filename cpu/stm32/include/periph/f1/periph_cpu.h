@@ -27,15 +27,15 @@ extern "C" {
  * @brief   Starting address of the ROM bootloader
  *          see application note AN2606
  */
-#if defined(CPU_LINE_STM32F103xB) || defined(CPU_LINE_STM32F103xE)
-#define STM32_BOOTLOADER_ADDR   (0x1FFFF000)
-#endif
+#  if defined(CPU_LINE_STM32F103xB) || defined(CPU_LINE_STM32F103xE)
+#    define STM32_BOOTLOADER_ADDR (0x1FFFF000)
+#  endif
 
 /**
  * @brief   Readout Protection (RDP) option bytes
  */
-#define STM32_OPTION_BYTES   ((uint32_t*) 0x1FFFF800)
-#define GET_RDP(x) (x & 0xFF)
+#  define STM32_OPTION_BYTES ((uint32_t*) 0x1FFFF800)
+#  define GET_RDP(x) (x & 0xFF)
 
 #endif /* ndef DOXYGEN */
 
@@ -138,7 +138,7 @@ typedef enum {
  * or debugging via JTAG anyway, so there is nothing lost except for a few bytes
  * of ROM to initialize the `SWJ_CFG` register.
  */
-#define CONFIG_AFIO_MAPR_SWJ_CFG    SWJ_CFG_NO_JTAG_DP
+#  define CONFIG_AFIO_MAPR_SWJ_CFG  SWJ_CFG_NO_JTAG_DP
 #endif
 
 /**
