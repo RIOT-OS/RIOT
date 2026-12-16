@@ -60,7 +60,7 @@ ipv6_addr_t *ipv6_addr_from_buf(ipv6_addr_t *result, const char *addr,
 
     /* Leading :: requires some special handling. */
     if (*addr == ':') {
-        if (*++addr != ':') {
+        if ((addr_len < 2) || (*++addr != ':')) {
             return NULL;
         }
     }
