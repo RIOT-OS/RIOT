@@ -291,7 +291,7 @@ void sched_switch(uint16_t other_prio)
     if (!on_runqueue || (current_prio > other_prio)) {
         if (irq_is_in()) {
             DEBUG("sched_switch: setting sched_context_switch_request.\n");
-            sched_context_switch_request = 1;
+            sched_request_context_switch();
         }
         else {
             DEBUG("sched_switch: yielding immediately.\n");

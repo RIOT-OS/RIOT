@@ -336,7 +336,7 @@ void cpu_switch_context_exit(void)
 
 void thread_yield_higher(void)
 {
-    sched_context_switch_request = 1;
+    sched_request_context_switch();
 
     if ((_native_in_isr == 0) && _native_interrupts_enabled && _native_is_cpu_owner()) {
         DEBUG_CPU("yielding higher priority thread\n");

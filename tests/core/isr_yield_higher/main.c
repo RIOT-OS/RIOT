@@ -42,7 +42,7 @@ static void _cb(void *arg)
 {
     (void)arg;
     puts("timer triggered");
-    sched_context_switch_request = 1;
+    sched_request_context_switch();
 }
 
 int main(void)

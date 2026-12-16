@@ -147,7 +147,7 @@ unsigned irq_enable(void)
 
     _native_syscall_leave();
 
-    if (_native_in_isr == 0 && sched_context_switch_request) {
+    if (_native_in_isr == 0 && sched_context_switch_requested()) {
         DEBUG_IRQ("irq_enable() deferred thread_yield_higher()\n");
         thread_yield_higher();
     }
@@ -253,7 +253,7 @@ void _native_isr_run(bool in_signal_handler)
 
     _native_call_sig_handlers();
 
-    if (IS_USED(MODULE_CORE_THREAD) && sched_context_switch_request) {
+    if (IS_USED(MODULE_CORE_THREAD) && sched_context_switch_requested()) {
         sched_run();
         /* returns once this thread is scheduled again */
         _native_switch_to_active();
