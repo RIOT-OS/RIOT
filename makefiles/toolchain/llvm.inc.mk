@@ -80,7 +80,8 @@ ifneq (,$(TARGET_ARCH))
   # - With picolibc, the toolchain's own (newlib) headers in
   #   <prefix>/<target>/include come after the picolibc ones. GCC never reaches
   #   them for e.g. stdatomic.h, but clang's builtin headers #include_next them.
-  CLANG_RESOURCE_INCLUDE_DIR := $(realpath $(shell $(CC) -print-resource-dir 2>/dev/null)/include)
+  _clang_resource_dir = $(realpath $(shell $(CC) -print-resource-dir 2>/dev/null)/include)
+  CLANG_RESOURCE_INCLUDE_DIR = $(call memoized,CLANG_RESOURCE_INCLUDE_DIR,$(_clang_resource_dir))
   _gcc_dirs     = $(foreach d,$1,$(if $(findstring /lib/gcc/,$d),$d))
   _gcc_dir      = $(firstword $(call _gcc_dirs,$1))
   _gcc_target   = $(notdir $(realpath $(call _gcc_dir,$1)/../..))
