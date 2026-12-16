@@ -927,6 +927,35 @@ static void test_ipv6_addr_from_str__three_colons(void)
     TEST_ASSERT_NULL(ipv6_addr_from_str(&result, "ff02:::1"));
 }
 
+static void test_ipv6_addr_from_str__trailing_colon(void)
+{
+    ipv6_addr_t result;
+
+    TEST_ASSERT_NULL(ipv6_addr_from_str(&result, "1:2:3:4:5:6:7:8:"));
+    TEST_ASSERT_NULL(ipv6_addr_from_str(&result, "fe80::1:"));
+}
+
+static void test_ipv6_addr_from_str__trailing_double_colon_full(void)
+{
+    ipv6_addr_t result;
+
+    TEST_ASSERT_NULL(ipv6_addr_from_str(&result, "1:2:3:4:5:6:7:8::"));
+}
+
+static void test_ipv6_addr_from_str__leading_double_colon_full(void)
+{
+    ipv6_addr_t result;
+
+    TEST_ASSERT_NULL(ipv6_addr_from_str(&result, "::1:2:3:4:5:6:7:8"));
+}
+
+static void test_ipv6_addr_from_str__inner_double_colon_full(void)
+{
+    ipv6_addr_t result;
+
+    TEST_ASSERT_NULL(ipv6_addr_from_str(&result, "1:2:3:4::5:6:7:8"));
+}
+
 static void test_ipv6_addr_from_str__string_too_long(void)
 {
     ipv6_addr_t result;
@@ -1036,6 +1065,34 @@ static void test_ipv6_addr_from_str__success6(void)
     TEST_ASSERT(ipv6_addr_equal(&a, &result));
 }
 
+static void test_ipv6_addr_from_str__success7(void)
+{
+    ipv6_addr_t a = { {
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x02, 0x00, 0x03,
+            0x00, 0x04, 0x00, 0x05, 0x00, 0x06, 0x00, 0x07
+        }
+    };
+    ipv6_addr_t result;
+
+    /* "::" replacing exactly one group at the start */
+    TEST_ASSERT_NOT_NULL(ipv6_addr_from_str(&result, "::1:2:3:4:5:6:7"));
+    TEST_ASSERT(ipv6_addr_equal(&a, &result));
+}
+
+static void test_ipv6_addr_from_str__success8(void)
+{
+    ipv6_addr_t a = { {
+            0x00, 0x01, 0x00, 0x02, 0x00, 0x03, 0x00, 0x04,
+            0x00, 0x05, 0x00, 0x06, 0x00, 0x07, 0x00, 0x00
+        }
+    };
+    ipv6_addr_t result;
+
+    /* "::" replacing exactly one group at the end */
+    TEST_ASSERT_NOT_NULL(ipv6_addr_from_str(&result, "1:2:3:4:5:6:7::"));
+    TEST_ASSERT(ipv6_addr_equal(&a, &result));
+}
+
 static void test_ipv6_addr_split_iface__no_iface(void)
 {
     char a[] = "fe80::f8f9:fafb:fcfd:feff";
@@ -1083,6 +1140,15 @@ static void test_ipv6_addr_from_buf__success(void)
                                                      ":ffff:ffff%tap0", 39));
 #endif
     TEST_ASSERT(ipv6_addr_equal(&a, &result));
+}
+
+static void test_ipv6_addr_from_buf__trailing_colon(void)
+{
+    ipv6_addr_t result;
+
+    /* buffer ends with a colon, even though more data follows */
+    TEST_ASSERT_NULL(ipv6_addr_from_buf(&result, "1:2:3:4:5:6:7:8:9", strlen("1:2:3:4:5:6:7:8:")));
+    TEST_ASSERT_NULL(ipv6_addr_from_buf(&result, "fe80::1:2", strlen("fe80::1:")));
 }
 
 static void test_ipv6_addr_from_buf__too_long_len(void)
@@ -1170,6 +1236,10 @@ Test *tests_ipv6_addr_tests(void)
         new_TestFixture(test_ipv6_addr_from_str__one_colon_start),
         new_TestFixture(test_ipv6_addr_from_str__overflow),
         new_TestFixture(test_ipv6_addr_from_str__three_colons),
+        new_TestFixture(test_ipv6_addr_from_str__trailing_colon),
+        new_TestFixture(test_ipv6_addr_from_str__trailing_double_colon_full),
+        new_TestFixture(test_ipv6_addr_from_str__leading_double_colon_full),
+        new_TestFixture(test_ipv6_addr_from_str__inner_double_colon_full),
         new_TestFixture(test_ipv6_addr_from_str__string_too_long),
         new_TestFixture(test_ipv6_addr_from_str__illegal_chars),
         new_TestFixture(test_ipv6_addr_from_str__illegal_encapsulated_ipv4),
@@ -1181,11 +1251,14 @@ Test *tests_ipv6_addr_tests(void)
         new_TestFixture(test_ipv6_addr_from_str__success4),
         new_TestFixture(test_ipv6_addr_from_str__success5),
         new_TestFixture(test_ipv6_addr_from_str__success6),
+        new_TestFixture(test_ipv6_addr_from_str__success7),
+        new_TestFixture(test_ipv6_addr_from_str__success8),
         new_TestFixture(test_ipv6_addr_split_iface__no_iface),
         new_TestFixture(test_ipv6_addr_split_iface__with_iface),
         new_TestFixture(test_ipv6_addr_split_prefix__no_prefix),
         new_TestFixture(test_ipv6_addr_split_prefix__with_prefix),
         new_TestFixture(test_ipv6_addr_from_buf__success),
+        new_TestFixture(test_ipv6_addr_from_buf__trailing_colon),
         new_TestFixture(test_ipv6_addr_from_buf__too_long_len),
     };
 
