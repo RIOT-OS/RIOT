@@ -11,6 +11,17 @@
  * @defgroup    core_irq     IRQ Handling
  * @ingroup     core
  * @brief       Provides an API to control interrupt processing
+ *
+ * @warning     Use @ref irq_disable and @ref irq_restore sparingly. Disabling
+ *              interrupts stops all interrupt processing and thus increases
+ *              the interrupt latency of the whole system. On multi-core
+ *              systems it additionally has to exclude all other cores from
+ *              the kernel, which serializes them.
+ *              To protect shared data, prefer the most specific tool instead:
+ *              - @ref mutex_t for data shared between threads only,
+ *              - @ref sys_atomic_utils for single integers and flags,
+ *              - @ref core_spin_lock for data shared between threads and
+ *                interrupt service routines.
  * @{
  *
  * @file
@@ -40,6 +51,9 @@ extern "C" {
  * @return  Previous value of status register. The return value should not be
  *          interpreted as a boolean value. The actual value is only
  *          significant for irq_restore().
+ *
+ * @note    Consider using a spin lock (@ref spin_lock_irqsave) to protect
+ *          a specific object instead, see @ref core_irq.
  *
  * @see     irq_restore
  */
