@@ -1151,6 +1151,15 @@ static void test_ipv6_addr_from_buf__trailing_colon(void)
     TEST_ASSERT_NULL(ipv6_addr_from_buf(&result, "fe80::1:2", strlen("fe80::1:")));
 }
 
+static void test_ipv6_addr_from_buf__single_colon(void)
+{
+    /* not NUL-terminated, the parser must not read beyond the buffer */
+    static const char buf[] = { ':' };
+    ipv6_addr_t result;
+
+    TEST_ASSERT_NULL(ipv6_addr_from_buf(&result, buf, sizeof(buf)));
+}
+
 static void test_ipv6_addr_from_buf__too_long_len(void)
 {
     ipv6_addr_t result;
@@ -1259,6 +1268,7 @@ Test *tests_ipv6_addr_tests(void)
         new_TestFixture(test_ipv6_addr_split_prefix__with_prefix),
         new_TestFixture(test_ipv6_addr_from_buf__success),
         new_TestFixture(test_ipv6_addr_from_buf__trailing_colon),
+        new_TestFixture(test_ipv6_addr_from_buf__single_colon),
         new_TestFixture(test_ipv6_addr_from_buf__too_long_len),
     };
 
