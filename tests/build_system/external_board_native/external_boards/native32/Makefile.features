@@ -1,1 +1,7 @@
-include $(RIOTBOARD)/native32/Makefile.features
+ifeq (native32,$(BOARD))
+  include $(RIOTBOARD)/native32/Makefile.features
+else ifeq (native64,$(BOARD))
+  include $(RIOTBOARD)/native64/Makefile.features
+else
+  $(error Unsupported Board: $(BOARD))
+endif
