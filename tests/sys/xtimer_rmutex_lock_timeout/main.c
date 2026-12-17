@@ -32,8 +32,11 @@
 #define XTIMER_SHIFT    (0)
 #endif
 
-/* timeout at one millisecond (1000 us) to make sure it does not spin. */
-#define LONG_RMUTEX_TIMEOUT 1000
+/* timeout at one millisecond (1000 us) to make sure it does not spin,
+ * configurable via the Makefile */
+#ifndef LONG_RMUTEX_TIMEOUT
+#  define LONG_RMUTEX_TIMEOUT (1000)
+#endif
 
 /* timeout smaller than XTIMER_BACKOFF to make sure it spins. */
 #define SHORT_RMUTEX_TIMEOUT ((1 << XTIMER_SHIFT) + 1)
