@@ -187,6 +187,9 @@ typedef enum {
 
 static volatile tx_state_t _tx_state;
 
+/** Events for the upper layer that the RF_CPE0 interrupt has to deliver */
+static volatile uint8_t _events;
+
 /** The transmission in progress starts with the carrier sense command of
  *  the RF Core, see _tx_submit() */
 static bool _tx_cca;
@@ -858,6 +861,16 @@ void cc26x2_cc13x2_rfc_isr(void)
 {
     ieee802154_dev_t *dev = cc26x2_cc13x2_rf_hal;
 
+    /* events of _notify() */
+    uint8_t events = _events;
+
+    _events = 0;
+    for (unsigned ev = 0; events != 0; ev++, events >>= 1) {
+        if (events & 1U) {
+            dev->cb(dev, (ieee802154_trx_ev_t)ev);
+        }
+    }
+
     /* Check if CPE_IRQ_RX_ENTRY_DONE is enabled and the flag is present */
     if ((RFC_DBELL->RFCPEIFG & CPE_IRQ_RX_ENTRY_DONE) &&
         (RFC_DBELL->RFCPEIEN & CPE_IRQ_RX_ENTRY_DONE)) {
@@ -986,6 +999,18 @@ static int _len(ieee802154_dev_t *dev)
     return psdu_len;
 }
 
+/* Reports an event whose result is known inside a request. The upper layer
+ * gets it from the interrupt, like the other ones, and not from inside its
+ * own request. */
+static void _notify(ieee802154_trx_ev_t ev)
+{
+    unsigned key = irq_disable();
+
+    _events |= 1U << ev;
+    NVIC_SetPendingIRQ(RF_CPE0_IRQN);
+    irq_restore(key);
+}
+
 static int _off(ieee802154_dev_t *dev)
 {
     (void)dev;
@@ -1000,6 +1025,7 @@ static int _off(ieee802154_dev_t *dev)
     _rx_stopping = false;
     _cca_pending = false;
     _tx_report = false;
+    _events = 0;
     _csma_cancel();
     _tx_state = TX_STATE_IDLE;
     _state = STATE_IDLE;
@@ -1012,6 +1038,7 @@ static int _off(ieee802154_dev_t *dev)
 
 static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
 {
+    (void)dev;
     int res;
     unsigned key;
 
@@ -1053,7 +1080,7 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
             /* a busy channel, or a frame is being received */
             _tx_result = -EBUSY;
             _state = STATE_TX;
-            dev->cb(dev, IEEE802154_RADIO_CONFIRM_TX_DONE);
+            _notify(IEEE802154_RADIO_CONFIRM_TX_DONE);
             return 0;
         }
         if (res < 0) {
@@ -1088,7 +1115,7 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
         _state = STATE_RX;
         /* a frame that was kept while the upper layer could not take it */
         if (cc26x2_cc13x2_rf_recv() != NULL) {
-            dev->cb(dev, IEEE802154_RADIO_INDICATION_RX_DONE);
+            _notify(IEEE802154_RADIO_INDICATION_RX_DONE);
         }
         break;
     case IEEE802154_HAL_OP_SET_IDLE: {
@@ -1137,14 +1164,14 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
         res = _ack_pending() ? 1 : cc26x2_cc13x2_rf_rx_cca();
         if ((res > 0) || (_rx_stop_unless_receiving() != 0)) {
             _cca_result = CCA_RESULT_BUSY;
-            dev->cb(dev, IEEE802154_RADIO_CONFIRM_CCA);
+            _notify(IEEE802154_RADIO_CONFIRM_CCA);
             return 0;
         }
         if (res == 0) {
             /* clear; the check for a reception has ended RX */
             _cca_result = CCA_RESULT_IDLE;
-            dev->cb(dev, IEEE802154_RADIO_CONFIRM_CCA);
             _restore_rx();
+            _notify(IEEE802154_RADIO_CONFIRM_CCA);
             return 0;
         }
         /* The receiver is off: the RF Core senses the carrier with a radio
