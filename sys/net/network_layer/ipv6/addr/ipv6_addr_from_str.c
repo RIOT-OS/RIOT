@@ -60,7 +60,7 @@ ipv6_addr_t *ipv6_addr_from_buf(ipv6_addr_t *result, const char *addr,
 
     /* Leading :: requires some special handling. */
     if (*addr == ':') {
-        if (*++addr != ':') {
+        if ((addr_len < 2) || (*++addr != ':')) {
             return NULL;
         }
     }
@@ -100,6 +100,11 @@ ipv6_addr_t *ipv6_addr_from_buf(ipv6_addr_t *result, const char *addr,
                 continue;
             }
 
+            if ((size_t)(addr - start) >= addr_len) {
+                /* trailing single colon */
+                return NULL;
+            }
+
             if ((i + sizeof(uint16_t)) > sizeof(ipv6_addr_t)) {
                 return NULL;
             }
@@ -134,6 +139,11 @@ ipv6_addr_t *ipv6_addr_from_buf(ipv6_addr_t *result, const char *addr,
     }
 
     if (colonp != NULL) {
+        /* "::" must replace at least one group of zeros */
+        if (i == sizeof(ipv6_addr_t)) {
+            return NULL;
+        }
+
         /*
          * Since some memmove()'s erroneously fail to handle
          * overlapping regions, we'll do the shift by hand.
