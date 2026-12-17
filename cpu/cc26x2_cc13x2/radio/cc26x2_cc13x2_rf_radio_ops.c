@@ -59,7 +59,7 @@
                                       spacing */
 
 /* The MAC timer counts microseconds */
-#define TIMER_FREQ          (1000000UL)
+#define CC26X2_CC13X2_RF_TIMER_FREQ          (1000000UL)
 
 /**
  * @brief   Time without transmitting after a frame was sent, in microseconds
@@ -1483,7 +1483,8 @@ void cc26x2_cc13x2_rf_init(void)
 
     cc26x2_cc13x2_rf_internal_init();
 
-    int result = timer_init(CC26X2_CC13X2_RF_TIMER, TIMER_FREQ, _timer_cb, NULL);
+    int result = timer_init(CC26X2_CC13X2_RF_TIMER, CC26X2_CC13X2_RF_TIMER_FREQ,
+                            _timer_cb, NULL);
     assert(result >= 0);
     (void)result;
     timer_stop(CC26X2_CC13X2_RF_TIMER);
