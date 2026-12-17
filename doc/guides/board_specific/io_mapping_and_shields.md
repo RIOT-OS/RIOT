@@ -24,8 +24,8 @@ family (e.g. in `board/common/<board family>/include/arduino_iomap.h`).
 
 To add support to new boards, start by copy-pasting the `arduino_iomap.h` from
 an existing board and adapt/extend the macros as needed. Finally, add the
-features to the `Makefile.features` and `KConfig` files of the board that
-indicate the presence of the added mappings.
+features to the `Makefile.features` file of the board that indicate the
+presence of the added mappings.
 
 ### Digital Pins
 
