@@ -29,7 +29,6 @@ extern "C" {
  */
 #define RTT_CLOCK_FREQUENCY (32768U)                    /* in Hz */
 
-#define RTT_MAX_VALUE       (0x0000ffff)                /* 16-bit timer */
 #define RTT_MAX_FREQUENCY   (RTT_CLOCK_FREQUENCY)       /* 32768Hz at @32768Hz */
 #define RTT_MIN_FREQUENCY   (RTT_CLOCK_FREQUENCY / 128) /* 256Hz at @32768Hz */
 

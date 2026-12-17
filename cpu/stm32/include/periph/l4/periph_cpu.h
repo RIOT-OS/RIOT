@@ -44,11 +44,16 @@ extern "C" {
 #  define ADC_T_ADCVREG_STUP_US (20)
 #endif
 
+/**
+ * @name    Real time counter configuration
+ * @{
+ */
+#define RTT_MAX_VALUE  (0x0000ffff) /* 16-bit LPTIM */
+/* determined with tests/periph/rtt_min */
+#define RTT_MIN_OFFSET (4U)
+/** @} */
+
 #ifndef DOXYGEN
-
-/* see drivers/include/periph/rtt.h */
-#  define RTT_MIN_OFFSET (4U)
-
 /**
  * @brief   Starting address of the ROM bootloader
  *          see application note AN2606

@@ -20,6 +20,13 @@
 extern "C" {
 #endif
 
+/**
+ * @name    Real time counter configuration
+ * @{
+ */
+#define RTT_MAX_VALUE  (0x0000ffff) /* 16-bit LPTIM */
+/** @} */
+
 #ifndef DOXYGEN
 
 /**
