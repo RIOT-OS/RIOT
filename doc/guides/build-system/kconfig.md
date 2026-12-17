@@ -43,10 +43,7 @@ configurations in the form of (`CONFIG_` prefixed) macros.
 In order to use the graphical interface menuconfig to configure the
 application, run `make menuconfig` in the application's folder. All available
 configurations (based on the used modules) for the particular platform will be
-presented. By default, the configuration of a module via Kconfig is not enabled.
-In order to activate the configuration via Kconfig, the corresponding option
-should be selected. That will enable the configuration of all inner options, if
-available.
+presented.
 
 Once the desired configuration is achieved, save the configuration to the
 default proposed path and exit. The saved configuration will be applied when
@@ -72,16 +69,13 @@ Let's say that the `SOCK_SCHEME_MAXLEN` symbol in `sock_util` module needs
 to be configured. The `user.config` file could look like:
 
 ```makefile
-# activate configuration of sock_util using Kconfig
-CONFIG_KCONFIG_MODULE_SOCK_UTIL=y
 # change scheme part length
 CONFIG_SOCK_SCHEME_MAXLEN=24
 ```
 
 In this case, there is no need for using menuconfig. It's enough just to call
 `make all` in the application folder, as this configuration will be read and
-applied. Note that if any dependency issue occurs, warnings will be generated
-(e.g. not enabling the configuration of a module via Kconfig).
+applied. Note that if any dependency issue occurs, warnings will be generated.
 
 ### Application Configuration with Kconfig
 To expose application-specific configuration options a `Kconfig` file can
@@ -96,9 +90,7 @@ into existing applications, one can also use environment variables prefixed by
 [Configure using '.config' files](#configure-using-config-files), e.g., you could also use
 
 ```sh
-RIOT_CONFIG_KCONFIG_MODULE_SOCK_UTIL=1 \
-RIOT_CONFIG_SOCK_SCHEME_MAXLEN=24 \
-    make
+RIOT_CONFIG_SOCK_SCHEME_MAXLEN=24 make
 ```
 
 All the checks that apply for `.config` files also are done with this approach.
@@ -274,13 +266,10 @@ RIOT, the default behavior will be the traditional one: expose configuration
 options in header files and use CFLAGS as inputs. To allow optional
 configuration via Kconfig, a convention will be used when writing Kconfig files.
 
-Modules should be contained in their own `menu` entries, this way the user
-can choose to enable the configuration via Kconfig for an specific module.
-These entries should define a dependency on the module they configure (see
+Modules should be contained in their own `menu` entries. These entries should
+define a dependency on the module they configure (see
 [Appendix A](#appendix-a-check-if-a-module-or-package-is-used) to see how to
 check if a module is being used).
-
-The module configuration must be enabled via make dependency modelling.
 
 ### Modelling CPUs and Boards
 CPUs and boards are being modelled in Kconfig. The following part is a guide on how to
@@ -329,10 +318,9 @@ In addition, a default value to the corresponding common symbol must be defined.
 The default value must be guarded by the boolean symbol corresponding to the
 hierarchy.
 
-Features may be provided by any hierarchy symbol. Usually symbols are selected
-from more specific to less specific. This means that a `CPU_MODEL_<model>`
-symbol usually would select the corresponding `CPU_FAM_<family>` symbol,
-which would in turn select the `CPU_CORE_<core>`. This may change in some cases
+Usually symbols are selected from more specific to less specific. This means
+that a `CPU_MODEL_<model>` symbol usually would select the corresponding
+`CPU_FAM_<family>` symbol, which would in turn select the `CPU_CORE_<core>`. This may change in some cases
 where `CPU_COMMON_` symbols are defined to avoid repetition. For convenience and
 if it makes sense within a CPU vendor family, it's also allowed to use
 intermediate grouping levels, like `CPU_LINE_<xxx>` used for STM32.
@@ -381,8 +369,7 @@ Boards must be modelled as hidden boolean symbols with the prefix `BOARD_` which
 default to `y` and are placed in `/boards/<BOARD>/Kconfig`. This file will be
 `source`d from the main `/Kconfig` file. The board symbol must select the
 `CPU_MODEL_<model>` symbol that corresponds to the CPU model present on the
-board. The board symbol must also select the symbols that correspond to the
-features it provides.
+board.
 
 In the same `Kconfig` file a default value must be assigned to the
 common `BOARD` symbol. It must be guarded by the board's symbol, so it only
@@ -392,7 +379,7 @@ There are cases when grouping common code for multiple boards helps to avoid
 unnecessary repetition. In the case features are provided in a common board
 folder (e.g. `/boards/common/arduino-atmega`) a symbol should be declared to
 model this in Kconfig. Symbols for common boards must have the `BOARD_COMMON_`
-prefix, and must select the common provided features.
+prefix.
 
 ##### Example
 The samr21-xpro has a `samr21g18a` CPU and provides multiple features. Its
@@ -516,9 +503,6 @@ set of configuration values as backup.
 ##### '.config' File
 
 ```makefile
-# enable Kconfig configuration for gcoap
-CONFIG_KCONFIG_MODULE_GCOAP=y
-# set the value
 CONFIG_GCOAP_PDU_BUF_SIZE=12345
 ```
 
