@@ -1345,15 +1345,14 @@ static int _config_phy(ieee802154_dev_t *dev, const ieee802154_phy_conf_t *conf)
 static int _config_addr_filter(ieee802154_dev_t *dev, ieee802154_af_cmd_t cmd, const void *value)
 {
     (void) dev;
-    const network_uint16_t *short_addr = value;
-    const eui64_t *ext_addr = value;
     const uint16_t *pan_id = value;
+
     switch (cmd) {
     case IEEE802154_AF_SHORT_ADDR:
-        _short_addr = *short_addr;
+        memcpy(&_short_addr, value, sizeof(_short_addr));
         break;
     case IEEE802154_AF_EXT_ADDR:
-        _long_addr = *ext_addr;
+        memcpy(&_long_addr, value, sizeof(_long_addr));
         break;
     case IEEE802154_AF_PANID:
         _pan_id = *pan_id;
