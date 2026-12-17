@@ -4,10 +4,6 @@ ifneq (,$(filter native native32 native64,$(BOARD)))
   USE_ZEP := 1
   ZEP_PORT_BASE ?= 17754
   USEMODULE += socket_zep
-  # the same for Kconfig
-  ifeq (1,$(TEST_KCONFIG))
-    KCONFIG_ADD_CONFIG += $(APPDIR)/app.config.test.native
-  endif
 else
   # on non-native boards, we need to bump the event thread's stack
   CFLAGS += -DEVENT_THREAD_MEDIUM_STACKSIZE=1024
