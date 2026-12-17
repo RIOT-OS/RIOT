@@ -990,6 +990,9 @@ static int _off(ieee802154_dev_t *dev)
 {
     (void)dev;
 
+    /* a frame that comes in from now on must not change the state again */
+    NVIC_DisableIRQ(RF_CPE0_IRQN);
+
     /* nothing of the MAC timing or of a pending operation survives */
     timer_stop(CC26X2_CC13X2_RF_TIMER);
     _cfg.ifs = false;
