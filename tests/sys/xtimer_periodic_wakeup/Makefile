@@ -2,8 +2,14 @@ include ../Makefile.sys_common
 
 USEMODULE += xtimer
 
-# This test randomly fails on `native` so disable it from CI
-TEST_ON_CI_BLACKLIST += native32 native64
+# High load on CI can skew the timing, but we want to avoid failed tests.
+ifeq (1,$(TEST_TIMING_RELAXED))
+  XTIMER_PERIODIC_WAKEUP_MAX_DELAY_US ?= 20000
+endif
+
+# maximum accepted delay of a wake up in us
+XTIMER_PERIODIC_WAKEUP_MAX_DELAY_US ?= 1000
+CFLAGS += -DMAX_DELAY_US=$(XTIMER_PERIODIC_WAKEUP_MAX_DELAY_US)
 
 # stm32f030f4-demo doesn't have enough RAM to run the test
 # so we reduce the stack size for every thread

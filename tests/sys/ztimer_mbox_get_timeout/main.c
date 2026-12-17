@@ -26,6 +26,18 @@
 #define MSG_TYPE    42
 #define MSG_VAL     1337
 
+/* Configurable maximum accepted delay of waking up after a timeout. */
+#ifndef MAX_WAKEUP_DELAY_US
+#  define MAX_WAKEUP_DELAY_US   (10 * US_PER_MS)
+#endif
+
+/* Configurable timeout for the race test.
+ * The high priority thread must have put the message into the mbox before
+ * this timeout expires. */
+#ifndef RACE_TIMEOUT_US
+#  define RACE_TIMEOUT_US       (2 * US_PER_MS)
+#endif
+
 static msg_t queue[4];
 static mbox_t mbox = MBOX_INIT(queue, ARRAY_SIZE(queue));
 
@@ -60,7 +72,7 @@ static void test_timeout_reached(void)
      * etc. But it MUST NOT return early. */
     expect(stop - start >= timeout_us);
     /* But it should also not take way too long */
-    expect(stop - start < 2 * timeout_us);
+    expect(stop - start < timeout_us + MAX_WAKEUP_DELAY_US);
     /* msg must not be changed */
     expect((msg.type == MSG_TYPE - 1) && (msg.content.value == MSG_VAL - 1));
     printf("OK\n");
@@ -118,7 +130,7 @@ static void * high_prio_thread(void *arg)
 static void test_msg_race(void)
 {
     printf("testing timeout is reached despite message received (race): ");
-    const uint32_t wait_timeout_us = 2 * US_PER_MS;
+    const uint32_t wait_timeout_us = RACE_TIMEOUT_US;
     const uintptr_t spin_timeout_us = 2 * wait_timeout_us;
 
     msg_t msg = { .type = MSG_TYPE, .content.value = MSG_VAL };

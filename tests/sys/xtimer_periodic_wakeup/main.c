@@ -21,7 +21,11 @@
 #include "periph_conf.h"
 
 #ifndef NUMOF
-#define NUMOF   (256)
+#  define NUMOF (256)
+#endif
+
+#ifndef MAX_DELAY_US
+#  define MAX_DELAY_US (1000)
 #endif
 
 int32_t res[NUMOF];
@@ -57,7 +61,7 @@ int main(void)
     }
     printf("\nMin/max error: %" PRId32 "/%" PRId32 "\n", min_diff, max_diff);
 
-    if (min_diff < -1000 || max_diff > 1000) {
+    if (min_diff < -1000 || max_diff > MAX_DELAY_US) {
         puts("too large difference.\n");
         puts("Test Failed.\n");
         return 1;
