@@ -27,7 +27,8 @@ CFLAGS_DBG ?= -g3
 
 ifneq (,$(filter backtrace,$(USEMODULE)))
   $(warning module backtrace is used, do not omit frame pointers)
-  CFLAGS_OPT ?= -Og -fno-omit-frame-pointer
+  # GCC does not generate unwind tables for all platforms by default (e.g. ARM32)
+  CFLAGS_OPT ?= -Og -fno-omit-frame-pointer -funwind-tables
 else
   CFLAGS_OPT ?= -Og
 endif
