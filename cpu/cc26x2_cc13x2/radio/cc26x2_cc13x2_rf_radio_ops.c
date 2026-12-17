@@ -88,10 +88,6 @@
                                  IEEE802154_CCA_DURATION_IN_SYMBOLS * \
                                  IEEE802154_MR_FSK_SYMBOL_TIME_US)
 
-/** Highest backoff exponent that is accepted, the maximum of macMaxBe
- *  (IEEE Std 802.15.4-2024, Table 8-36) */
-#define CSMA_BE_MAX         (8U)
-
 /**
  * @name    Range of the LQI
  *
@@ -1014,6 +1010,7 @@ static int _off(ieee802154_dev_t *dev)
 static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
 {
     int res;
+    unsigned key;
 
     switch (op) {
     case IEEE802154_HAL_OP_TRANSMIT:
@@ -1021,7 +1018,7 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
             /* CSMA-CA: the frame goes out after a backoff and a CCA. The
              * ACK of a received frame and the IFS do not hold the request
              * back, they are waited for when the backoff is over. */
-            unsigned key = irq_disable();
+            key = irq_disable();
 
             _tx_result = -EAGAIN;
             _tx_frame_pending = false;
@@ -1065,18 +1062,17 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
         if (_state != STATE_IDLE && _state != STATE_RX) {
             return -EBUSY;
         }
-        {
-            unsigned key = irq_disable();
 
-            _rx_enabled = true;
-            if (_ack_pending()) {
-                /* RX is started again when the ACK has been sent */
-                _state = STATE_RX;
-                irq_restore(key);
-                break;
-            }
+        key = irq_disable();
+        _rx_enabled = true;
+        if (_ack_pending()) {
+            /* RX is started again when the ACK has been sent */
+            _state = STATE_RX;
             irq_restore(key);
+            break;
         }
+        irq_restore(key);
+
         _tx_state = TX_STATE_IDLE;
         /* -ENOBUFS: every RX entry holds a frame that waits to be read.
          * RX is started when the upper layer has read one and asks again. */
@@ -1099,7 +1095,7 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
             return -EBUSY;
         }
         /* an interrupt between the steps must not restart RX */
-        unsigned key = irq_disable();
+        key = irq_disable();
 
         if (force) {
             _rx_enabled = false;
@@ -1185,7 +1181,8 @@ static int _confirm_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
         _tx_result = -EAGAIN;
         _state = STATE_IDLE;
         if (res == -EBUSY) {
-            /* the CCA before the transmission found the channel busy */
+            /* the CCA before the transmission found the channel busy, or
+             * CSMA-CA failed */
             res = 0;
             if (info != NULL) {
                 info->status = TX_STATUS_MEDIUM_BUSY;
@@ -1227,7 +1224,6 @@ static int _confirm_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
 static int _request_on(ieee802154_dev_t *dev)
 {
     (void)dev;
-    _tx_state = TX_STATE_IDLE;
     cc26x2_cc13x2_rf_request_on();
     return 0;
 }
@@ -1346,15 +1342,9 @@ static int _set_csma_params(ieee802154_dev_t *dev,
     (void)dev;
 
     if (bd != NULL) {
-        if ((bd->min > bd->max) || (bd->max > CSMA_BE_MAX)) {
-            return -EINVAL;
-        }
         _csma_conf.min_be = bd->min;
         _csma_conf.max_be = bd->max;
     }
-    /* Negative: a frame is sent right away. 0: it starts with a CCA and only
-     * goes on if the channel is clear. Positive: CSMA-CA with that many
-     * retries, see _csma_backoff(). */
     _csma_conf.retries = retries;
 
     return 0;
