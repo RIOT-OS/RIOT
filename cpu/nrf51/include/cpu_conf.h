@@ -16,9 +16,9 @@
  */
 
 #include "cpu_conf_common.h"
-#include "vendor/nrf51.h"
-#include "vendor/nrf51_bitfields.h"
-#include "vendor/nrf51822_peripherals.h"
+#include "nrf51/nrf51.h"
+#include "nrf51/nrf51_bitfields.h"
+#include "nrf51/nrf51822/nrf51822_peripherals.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -40,9 +40,9 @@ extern "C" {
 #define FLASHPAGE_SIZE          (1024U)
 
 #if defined(CPU_MODEL_NRF51X22XXAA) || defined(CPU_MODEL_NRF51X22XXAC)
-#define FLASHPAGE_NUMOF         (256U)
+#  define FLASHPAGE_NUMOF       (256U)
 #elif defined(CPU_MODEL_NRF51X22XXAB)
-#define FLASHPAGE_NUMOF         (128U)
+#  define FLASHPAGE_NUMOF       (128U)
 #endif
 /* The minimum block size which can be written is 4B. However, the erase
  * block is always FLASHPAGE_SIZE.
@@ -58,7 +58,7 @@ extern "C" {
  * @{
  */
 #ifndef CONFIG_GNRC_PKTBUF_SIZE
-#define CONFIG_GNRC_PKTBUF_SIZE                (2048)
+#  define CONFIG_GNRC_PKTBUF_SIZE              (2048)
 #endif
 /** @} */
 

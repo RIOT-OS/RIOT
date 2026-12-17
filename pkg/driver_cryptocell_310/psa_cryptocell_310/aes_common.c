@@ -16,7 +16,7 @@
  */
 
 #include "psa/crypto.h"
-#include "vendor/nrf52840.h"
+#include "nrf52/nrf52840/nrf52840.h"
 #include "ssi_aes.h"
 #include "sns_silib.h"
 #include "psa_error.h"
