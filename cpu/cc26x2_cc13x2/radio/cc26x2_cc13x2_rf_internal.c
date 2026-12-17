@@ -52,17 +52,17 @@
                             IEEE802154G_FRAME_LEN_MAX - IEEE802154_FCS_LEN + \
                             CC26X2_CC13X2_RF_RX_STATUS_LEN)
 
-static alignas(4) uint8_t _tx_buf[TX_BUF_LEN]; /**< Transmit buffer */
+static uint8_t _tx_buf[TX_BUF_LEN]; /**< Transmit buffer */
 /** PHR and PSDU of the frame in the transmit buffer */
 static uint16_t _tx_pkt_len;
 
 /** Own transmit buffer for the ACK frames this radio sends. An ACK can go out
  *  between two attempts of a frame of the upper layer, and that frame has to
  *  stay in its buffer for the next attempt. */
-static alignas(4) uint8_t _tx_ack_buf[IEEE802154_PHY_MR_FSK_PHR_LEN + IEEE802154_ACK_FRAME_LEN];
+static uint8_t _tx_ack_buf[IEEE802154_PHY_MR_FSK_PHR_LEN + IEEE802154_ACK_FRAME_LEN];
 /** PHR and PSDU of the frame in the ACK buffer */
 static uint16_t _tx_ack_pkt_len;
-static alignas(4) rfc_data_queue_t _rx_queue;  /**< Receive data queue */
+static rfc_data_queue_t _rx_queue;  /**< Receive data queue */
 
 /**
  * @brief   One receive buffer, an RF Core data entry and room for one frame
@@ -72,8 +72,9 @@ typedef struct {
     uint8_t data[RX_BUF_LEN];   /**< Length word, PHR, PSDU and status */
 } rx_buf_t;
 
-/* [TRM] 25.3.2.6 asks for 32-bit fields on 4-byte boundaries, and an entry
- * starts with a pointer */
+/* [TRM] 25.3.2.6 asks for 32-bit fields on 4-byte boundaries, and the queue
+ * and its entries start with a pointer */
+static_assert(alignof(rfc_data_queue_t) >= 4, "RX queue must be 4-byte aligned");
 static_assert(alignof(rx_buf_t) >= 4, "RX entries must be 4-byte aligned");
 
 /** Receive buffers, linked as a ring buffer */
