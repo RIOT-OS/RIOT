@@ -460,7 +460,7 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
  * @note    This has to match what @ref rf_cmd_prop_rx_adv asks the RF Core
  *          to append.
  */
-#define CC26X2_CC13X2_RF_RX_STATUS_LEN 5
+#define CC26X2_CC13X2_RF_RX_STATUS_LEN (5U)
 
 /**
  * @name    Fields of the PHR of an MR-FSK frame
