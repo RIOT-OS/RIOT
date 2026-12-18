@@ -200,6 +200,7 @@ for c in \
          c2rust \
          node \
          npm \
+         nix \
          ; do
     printf "%25s: %s\n" "$c" "$(get_cmd_version "${c}")"
 done

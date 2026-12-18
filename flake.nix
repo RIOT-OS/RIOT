@@ -40,7 +40,7 @@
       espPackagesFor = system: nixpkgs-esp-dev.packages.${system};
 
       # Python 2.7 is only required by the GDB bundled with the MSP430
-      # toolchain.  Current nixpkgs has dropped it, but the nixpkgs revision
+      # toolchain. Current nixpkgs has dropped it, but the nixpkgs revision
       # pinned by nixpkgs-esp-dev still provides it.
       espPython27For =
         system:
@@ -106,7 +106,7 @@
 
       pythonEnvFor = system: packages: (pkgsFor system).python3.withPackages packages;
 
-      # Host tools that are needed to build RIOT for any target.  The cross
+      # Host tools that are needed to build RIOT for any target. The cross
       # toolchains are added by the individual shells.
       hostToolsFor =
         system:
@@ -182,8 +182,8 @@
           ncurses
         ];
 
-      # Cross-LLVM uses the unwrapped Clang.  The Nix Clang wrapper is
-      # host-specific and must not be used for cross builds.
+      # Cross-LLVM uses the unwrapped Clang. The Nix Clang wrapper is
+      # host-specific and must not be used for cross builds (only native).
       crossLlvmToolsFor =
         system:
         let
@@ -198,7 +198,7 @@
         ];
 
       # Some RIOT host tools are built with `env -i PATH=...`, so they cannot
-      # see NIX_CFLAGS_COMPILE or PKG_CONFIG_PATH from the shell.  Provide a
+      # see NIX_CFLAGS_COMPILE or PKG_CONFIG_PATH from the shell. Provide a
       # small host compiler wrapper that puts the few required include and
       # library paths back on the command line.
       # @TODO: Find a solution around this
@@ -303,6 +303,13 @@
           ];
 
           serial = [ pkgs.picocom ];
+
+          # While this noticeably increases the build size of each
+          # board environment, it keeps LLVM consistent and requires the
+          # least makefile changes :)
+          # Maybe in the future we could consider [ARCH]_gcc and [ARCH]_llvm
+          # environments, but for now this is the simplest solution.
+          crossLlvm = crossLlvmToolsFor system;
         in
         {
           # Generic ARM environment
@@ -310,6 +317,7 @@
           arm =
             armToolchain
             ++ serial
+            ++ crossLlvm
             ++ (with pkgs; [
               openocd
               pyocd
@@ -327,6 +335,7 @@
             armToolchain
             ++ riscvToolchain
             ++ serial
+            ++ crossLlvm
             ++ (with pkgs; [
               openocd
               libusb1
@@ -335,6 +344,7 @@
           stm32 =
             armToolchain
             ++ serial
+            ++ crossLlvm
             ++ (with pkgs; [
               openocd
               stlink
@@ -345,6 +355,7 @@
           nrf =
             armToolchain
             ++ serial
+            ++ crossLlvm
             ++ (with pkgs; [
               openocd
               pyocd
@@ -354,6 +365,7 @@
           sam =
             armToolchain
             ++ serial
+            ++ crossLlvm
             ++ (with pkgs; [
               openocd
               bossa
@@ -363,6 +375,7 @@
           kinetis =
             armToolchain
             ++ serial
+            ++ crossLlvm
             ++ (with pkgs; [
               openocd
               teensy-loader-cli
@@ -371,14 +384,15 @@
           cc2538 =
             armToolchain
             ++ serial
+            ++ crossLlvm
             ++ (with pkgs; [
               openocd
               cc2538-bsl
             ]);
 
-          cc26xx = armToolchain ++ serial ++ (with pkgs; [ openocd ]);
+          cc26xx = armToolchain ++ serial ++ crossLlvm ++ (with pkgs; [ openocd ]);
 
-          lpc = armToolchain ++ serial ++ (with pkgs; [ openocd ]);
+          lpc = armToolchain ++ serial ++ crossLlvm ++ (with pkgs; [ openocd ]);
 
           gba =
             armToolchain
@@ -393,14 +407,7 @@
 
           esp = esp8266Toolchain ++ esp32Toolchains ++ serial ++ (with pkgs; [ esptool ]);
 
-          riscv = riscvToolchain ++ serial ++ (with pkgs; [ openocd ]);
-
-          # Cross-LLVM needs the target GCC toolchains for RIOT's system
-          # include discovery and linking.  AVR and ESP do not support LLVM.
-          # Native LLVM lives in `native`; the default shell uses
-          # `clangDispatchFor` to select between this cross compiler and the
-          # wrapped native one.
-          llvm = crossLlvmToolsFor system ++ armToolchain ++ riscvToolchain;
+          riscv = riscvToolchain ++ serial ++ crossLlvm ++ (with pkgs; [ openocd ]);
         };
 
       nativeLlvmToolsFor =
@@ -417,10 +424,10 @@
         ];
 
       # Both the native and the cross LLVM packages install a binary called
-      # `clang`.  The default shell needs both: the Nix-wrapped native Clang
+      # `clang`. The default shell needs both: the Nix-wrapped native Clang
       # knows the host libc and resource headers, while the unwrapped cross
       # Clang can be used with `-target` without the wrapper's host flags.
-      # This dispatcher picks the right one.  RIOT passes `-target` for cross
+      # This dispatcher picks the right one. RIOT passes `-target` for cross
       # builds via makefiles/toolchain/llvm.inc.mk.
       clangDispatchFor =
         system:
@@ -483,7 +490,7 @@
           can-utils
         ];
 
-      # stdenv exports the host compiler and binutils commands.  RIOT's
+      # stdenv exports the host compiler and binutils commands. RIOT's
       # build system detects the toolchain from PATH, so these would
       # otherwise override the cross tools (notably OBJCOPY and OBJDUMP)
       # with their host counterparts.
@@ -492,7 +499,7 @@
       '';
 
       # The Nix compiler wrapper adds host include paths for every
-      # package in the shell.  Cross toolchains are plain vendor binaries
+      # package in the shell. Cross toolchains are plain vendor binaries
       # and ignore them, but nixpkgs' AVR/ARM wrappers would otherwise
       # feed host headers into the target compiler.
       commonShellHook = unsetToolsShellHook + ''
@@ -513,6 +520,16 @@
           out=$(${pkgs.SDL2.dev}/bin/sdl2-config "$@") || exit $?
           printf '%s\n' "$out" | ${pkgs.gnused}/bin/sed \
             -e 's#-I/SDL2##g' -e 's#  *# #g' -e 's#^ ##' -e 's# $##'
+        '';
+
+      # Hint stub for the headless `native` shell so any package invoking
+      # `sdl2-config` points users at `nativeFull` without duplicating package
+      # lists in the Makefiles.
+      missingSdl2ConfigFor =
+        system:
+        (pkgsFor system).writeShellScriptBin "sdl2-config" ''
+          echo "Error: SDL2 is not included in the 'native' Nix shell. Re-run with NIX_ENV=nativeFull." >&2
+          exit 1
         '';
 
       mkDevShell =
@@ -589,7 +606,7 @@
           nativeBase = mkDevShell {
             inherit system;
             name = "riot-native";
-            packages = nativeLlvmToolsFor system;
+            packages = nativeLlvmToolsFor system ++ [ (missingSdl2ConfigFor system) ];
             pythonPackages = basePython;
             withSDL = false;
           };
@@ -611,7 +628,6 @@
             ++ targets.gba
             ++ targets.msp430
             ++ targets.riscv
-            ++ crossLlvmToolsFor system
             ++ staticPackagesFor system
             ++ nativeExtraToolsFor system
             ++ miscToolsFor system
@@ -736,13 +752,6 @@
             pythonPackages = basePython;
           };
 
-          llvm = mkDevShell {
-            inherit system;
-            name = "riot-llvm";
-            packages = targets.llvm;
-            pythonPackages = basePython;
-          };
-
           # On aarch64 this contains the ESP32 toolchains only; ESP8266 is
           # limited to the prebuilt x86_64 vendor toolchain.
           esp = mkDevShell {
@@ -794,7 +803,7 @@
 
           dontConfigure = true;
 
-          # RIOT's helper scripts use `#!/usr/bin/env ...`.  The environment
+          # RIOT's helper scripts use `#!/usr/bin/env ...`. The environment
           # in a Nix build does not provide /usr/bin/env, so rewrite the
           # interpreter lines for the build.
           postPatch = ''

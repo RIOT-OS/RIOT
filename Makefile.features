@@ -69,3 +69,13 @@ endif
 ifneq (,$(filter netif_%,$(FEATURES_PROVIDED)))
   FEATURES_PROVIDED += netif
 endif
+
+ifneq (,$(filter emulator_qemu,$(FEATURES_PROVIDED)))
+  RIOT_EMULATOR ?= qemu
+endif
+
+# The Nix development shells do not ship picolibc. Blacklist it before feature
+# resolution so applications that only use it optionally fall back to newlib.
+ifeq (1,$(INSIDE_NIX))
+  FEATURES_BLACKLIST += picolibc
+endif
