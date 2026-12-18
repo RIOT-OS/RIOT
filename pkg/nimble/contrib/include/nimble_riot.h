@@ -103,6 +103,17 @@ extern bool nimble_port_initialized;
  */
 void nimble_riot_init(void);
 
+#if IS_USED(MODULE_NIMBLE_TRANSPORT_NRF53_IPC) || defined(DOXYGEN)
+/**
+ * @brief   Start the HCI messages from the host on the network core of the
+ *          nRF5340
+ *
+ * The controller must be initialized first: nimble_riot_init() calls it
+ * after the initialization of NimBLE.
+ */
+void nimble_transport_nrf53_ipc_start(void);
+#endif
+
 /**
  * @brief   Converts BLE PHY mode to BLE HCI PHY
  *

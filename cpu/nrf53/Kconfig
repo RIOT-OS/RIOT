@@ -12,12 +12,18 @@ config CPU_MODEL_NRF5340_APP
     select CPU_CORE_CORTEX_M33
     select CPU_FAM_NRF53
 
+config CPU_MODEL_NRF5340_NET
+    bool
+    select CPU_CORE_CORTEX_M33
+    select CPU_FAM_NRF53
+
 ## CPU common symbols
 config CPU_FAM
     default "nrf53" if CPU_FAM_NRF53
 
 config CPU_MODEL
     default "nrf5340_app" if CPU_MODEL_NRF5340_APP
+    default "nrf5340_net" if CPU_MODEL_NRF5340_NET
 
 
 config CPU
