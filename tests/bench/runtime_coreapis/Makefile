@@ -18,6 +18,15 @@ ifeq (1,$(RIOT_CI_BUILD))
     # more about checking whether the benchmarks actually do run in the CI and
     # not about getting good numbers. So we can reduce the benchmark runs
     # quite a bit.
-    CFLAGS += -DBENCH_CLIST_RUNS=50
+    BENCH_CLIST_RUNS:=50
   endif
+endif
+
+# Allow defining number of nodes via command line
+ifneq (,$(BENCH_CLIST_SORT_TEST_NODES))
+  CFLAGS += -DBENCH_CLIST_SORT_TEST_NODES=$(BENCH_CLIST_SORT_TEST_NODES)
+endif
+
+ifneq (,$(BENCH_CLIST_RUNS))
+  CFLAGS += -DBENCH_CLIST_RUNS=$(BENCH_CLIST_RUNS)
 endif
