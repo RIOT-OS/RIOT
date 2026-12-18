@@ -195,16 +195,6 @@ void cc26x2_cc13x2_rf_internal_init(void)
                                   &rf_cmd_fs.frequency,
                                   &rf_cmd_fs.fract_freq);
 
-    rf_cmd_prop_radio_div_setup.condition.rule = RFC_COND_ALWAYS;
-    rf_cmd_prop_radio_div_setup.condition.skip_no = 0;
-    rf_cmd_prop_radio_div_setup.next_op = (rfc_op_t *)&rf_cmd_fs;
-
-    rf_cmd_sync_start_rat.next_op = &rf_cmd_prop_radio_div_setup;
-    rf_cmd_sync_start_rat.condition.rule = RFC_COND_ALWAYS;
-    /* the RAT starts from 0 the first time, cc26x2_cc13x2_rf_off() stores
-     * the offset to resume from */
-    rf_cmd_sync_start_rat.rat0 = 0;
-
     DEBUG("[cc26x2_cc13x2_rf]: radio initialised\n");
 }
 

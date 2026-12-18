@@ -607,7 +607,7 @@ rfc_cmd_sync_start_rat_t rf_cmd_sync_start_rat =
 {
     .command_no = RFC_CMD_SYNC_START_RAT,
     .status = RFC_IDLE,
-    .next_op = NULL, /* set when the commands are chained */
+    .next_op = &rf_cmd_prop_radio_div_setup,
     .start_time = 0,
     .start_trigger = {
         .type = RFC_TRIG_NOW,
@@ -616,11 +616,11 @@ rfc_cmd_sync_start_rat_t rf_cmd_sync_start_rat =
         .past_trig = 0,
     },
     .condition = {
-        .rule = RFC_COND_NEVER,
+        .rule = RFC_COND_ALWAYS,
         .skip_no = 0,
     },
     .__dummy0 = 0,
-    .rat0 = 0, /* set at power-up */
+    .rat0 = 0,
 };
 
 /**
@@ -663,7 +663,7 @@ rfc_cmd_prop_radio_div_setup_t rf_cmd_prop_radio_div_setup =
 {
     .command_no = RFC_CMD_PROP_RADIO_DIV_SETUP,
     .status = RFC_IDLE,
-    .next_op = NULL, /* set when the commands are chained */
+    .next_op = (rfc_op_t *)&rf_cmd_fs,
     .start_time = 0,
     .start_trigger = {
         .type = RFC_TRIG_NOW,
@@ -672,7 +672,7 @@ rfc_cmd_prop_radio_div_setup_t rf_cmd_prop_radio_div_setup =
         .past_trig = 0
     },
     .condition = {
-        .rule = RFC_COND_NEVER,
+        .rule = RFC_COND_ALWAYS,
         .skip_no = 0
     },
     .modulation = {
