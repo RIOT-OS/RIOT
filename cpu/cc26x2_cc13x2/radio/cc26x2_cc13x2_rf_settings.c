@@ -1143,24 +1143,14 @@ static rfc_cmd_set_tx20_power_t _cmd_set_tx20_power =
 };
 #endif
 
-/* Symbol period of a mode in nanoseconds */
-static uint32_t _symbol_ns(const fsk_mode_t *mode)
-{
-    switch (mode->srate) {
-    case IEEE802154_MR_FSK_SRATE_50K:
-        return 20000;
-    case IEEE802154_MR_FSK_SRATE_100K:
-        return 10000;
-    case IEEE802154_MR_FSK_SRATE_150K:
-        return 6667;
-    case IEEE802154_MR_FSK_SRATE_200K:
-        return 5000;
-    case IEEE802154_MR_FSK_SRATE_300K:
-        return 3334;
-    default:
-        return 2500;
-    }
-}
+/**
+ * @brief   RAT ticks of one symbol, times the rate word of the mode
+ *
+ * The symbol rate is `rate_word * 48 MHz / (15 * 2^21)` ([TRM] equation 15)
+ * and the RAT counts 4 ticks per microsecond ([TRM] 25.2.4), so a symbol
+ * takes this value divided by the rate word in RAT ticks: 80 at 50 ksym/s.
+ */
+#define RAT_TICKS_X_RATE_WORD   (RFC_RAT_TICKS_PER_US * 15U * (1UL << 21) / 48U)
 
 /*
  * Time the receiver searches for the sync word of an ACK after the frame
@@ -1184,8 +1174,12 @@ static uint32_t _ack_wait_us(const fsk_mode_t *mode)
     const uint32_t shr_symbols = (ieee802154_mr_fsk_plen(mode->srate) * 8U
                                   + (SYNC_WORD_BITS / 8U)) * 8U;
 
-    return CC26X2_CC13X2_RF_BACKOFF_PERIOD_US + IEEE802154G_ATURNAROUNDTIME_US
-           + (shr_symbols * _symbol_ns(mode) + 999U) / 1000U;
+    /* the synchronization header in microseconds, rounded up */
+    const uint64_t div = (uint64_t)mode->rate_word * RFC_RAT_TICKS_PER_US;
+    const uint32_t shr_us = (uint32_t)(((uint64_t)shr_symbols * RAT_TICKS_X_RATE_WORD
+                                        + div - 1U) / div);
+
+    return CC26X2_CC13X2_RF_BACKOFF_PERIOD_US + IEEE802154G_ATURNAROUNDTIME_US + shr_us;
 }
 
 /*
@@ -1270,15 +1264,6 @@ void cc26x2_cc13x2_rf_settings_init(void)
  * 90.0 to 93.8 us in the eight modes, with no trend with the symbol rate.
  */
 #define ACK_START_OFFSET_US     (92U)
-
-/**
- * @brief   RAT ticks of one symbol, times the rate word of the mode
- *
- * The symbol rate is `rate_word * 48 MHz / (15 * 2^21)` ([TRM] equation 15)
- * and the RAT counts 4 ticks per microsecond ([TRM] 25.2.4), so a symbol
- * takes this value divided by the rate word in RAT ticks: 80 at 50 ksym/s.
- */
-#define RAT_TICKS_X_RATE_WORD   (RFC_RAT_TICKS_PER_US * 15U * (1UL << 21) / 48U)
 
 /*
  * The time stamp of the frame is its start ([TRM] 25.10.4.1). Measured: it
