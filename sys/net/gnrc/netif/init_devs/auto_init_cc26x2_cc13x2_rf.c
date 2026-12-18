@@ -18,6 +18,7 @@
 
 #include "log.h"
 #include "net/gnrc/netif/ieee802154.h"
+#include "include/init_devs.h"
 #include "net/netdev/ieee802154_submac.h"
 
 #include "cc26x2_cc13x2_rf.h"
@@ -26,7 +27,7 @@
  * @brief   Define stack parameters for the cc26x2_cc13x2_rf netif thread
  * @{
  */
-#define CC26X2_CC13X2_RF_STACKSIZE          (THREAD_STACKSIZE_DEFAULT)
+#define CC26X2_CC13X2_RF_STACKSIZE          (IEEE802154_STACKSIZE_DEFAULT)
 #ifndef CC26X2_CC13X2_RF_PRIO
 #  define CC26X2_CC13X2_RF_PRIO             (GNRC_NETIF_PRIO)
 #endif
