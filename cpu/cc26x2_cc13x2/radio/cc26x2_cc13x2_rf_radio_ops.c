@@ -1174,9 +1174,7 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
             DEBUG("[cc26x2_cc13x2_rf]: waiting IFS period\n");
             return -EBUSY;
         }
-        /* Not reached through the SubMAC, which goes to idle before and is
-         * refused there. A transmission started now would be hit by the ACK,
-         * or hit it. */
+        /* a transmission started now would be hit by the ACK, or hit it */
         if (_ack_pending()) {
             DEBUG("[cc26x2_cc13x2_rf]: an ACK is pending\n");
             return -EBUSY;
