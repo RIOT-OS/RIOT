@@ -1,3 +1,7 @@
+/*
+ * SPDX-FileCopyrightText: 2026 github-user: ff6f8d68  (discord-user: hexagon_inc) 
+ * SPDX-License-Identifier: MIT-0
+*/
 #include <stdio.h>
 #include <inttypes.h>
 #include <walltime.h>
