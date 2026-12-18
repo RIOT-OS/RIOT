@@ -24,6 +24,7 @@
 
 #include "byteorder.h"
 #include "irq.h"
+#include "kernel_defines.h"
 #include "net/ieee802154/radio.h"
 #include "periph/timer.h"
 #include "random.h"
@@ -101,7 +102,7 @@ static struct {
                              ours is running */
 } _cfg = {
     .promisc  = false,
-    .auto_ack = true,
+    .auto_ack = !IS_ACTIVE(CONFIG_IEEE802154_AUTO_ACK_DISABLE),
     .ifs      = false,
 };
 
@@ -1480,7 +1481,7 @@ static int _set_frame_filter_mode(ieee802154_dev_t *dev, ieee802154_filter_mode_
     switch (mode) {
     case IEEE802154_FILTER_ACCEPT:
         _cfg.promisc = false;
-        _cfg.auto_ack = true;
+        _cfg.auto_ack = !IS_ACTIVE(CONFIG_IEEE802154_AUTO_ACK_DISABLE);
         break;
     case IEEE802154_FILTER_PROMISC:
         _cfg.promisc = true;
