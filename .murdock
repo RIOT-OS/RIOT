@@ -80,7 +80,53 @@ export DLCACHE_DIR=${DLCACHE_DIR:-~/.dlcache}
 export ENABLE_TEST_CACHE=${ENABLE_TEST_CACHE:-1}
 export MURDOCK_REDIS_HOST=${MURDOCK_REDIS_HOST:-127.0.0.1}
 
+# DELETEME: Pretend it's Sunday
+NIGHTLY=1
+NIGHTLY_WEEKDAY=7
+
 NIGHTLY=${NIGHTLY:-0}
+
+# Nightlies alternate the toolchain and libc used for *all* boards by weekday:
+#   Mon: default (GCC, LLVM only for TEST_BOARDS_LLVM_COMPILE)
+#   Tue: GCC + picolibc
+#   Wed: LLVM + default libc
+#   Thu: LLVM + picolibc
+#   Fri: default (for future expansion)
+#   Sat: default (for future expansion)
+#   Sun: GCC and LLVM, each with default libc and picolibc (3-4x)
+#
+# NIGHTLY_TOOLCHAINS: toolchains to build for all boards (empty: default)
+# NIGHTLY_LIBCS:      libcs to build ("default" and/or "picolibc")
+#
+# The weekday is determined once and passed on to the workers via DWQ_ENV, so
+# all jobs of one build agree on it, even if the build runs past midnight.
+# It can be set from the outside (1 = Monday ... 7 = Sunday) to force a
+# specific build matrix.
+NIGHTLY_TOOLCHAINS=""
+NIGHTLY_LIBCS="default"
+if [ "${NIGHTLY}" = 1 ]; then
+    : ${NIGHTLY_WEEKDAY:=$(date +%u)}
+    export NIGHTLY_WEEKDAY
+
+    case "${NIGHTLY_WEEKDAY}" in
+        2)
+            NIGHTLY_TOOLCHAINS="gnu"
+            NIGHTLY_LIBCS="picolibc"
+            ;;
+        3)
+            NIGHTLY_TOOLCHAINS="llvm"
+            NIGHTLY_LIBCS="default"
+            ;;
+        4)
+            NIGHTLY_TOOLCHAINS="llvm"
+            NIGHTLY_LIBCS="picolibc"
+            ;;
+        7)
+            NIGHTLY_TOOLCHAINS="gnu llvm"
+            NIGHTLY_LIBCS="default picolibc"
+            ;;
+    esac
+fi
 
 check_label() {
     local label="${1}"
@@ -137,7 +183,7 @@ fi
 DWQ_ENV="-E BOARDS -E APPS -E NIGHTLY -E RUN_TESTS -E ENABLE_TEST_CACHE
          -E TEST_HASH -E CI_PULL_LABELS -ECI_BASE_BRANCH -ECI_BASE_COMMIT
          -EPKG_USE_MIRROR -EAPPS_CHANGED -EBOARDS_CHANGED -ESTATIC_TESTS
-         -E CI_MURDOCK_PROJECT -EFULL_BUILD -EQUICK_BUILD"
+         -E CI_MURDOCK_PROJECT -EFULL_BUILD -EQUICK_BUILD -ENIGHTLY_WEEKDAY"
 
 if [ ${NIGHTLY} -eq 1 ]; then
     export PKG_USE_MIRROR=0
@@ -276,17 +322,90 @@ get_supported_boards() {
 get_supported_toolchains() {
     local appdir=$1
     local board=$2
-    local toolchains="gnu"
+    local wanted="${NIGHTLY_TOOLCHAINS}"
+    local supported
 
-    if is_in_list "${board}" "${TEST_BOARDS_LLVM_COMPILE}"; then
-        toolchains="$(make -s --no-print-directory -C${appdir} BOARD=${board} \
-                      info-toolchains-supported 2> /dev/null | grep -o -e "llvm" -e "gnu")"
+    if [ -z "${wanted}" ]; then
+        if ! is_in_list "${board}" "${TEST_BOARDS_LLVM_COMPILE}"; then
+            echo gnu
+            return
+        fi
+        wanted="gnu llvm"
     fi
-    echo "${toolchains}"
+
+    # don't silently drop the board if the query fails, let the compile job
+    # show the error instead
+    supported="$(make -s --no-print-directory -C${appdir} BOARD=${board} \
+                 info-toolchains-supported 2> /dev/null)" || supported="${wanted}"
+
+    for toolchain in ${wanted}; do
+        is_in_list "${toolchain}" "${supported}" && echo ${toolchain}
+    done
 }
 
-# given an app dir as parameter, print "$appdir $board:$toolchain" for each
-# supported board and toolchain. Only print for boards in $BOARDS.
+# true if an additional picolibc build of app "$1" for board "$2" makes sense:
+# picolibc must be usable (provided by the board, not blacklisted and not
+# conflicting with other used features) and must not already be used by the
+# default build (e.g., because the board or app requires it).
+picolibc_variant_useful() {
+    local appdir=$1
+    local board=$2
+
+    make -s --no-print-directory -C${appdir} BOARD=${board} \
+        info-features-used 2> /dev/null | grep -q -x picolibc && return 1
+
+    FEATURES_OPTIONAL="${FEATURES_OPTIONAL} picolibc" \
+        make -s --no-print-directory -C${appdir} BOARD=${board} \
+        info-features-used 2> /dev/null | grep -q -x picolibc
+}
+
+# print the build variants of app "$1" for board "$2", one per line, as
+# "$board[--$libc]:$toolchain", e.g., "samr21-xpro:gnu" (default libc) or
+# "samr21-xpro--picolibc:llvm".
+# The libc is appended to the board rather than given as separate field, as
+# the result processing of Murdock only knows about "$board:$toolchain" and
+# only allows "[a-z]+" for the toolchain. No board name contains "--".
+get_build_variants() {
+    local appdir=$1
+    local board=$2
+    local toolchains="$(get_supported_toolchains ${appdir} ${board})"
+    local default=0
+    local picolibc=0
+
+    is_in_list default "${NIGHTLY_LIBCS}" && default=1
+    if is_in_list picolibc "${NIGHTLY_LIBCS}" && \
+       picolibc_variant_useful ${appdir} ${board}; then
+        picolibc=1
+    fi
+
+    for toolchain in ${toolchains}; do
+        [ ${default} -eq 1 ] && echo ${board}:${toolchain}
+        [ ${picolibc} -eq 1 ] && echo ${board}--picolibc:${toolchain}
+    done
+    true
+}
+
+# set up the environment for the libc variant "$1" of a job (empty for the
+# default libc). The libc is also exported as MURDOCK_LIBC, so that test_job()
+# (called by "make test-murdock") can pass it on to the test worker.
+setup_libc() {
+    local libc=$1
+
+    case "${libc}" in
+        "")
+            ;;
+        picolibc)
+            export FEATURES_OPTIONAL="${FEATURES_OPTIONAL} picolibc"
+            export MURDOCK_LIBC=picolibc
+            ;;
+        *)
+            error "$0: unknown libc \"${libc}\""
+            ;;
+    esac
+}
+
+# given an app dir as parameter, print "$appdir $variant" for each supported
+# board and build variant (see get_build_variants()). Only print for boards in $BOARDS.
 # if extra args are given, they will be prepended to each output line.
 get_app_board_toolchain_pairs() {
     local appdir=$1
@@ -303,9 +422,9 @@ get_app_board_toolchain_pairs() {
 
     for board in ${boards}
     do
-        for toolchain in $(get_supported_toolchains $appdir $board)
+        for variant in $(get_build_variants $appdir $board)
         do
-            echo $prefix $appdir $board:$toolchain
+            echo $prefix $appdir $variant
         done
     done | $(_greplist $BOARDS)
 }
@@ -351,11 +470,14 @@ test_cache_put() {
     redis-cli -h ${MURDOCK_REDIS_HOST} set "$1" ok
 }
 
-# compile one app for one board with one toolchain. delete intermediates.
+# compile one app for one board with one toolchain (and optionally a non-default
+# libc). delete intermediates.
 compile() {
     local appdir=$1
-    local board=$(echo $2 | cut -f 1 -d':')
-    local toolchain=$(echo $2 | cut -f 2 -d':')
+    local target=${2%%:*}
+    local board=${target%%--*}
+    local toolchain=${2#*:}
+    local libc=$(echo ${target} | sed -n 's/^.*--//p')
 
     [ "$board" = "makefile_broken" ] && {
         echo "$0: There seems to be a problem in \"$appdir\" while getting supported boards!"
@@ -375,8 +497,10 @@ compile() {
     print_worker
 
     # sanity checks
-    [ $# -ne 2 ] && error "$0: compile: invalid parameters (expected \$appdir \$board:\$toolchain)"
+    [ $# -ne 2 ] && error "$0: compile: invalid parameters (expected \$appdir \$board[--\$libc]:\$toolchain)"
     [ ! -d "$appdir" ] && error "$0: compile: error: application directory \"$appdir\" doesn't exist"
+
+    setup_libc "${libc}"
 
     # use our checkout as ccache temporary folder.
     # On CI, this is a tmpfs, so using that instead of the `/cache/.ccache` volume
@@ -413,7 +537,7 @@ compile() {
                     # properly categorize the job result.
                     EMULATE=${EMULATED} BOARD=$board TOOLCHAIN=$toolchain \
                         dwq-localjob \
-                        --command-override "./.murdock run_test ${appdir} ${board}:${toolchain}" \
+                        --command-override "./.murdock run_test ${appdir} ${2}" \
                         -- make -C${appdir} test
                 elif is_in_list "$board" "$TEST_BOARDS_AVAILABLE"; then
                     echo "-- test_hash=$test_hash"
@@ -444,6 +568,9 @@ test_job() {
     local appdir=$1
     local board=$(echo $2 | cut -f 1 -d':')
     local toolchain=$(echo $2 | cut -f 2 -d':')
+    # "make test-murdock" only passes "$board:$toolchain", the libc variant is
+    # passed via environment from compile()
+    local variant="${board}${MURDOCK_LIBC:+--${MURDOCK_LIBC}}:${toolchain}"
 
     # this points to the dwq checkout root folder
     local basedir="$(pwd)"
@@ -470,19 +597,23 @@ test_job() {
         --queue ${TEST_QUEUE:-$board} \
         --maxfail 1 \
         $files \
-        "./.murdock run_test $appdir $board:$toolchain"
+        "./.murdock run_test $appdir $variant"
 }
 
 run_test() {
     local appdir=$1
-    local board=$(echo $2 | cut -f 1 -d':')
-    local toolchain=$(echo $2 | cut -f 2 -d':')
+    local target=${2%%:*}
+    local board=${target%%--*}
+    local toolchain=${2#*:}
+    local libc=$(echo ${target} | sed -n 's/^.*--//p')
 
     # set build directory to match the builder
     export BINDIR="$(pwd)/build"
 
+    setup_libc "${libc}"
+
     print_worker
-    echo "-- executing tests for $appdir on $board (compiled with $toolchain toolchain):"
+    echo "-- executing tests for $appdir on $board (compiled with $toolchain toolchain${libc:+ and ${libc}}):"
     hook run_test_pre
 
     # do flashing and building of termdeps simultaneously
