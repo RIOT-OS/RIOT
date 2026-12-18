@@ -95,8 +95,8 @@ An example can be found in
 
 ## Pseudomodules
 
-Pseudomodules are modules that are not static libraries, i.e. do not generate a
-`<module name>.a` file.
+Pseudomodules are modules that do not have their own object directory, i.e. no
+`bin/<board>/<module name>/` is created for them.
 
 To create a pseudomodule just add its name to `makefiles/pseudomodules.inc.mk`
 with `PSEUDOMODULES += <modulename>` in alphabetical order.
@@ -109,10 +109,10 @@ dependencies to other modules or information to the code base via the
 `MODULE_<MODULENAME>` macro.
 
 Pseudomodules with source code exist under a "real" `MODULE` since they will
-generate a `<pseudomodule_name>.o` file grouped under that `MODULE`s
-`<module_name>.a` file.
+generate a `<pseudomodule_name>.o` file placed in that `MODULE`s
+`bin/<board>/<module_name>/` directory.
 
-These modules appear in RIOT under two forms:
+These modules appear in RIOT in two forms:
 
 1. Conditionally included source files:
 
@@ -150,7 +150,7 @@ See `sys/net/ble/skald` for an example in code.
 </FileTree>
 
 ```makefile
-# make all code end up in "foo_bar.a", this can be any name
+# make all code end up in "bin/<board>/foo_bar/", this can be any name
 MODULE := foo_bar
 
 # ensure that "foo_ham" or "bar_foo_ham" builds "foo_ham.c".
