@@ -1525,7 +1525,8 @@ static const ieee802154_radio_ops_t cc26x2_cc13x2_rf_ops = {
           | IEEE802154_CAP_IRQ_ACK_TIMEOUT
           | IEEE802154_CAP_IRQ_TX_DONE
           | IEEE802154_CAP_IRQ_CCA_DONE
-          | IEEE802154_CAP_PHY_MR_FSK,
+          | IEEE802154_CAP_PHY_MR_FSK
+          | IEEE802154_CAP_REG_RETENTION,
 
     .write = _write,
     .read = _read,
