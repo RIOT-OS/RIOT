@@ -8,8 +8,8 @@ see the documentation of `sys/stdio_nimble` in
 
 **Note:** `make term` and `make test-with-config` will open two different types of terminals.
 - When calling `make term` then a terminal will communicate with the board
-via UART. Due to the nature of `stdio_nimble` the board won't respond to input
-coming from here)
+via UART. `stdio_nimble_debug` mirrors the shell to the UART and also prints
+the BLE events there, so this can be used to watch the test.
 - When calling `make test-with-config` then picocom will communicate with the board via the
 given virtual serial port
 
