@@ -22,6 +22,7 @@
 #include "assert.h"
 #include "irq.h"
 #include "sched.h"
+#include "smp.h"
 #include "thread.h"
 
 #ifdef PICOLIBC_TLS
@@ -346,6 +347,13 @@ kernel_pid_t thread_create(char *stack, int stacksize, uint8_t priority,
 
     thread->priority = priority;
     thread->status = STATUS_STOPPED;
+
+#if IS_USED(MODULE_CORE_SMP)
+    /* threads are pinned to core 0 unless they are explicitly marked as safe
+     * to run in parallel to all others */
+    thread->core_mask = (flags & THREAD_CREATE_SMP) ? SMP_CORE_MASK_ALL : 1;
+    thread->core = -1;
+#endif
 
     thread->rq_entry.next = NULL;
 

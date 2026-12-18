@@ -61,6 +61,11 @@
  *   caller deadlocks on multi-core systems.
  * - When holding multiple spin locks at once, always take them in the same
  *   order and release them in reverse order.
+ * - Do not call @ref irq_disable or kernel functions using it (e.g.
+ *   @ref mutex_unlock, @ref thread_flags_set, @ref msg_send) while holding a
+ *   spin lock. Release the lock first. On multi-core systems, interrupt
+ *   service routines run holding the big kernel lock (see @ref core_smp), so
+ *   the opposite lock order deadlocks.
  * - Protect an object either consistently with a spin lock or consistently
  *   with @ref irq_disable. A spin lock does not exclude code that only
  *   disables interrupts on another CPU core.
@@ -75,6 +80,7 @@
 
 #include "irq.h"
 #include "modules.h"
+#include "smp.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -89,7 +95,9 @@ extern "C" {
  *
  * @note    The contents are private.
  */
-#if defined(__cplusplus) || IS_USED(MODULE_CPP) || DOXYGEN
+#if IS_USED(MODULE_CORE_SMP) && !DOXYGEN
+typedef smp_raw_spin_t spin_lock_t;
+#elif defined(__cplusplus) || IS_USED(MODULE_CPP) || DOXYGEN
 /* An empty struct has size 0 in C but size 1 in C++, which would make C and
  * C++ code disagree on the layout of structures embedding a spin lock. Add a
  * dummy member if C++ is used anywhere in the application. */
@@ -107,7 +115,11 @@ __extension__ typedef struct { } spin_lock_t;
  */
 static inline void spin_lock_init(spin_lock_t *lock)
 {
+#if IS_USED(MODULE_CORE_SMP)
+    smp_raw_spin_unlock(lock);
+#else
     (void)lock;
+#endif
 }
 
 /**
@@ -119,8 +131,14 @@ static inline void spin_lock_init(spin_lock_t *lock)
  */
 static inline unsigned spin_lock_irqsave(spin_lock_t *lock)
 {
+#if IS_USED(MODULE_CORE_SMP)
+    unsigned state = irq_local_disable();
+    smp_raw_spin_lock(lock);
+    return state;
+#else
     (void)lock;
     return irq_disable();
+#endif
 }
 
 /**
@@ -132,8 +150,13 @@ static inline unsigned spin_lock_irqsave(spin_lock_t *lock)
  */
 static inline void spin_unlock_irqrestore(spin_lock_t *lock, unsigned irq_state)
 {
+#if IS_USED(MODULE_CORE_SMP)
+    smp_raw_spin_unlock(lock);
+    irq_local_restore(irq_state);
+#else
     (void)lock;
     irq_restore(irq_state);
+#endif
 }
 
 #ifdef __cplusplus

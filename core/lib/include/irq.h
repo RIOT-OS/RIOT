@@ -33,6 +33,7 @@
 
 #include <stdbool.h>
 #include "cpu_conf.h"
+#include "modules.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -44,6 +45,7 @@ extern "C" {
 #  define MAYBE_INLINE
 #endif /* IRQ_API_INLINED */
 
+#if !IS_USED(MODULE_CORE_SMP) || defined(DOXYGEN)
 #ifndef IRQ_API_INLINED
 /**
  * @brief   This function sets the IRQ disable bit in the status register
@@ -119,8 +121,12 @@ MAYBE_INLINE bool irq_is_in(void);
  * registers) that only need to keep the calling core from being interrupted,
  * but do not access data shared with other threads.
  *
- * @note    These are macros, as some architectures include this header
- *          before defining @ref irq_disable and friends.
+ * With the module `core_smp`, the architecture implements them, and
+ * @ref irq_disable and friends are implemented on top of them, see
+ * @ref core_smp.
+ *
+ * @note    Without `core_smp`, these are macros, as some architectures
+ *          include this header before defining @ref irq_disable and friends.
  * @{
  */
 /**
@@ -152,6 +158,26 @@ MAYBE_INLINE bool irq_is_in(void);
  */
 #define irq_local_is_enabled()      irq_is_enabled()
 /** @} */
+
+#else /* MODULE_CORE_SMP */
+
+/* With core_smp, the architecture implements the irq_local_*() functions
+ * and irq_is_in(), the core implements the rest on top of them. */
+unsigned irq_disable(void);
+unsigned irq_enable(void);
+void irq_restore(unsigned state);
+bool irq_is_enabled(void);
+
+#  ifdef IRQ_API_INLINED
+#    include "irq_arch.h" /* IWYU pragma: export */
+#  else
+unsigned irq_local_disable(void);
+unsigned irq_local_enable(void);
+void irq_local_restore(unsigned state);
+bool irq_local_is_enabled(void);
+bool irq_is_in(void);
+#  endif
+#endif /* MODULE_CORE_SMP */
 
 #ifdef __cplusplus
 }
