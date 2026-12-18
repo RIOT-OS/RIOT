@@ -189,7 +189,7 @@ void cc26x2_cc13x2_rf_internal_init(void)
     rf_cmd_prop_rx_ack.queue = &_rx_queue;
     rf_cmd_prop_rx_ack.output = &_rx_output;
 
-    uint64_t default_freq = cc26x2_cc13x2_rf_chan_freq(CC26X2_CC13X2_RF_CHAN_MIN);
+    uint32_t default_freq = cc26x2_cc13x2_rf_chan_freq(CC26X2_CC13X2_RF_CHAN_MIN);
     cc26x2_cc13x2_rf_freq_convert(default_freq,
                                   &rf_cmd_fs.frequency,
                                   &rf_cmd_fs.fract_freq);
@@ -978,7 +978,7 @@ int cc26x2_cc13x2_rf_change_chan(uint16_t channel)
         return -EINVAL;
     }
 
-    uint64_t new_freq  = cc26x2_cc13x2_rf_chan_freq(channel);
+    uint32_t new_freq = cc26x2_cc13x2_rf_chan_freq(channel);
     cc26x2_cc13x2_rf_freq_convert(new_freq,
                                   &rf_cmd_fs.frequency,
                                   &rf_cmd_fs.fract_freq);

@@ -529,12 +529,10 @@ static inline bool cc26x2_cc13x2_rf_chan_is_valid(uint16_t chan)
  *
  * @return  the frequency in Hz
  */
-static inline uint64_t cc26x2_cc13x2_rf_chan_freq(uint16_t chan)
+static inline uint32_t cc26x2_cc13x2_rf_chan_freq(uint16_t chan)
 {
-    const uint64_t chan_center_freq0 = CC26X2_CC13X2_RF_CHAN_CENTER_FREQ0;
-    const uint64_t spacing = CC26X2_CC13X2_RF_CHAN_SPACING;
-
-    return chan_center_freq0 + (chan * spacing);
+    return (uint32_t)CC26X2_CC13X2_RF_CHAN_CENTER_FREQ0 +
+           (uint32_t)chan * (uint32_t)CC26X2_CC13X2_RF_CHAN_SPACING;
 }
 
 /**
@@ -544,7 +542,7 @@ static inline uint64_t cc26x2_cc13x2_rf_chan_freq(uint16_t chan)
  * @param[out]  freq        its whole MHz
  * @param[out]  fract       the rest, in steps of 1/65536 MHz
  */
-static inline void cc26x2_cc13x2_rf_freq_convert(uint64_t new_freq,
+static inline void cc26x2_cc13x2_rf_freq_convert(uint32_t new_freq,
                                                  uint16_t *freq,
                                                  uint16_t *fract)
 {
@@ -553,9 +551,9 @@ static inline void cc26x2_cc13x2_rf_freq_convert(uint64_t new_freq,
 
     /* what is left over goes into the fractional part: the synthesizer is
      * tuned to (freq + fract / 0x10000) MHz, which is new_freq or very
-     * close to it (SWCU185G, 25.3.3.1.5) */
-    const uint64_t diff = new_freq - ((*freq) * MHZ(1));
-    *fract = (uint16_t)((diff * 0x10000) / 1000000);
+     * close to it ([TRM] 25.3.3.1.5); the product needs 64 bits */
+    const uint32_t diff = new_freq - ((uint32_t)*freq * MHZ(1));
+    *fract = (uint16_t)(((uint64_t)diff * 0x10000) / MHZ(1));
 }
 
 /**
