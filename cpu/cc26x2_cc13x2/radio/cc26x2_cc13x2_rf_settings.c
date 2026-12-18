@@ -1182,12 +1182,10 @@ static uint32_t _symbol_ns(const fsk_mode_t *mode)
  */
 static uint32_t _ack_wait_us(const fsk_mode_t *mode)
 {
-    const uint32_t backoff_period_us = IEEE802154G_ATURNAROUNDTIME_US
-                                     + CC26X2_CC13X2_RF_CCA_DURATION_US;
     const uint32_t shr_symbols = (ieee802154_mr_fsk_plen(mode->srate) * 8U
                                   + (SYNC_WORD_BITS / 8U)) * 8U;
 
-    return backoff_period_us + IEEE802154G_ATURNAROUNDTIME_US
+    return CC26X2_CC13X2_RF_BACKOFF_PERIOD_US + IEEE802154G_ATURNAROUNDTIME_US
            + (shr_symbols * _symbol_ns(mode) + 999U) / 1000U;
 }
 

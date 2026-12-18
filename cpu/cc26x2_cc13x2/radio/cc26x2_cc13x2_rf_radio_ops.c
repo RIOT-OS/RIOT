@@ -77,18 +77,6 @@
 #define IFS_US              (1000U)
 
 /**
- * @brief   Backoff period of CSMA-CA, in microseconds
- *
- * IEEE Std 802.15.4-2024, 6.3.2.1 and Table 8-36: macUnitBackoffPeriod is
- * aTurnaroundTime plus phyCcaDuration, 1 ms and 8 symbol periods of 20 us
- * for the SUN FSK PHY in the bands of this driver. It is the period the
- * SubMAC uses when it does the backoffs.
- */
-#define CSMA_BACKOFF_PERIOD_US  (IEEE802154G_ATURNAROUNDTIME_US + \
-                                 IEEE802154_CCA_DURATION_IN_SYMBOLS * \
-                                 IEEE802154_MR_FSK_SYMBOL_TIME_US)
-
-/**
  * @name    Range of the LQI
  *
  * The RF Core only reports the RSSI of a received frame in this mode, so the
@@ -674,7 +662,7 @@ static void _csma_backoff(void)
 
     _csma_due = false;
     _restore_rx();
-    ztimer_set(ZTIMER_USEC, &_csma_timer, periods * CSMA_BACKOFF_PERIOD_US);
+    ztimer_set(ZTIMER_USEC, &_csma_timer, periods * CC26X2_CC13X2_RF_BACKOFF_PERIOD_US);
 }
 
 /* The CCA found a busy channel, or a frame was coming in when it was due */

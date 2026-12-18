@@ -473,6 +473,17 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
 #define CC26X2_CC13X2_RF_CCA_DURATION_US    (160U)
 
 /**
+ * @brief   Backoff period of CSMA-CA, in microseconds
+ *
+ * IEEE Std 802.15.4-2024, 6.3.2.1 and Table 8-36: macUnitBackoffPeriod is
+ * aTurnaroundTime plus phyCcaDuration, 1 ms and 160 us for the SUN FSK PHY in
+ * the bands of this driver. It is the period the SubMAC uses when it does the
+ * backoffs.
+ */
+#define CC26X2_CC13X2_RF_BACKOFF_PERIOD_US  (IEEE802154G_ATURNAROUNDTIME_US + \
+                                             CC26X2_CC13X2_RF_CCA_DURATION_US)
+
+/**
  * @brief   Check that a channel number is one of the selected band
  *
  * @param[in]   chan    channel number
