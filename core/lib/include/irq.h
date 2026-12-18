@@ -106,6 +106,53 @@ MAYBE_INLINE bool irq_is_in(void);
 #  include "irq_arch.h" /* IWYU pragma: export */
 #endif                  /* IRQ_API_INLINED */
 
+/**
+ * @name    Interrupt control of the calling CPU core only
+ *
+ * On single-core systems, these are identical to @ref irq_disable,
+ * @ref irq_enable, @ref irq_restore and @ref irq_is_enabled.
+ *
+ * On multi-core systems, @ref irq_disable additionally has to exclude all
+ * other cores from the kernel. The functions below only change the interrupt
+ * state of the calling core and thus stay as cheap as on single-core systems.
+ * Use them for timing critical sequences (e.g. accessing timing sensitive
+ * registers) that only need to keep the calling core from being interrupted,
+ * but do not access data shared with other threads.
+ *
+ * @note    These are macros, as some architectures include this header
+ *          before defining @ref irq_disable and friends.
+ * @{
+ */
+/**
+ * @brief   Disable interrupts on the calling CPU core only
+ *
+ * @return  State to pass to @ref irq_local_restore
+ */
+#define irq_local_disable()         irq_disable()
+
+/**
+ * @brief   Enable interrupts on the calling CPU core only
+ *
+ * @return  State to pass to @ref irq_local_restore
+ */
+#define irq_local_enable()          irq_enable()
+
+/**
+ * @brief   Restore the interrupt state of the calling CPU core
+ *
+ * @param[in]   state   return value of @ref irq_local_disable or
+ *                      @ref irq_local_enable
+ */
+#define irq_local_restore(state)    irq_restore(state)
+
+/**
+ * @brief   Test if interrupts are enabled on the calling CPU core
+ *
+ * @return  true if interrupts are enabled on the calling core
+ */
+#define irq_local_is_enabled()      irq_is_enabled()
+/** @} */
+
 #ifdef __cplusplus
 }
 #endif
