@@ -531,6 +531,11 @@ bool cc26x2_cc13x2_rf_rx_has_ended(void)
     return !_rx_is_on();
 }
 
+bool cc26x2_cc13x2_rf_rx_receiving(void)
+{
+    return _rx_submitted && _rx_entry_busy();
+}
+
 /**
  * @brief   Longest wait for the first RSSI value of a receiver that has just
  *          started, in microseconds

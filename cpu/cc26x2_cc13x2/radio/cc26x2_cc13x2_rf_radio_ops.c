@@ -457,7 +457,11 @@ static bool _ack_pending(void)
     return _tx_state == TX_STATE_TX_ACK;
 }
 
-/* Whether the end of a transmission or of a CCA is awaited */
+/*
+ * Whether the end of a transmission or of a CCA is awaited. LAST_COMMAND_DONE
+ * is only disabled when nothing awaits it, also on paths where nothing can: an
+ * operation that misses its interrupt never ends, and the radio stays deaf.
+ */
 static bool _op_pending(void)
 {
     return _tx_running() || _cca_pending;
@@ -571,7 +575,10 @@ static void _ack_send(ieee802154_dev_t *dev, uint32_t start_time)
     if (cc26x2_cc13x2_rf_request_transmit_ack(start_time) != 0) {
         /* the ACK is lost, the frame is indicated all the same */
         DEBUG("[cc26x2_cc13x2_rf]: failed to transmit the ACK\n");
-        RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
+        _tx_state = TX_STATE_IDLE;
+        if (!_op_pending()) {
+            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
+        }
         _ack_done(dev, -EIO);
     }
 }
@@ -627,8 +634,10 @@ static int _tx_submit(bool cca)
 
     if ((res = cc26x2_cc13x2_rf_request_transmit(_tx_cca, _tx_wait_ack)) != 0) {
         DEBUG("[cc26x2_cc13x2_rf]: failed to transmit\n");
-        RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
         _tx_state = TX_STATE_IDLE;
+        if (!_op_pending()) {
+            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
+        }
         _restore_rx();
     }
 
@@ -1036,6 +1045,100 @@ static int _off(ieee802154_dev_t *dev)
     return 0;
 }
 
+/*
+ * Whether the channel is busy for a CCA without a measurement: a frame is
+ * being received, or has just come in and its interrupt is still to be
+ * served, or its ACK is due. IEEE Std 802.15.4-2024, 11.2.8: "if a request
+ * to perform CCA is received by the PHY during reception of a PPDU, CCA
+ * shall report a busy medium".
+ */
+static bool _rx_busy_or_ack_due(void)
+{
+    return _ack_pending() || cc26x2_cc13x2_rf_rx_receiving() ||
+           (cc26x2_cc13x2_rf_rx_next() != NULL);
+}
+
+/*
+ * Drops a CCA that runs as CMD_PROP_CS, for a forced state change, which
+ * "aborts any ongoing operation" (radio HAL). No confirmation follows.
+ */
+static void _cca_abort(void)
+{
+    if (_cca_pending) {
+        cc26x2_cc13x2_rfc_abort_cmd(&rf_cmd_prop_cs.status);
+        _cca_pending = false;
+        if (!_op_pending()) {
+            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
+        }
+    }
+}
+
+/*
+ * CCA mode 1 (IEEE Std 802.15.4-2024, 11.2.8), in the order of
+ * at86rf215_cca(): a reception or a due ACK makes the channel busy without a
+ * measurement. While the receiver runs, the CCA is its own, see
+ * cc26x2_cc13x2_rf_rx_cca(), and RX goes on; otherwise the RF Core senses
+ * the carrier with CMD_PROP_CS. The result is decided with the interrupts
+ * off: a frame may come in or end during the measurement, and its ACK be
+ * scheduled.
+ */
+static int _request_cca(void)
+{
+    unsigned key;
+    int res;
+
+    /* one radio operation command at a time ([TRM] 25.3.2.5) */
+    if ((_tx_state == TX_STATE_TX) || _csma_active || _cca_pending) {
+        return -EBUSY;
+    }
+
+    key = irq_disable();
+    _cca_result = CCA_RESULT_NONE;
+    if (_rx_busy_or_ack_due()) {
+        _cca_result = CCA_RESULT_BUSY;
+        _notify(IEEE802154_RADIO_CONFIRM_CCA);
+        irq_restore(key);
+        return 0;
+    }
+    irq_restore(key);
+
+    res = cc26x2_cc13x2_rf_rx_cca();
+
+    key = irq_disable();
+    if ((res > 0) || _rx_busy_or_ack_due() || (_rx_stop_unless_receiving() != 0)) {
+        _cca_result = CCA_RESULT_BUSY;
+    }
+    else if (res == 0) {
+        /* clear; the check for a reception has ended RX */
+        _cca_result = CCA_RESULT_IDLE;
+        _restore_rx();
+    }
+    if (_cca_result != CCA_RESULT_NONE) {
+        _notify(IEEE802154_RADIO_CONFIRM_CCA);
+        irq_restore(key);
+        return 0;
+    }
+
+    /* The receiver is off: the RF Core senses the carrier with a radio
+     * operation command of its own. */
+    _state = STATE_IDLE;
+    _cca_pending = true;
+    RFC_DBELL_NONBUF->RFCPEIFG = ~CPE_IRQ_LAST_COMMAND_DONE;
+    RFC_DBELL_NONBUF->RFCPEIEN |= CPE_IRQ_LAST_COMMAND_DONE;
+
+    res = cc26x2_cc13x2_rf_request_cca();
+    if (res != 0) {
+        _cca_pending = false;
+        if (!_op_pending()) {
+            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
+        }
+        _restore_rx();
+    }
+    irq_restore(key);
+
+    return res;
+}
+
 static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
 {
     (void)dev;
@@ -1044,6 +1147,11 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
 
     switch (op) {
     case IEEE802154_HAL_OP_TRANSMIT:
+        if (_cca_pending) {
+            /* the carrier sense of a CCA runs: one radio operation command
+             * at a time ([TRM] 25.3.2.5) */
+            return -EBUSY;
+        }
         if (_csma_conf.retries > 0) {
             /* CSMA-CA: the frame goes out after a backoff and a CCA. The
              * ACK of a received frame and the IFS do not hold the request
@@ -1095,8 +1203,9 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
 
         key = irq_disable();
         _rx_enabled = true;
-        if (_ack_pending()) {
-            /* RX is started again when the ACK has been sent */
+        if (_ack_pending() || _cca_pending) {
+            /* RX is started again when the ACK has been sent or the carrier
+             * sense of the CCA has ended */
             _state = STATE_RX;
             irq_restore(key);
             break;
@@ -1132,10 +1241,11 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
             _csma_cancel();
             _rx_abort();
             _ack_stop();
+            _cca_abort();
         }
-        else if (_ack_pending()) {
-            /* a frame was received and its ACK is not out yet: as busy as
-             * while the frame was coming in */
+        else if (_ack_pending() || _cca_pending) {
+            /* a frame was received and its ACK is not out yet, or the
+             * carrier sense of a CCA runs: as busy as during a reception */
             irq_restore(key);
             return -EBUSY;
         }
@@ -1152,43 +1262,7 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
         break;
     }
     case IEEE802154_HAL_OP_CCA:
-        if ((_tx_state == TX_STATE_TX) || _csma_active) {
-            return -EBUSY;
-        }
-        /*
-         * While the receiver runs the CCA is its own, see
-         * cc26x2_cc13x2_rf_rx_cca(). The channel is also busy during the
-         * reception of a frame, which may be below the threshold, and until
-         * its ACK has been sent. RX goes on in all these cases.
-         */
-        res = _ack_pending() ? 1 : cc26x2_cc13x2_rf_rx_cca();
-        if ((res > 0) || (_rx_stop_unless_receiving() != 0)) {
-            _cca_result = CCA_RESULT_BUSY;
-            _notify(IEEE802154_RADIO_CONFIRM_CCA);
-            return 0;
-        }
-        if (res == 0) {
-            /* clear; the check for a reception has ended RX */
-            _cca_result = CCA_RESULT_IDLE;
-            _restore_rx();
-            _notify(IEEE802154_RADIO_CONFIRM_CCA);
-            return 0;
-        }
-        /* The receiver is off: the RF Core senses the carrier with a radio
-         * operation command of its own. */
-        _state = STATE_IDLE;
-        _cca_result = CCA_RESULT_NONE;
-        _cca_pending = true;
-        RFC_DBELL_NONBUF->RFCPEIFG = ~CPE_IRQ_LAST_COMMAND_DONE;
-        RFC_DBELL_NONBUF->RFCPEIEN |= CPE_IRQ_LAST_COMMAND_DONE;
-
-        if ((res = cc26x2_cc13x2_rf_request_cca()) != 0) {
-            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
-            _cca_pending = false;
-            _restore_rx();
-            return res;
-        }
-        break;
+        return _request_cca();
     default:
         assert(false);
         return -ENOTSUP;
@@ -1234,7 +1308,9 @@ static int _confirm_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
         }
         return res;
     case IEEE802154_HAL_OP_SET_RX:
-        return _state == STATE_RX ? 0 : -EAGAIN;
+        /* RX runs again once the ACK is out or the carrier sense has ended */
+        return (_state == STATE_RX && !_ack_pending() &&
+                !_cca_pending) ? 0 : -EAGAIN;
     case IEEE802154_HAL_OP_SET_IDLE:
         return (_state == STATE_IDLE && _tx_state == TX_STATE_IDLE) ? 0 : -EAGAIN;
     case IEEE802154_HAL_OP_CCA:

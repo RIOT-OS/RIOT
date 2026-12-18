@@ -704,6 +704,17 @@ void cc26x2_cc13x2_rf_rx_stop(void);
 int cc26x2_cc13x2_rf_rx_stop_unless_receiving(void);
 
 /**
+ * @brief   Check whether a frame is being received
+ *
+ * The receiver runs and its current RX entry is being written, from shortly
+ * after the sync word until the end of the frame.
+ *
+ * @retval  true if a frame is being received
+ * @retval  false otherwise
+ */
+bool cc26x2_cc13x2_rf_rx_receiving(void);
+
+/**
  * @brief   Check whether RX is off, also when it has ended by itself
  *
  * @retval  true if the receive command is not running
