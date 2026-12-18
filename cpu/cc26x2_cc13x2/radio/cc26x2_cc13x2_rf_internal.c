@@ -162,10 +162,7 @@ void cc26x2_cc13x2_rf_internal_init(void)
 {
     cc26x2_cc13x2_rf_settings_init();
 
-    /* Initialize data entries as general, with a length field of 2 bytes
-     * (uint16_t) and the correct RX buffer size */
     for (unsigned i = 0; i < CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF; i++) {
-        /* an RX buffer starts with its rfc_data_entry_t structure */
         rfc_data_entry_t *entry = &_rx_buf[i].entry;
 
         entry->status = RFC_DATA_ENTRY_PENDING;
