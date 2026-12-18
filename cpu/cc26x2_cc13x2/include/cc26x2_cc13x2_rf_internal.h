@@ -24,7 +24,6 @@
 #include <stddef.h>
 
 #include "cpu.h"
-#include "net/eui64.h"
 #include "iolist.h"
 #include "macros/units.h"
 #include "net/ieee802154.h"

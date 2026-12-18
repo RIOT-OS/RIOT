@@ -23,7 +23,6 @@
 #include <errno.h>
 #include <inttypes.h>
 #include <stdalign.h>
-#include <string.h>
 
 #include "cc26x2_cc13x2_rf_internal.h"
 #include "cc26x2_cc13x2_rfc.h"
