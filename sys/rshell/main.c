@@ -10,9 +10,7 @@
  * @file
  * @brief       nice decorative shell inspired by neofetch
  *
- * @author      Kaspar Schleiser <kaspar@schleiser.de>
- * @author      Oliver Hahm <oliver.hahm@inria.fr>
- * @author      Ludwig Knüpfer <ludwig.knuepfer@fu-berlin.de>
+ * @author      2026 github-user: ff6f8d68  (discord-user: hexagon_inc)
  *
  * @}
  */
