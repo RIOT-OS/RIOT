@@ -124,10 +124,7 @@ all apps need to be rebuild.
   (e.g. because a module was deleted), the classification will fail. This
   results in a full CI run, but this is the desired behavior anyway.
 - Right now, any change in a module that is not a board, or in any package, will
-  result in a full CI run. Maybe the KConfig migration will make it easier to
-  get efficiently get a full list of applications depending on any given module,
-  so that fast CI runs can also be performed when modules and/or packages are
-  changed.
+  result in a full CI run.
 
 [static_tests.sh]: ./static_tests.sh
 [Github annotations]: https://github.blog/2018-12-14-introducing-check-runs-and-annotations/
