@@ -1212,6 +1212,7 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
             return -EBUSY;
         }
 
+        /* an interrupt between the steps must not start an ACK unseen */
         key = irq_disable();
         _rx_enabled = true;
         if (_ack_pending() || _cca_pending) {
@@ -1221,20 +1222,18 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
             irq_restore(key);
             break;
         }
-        irq_restore(key);
 
-        _tx_state = TX_STATE_IDLE;
         /* -ENOBUFS: every RX entry holds a frame that waits to be read.
          * RX is started when the upper layer has read one and asks again. */
         res = cc26x2_cc13x2_rf_rx_start();
         if ((res != 0) && (res != -ENOBUFS)) {
             _rx_enabled = false;
             _state = STATE_IDLE;
+            irq_restore(key);
             return res;
         }
         _state = STATE_RX;
         /* a frame that was kept while the upper layer could not take it */
-        key = irq_disable();
         if (!_rx_open && (cc26x2_cc13x2_rf_recv() != NULL)) {
             _rx_open = true;
             _notify(IEEE802154_RADIO_INDICATION_RX_DONE);
