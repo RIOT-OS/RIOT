@@ -851,7 +851,7 @@ static void _cca_done(ieee802154_dev_t *dev)
  *   cc26x2_cc13x2_rf_confirm_on(), and stays enabled.
  * - LAST_COMMAND_DONE (bit 1): a radio operation command, or the last one of
  *   a chain, has ended ([TRM] 25.3.2.5). It is only enabled while a TX or
- *   a CCA is pending.
+ *   a CCA is pending, or while RX is stopping.
  *
  * A flag is set in RFCPEIFG even if it is not enabled in RFCPEIEN, so both
  * registers are checked. Flags are cleared by writing 0 to their bit, with a
