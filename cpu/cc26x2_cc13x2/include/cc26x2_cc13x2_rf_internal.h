@@ -915,8 +915,9 @@ int cc26x2_cc13x2_rf_tx_chain_state(bool cca, bool wait_ack);
 /**
  * @brief   Time at which the ACK of a received frame starts
  *
- * The ACK is on the air AIFS after the last symbol of the frame, 1 ms for the
- * SUN PHYs, in the current MR-FSK mode.
+ * The ACK is on the air AIFS after the last symbol of the frame (IEEE Std
+ * 802.15.4-2024, 6.6.3.3 and 11.2.3), 1 ms for the SUN PHYs, in the current
+ * MR-FSK mode.
  *
  * @param[in]   rx_time     RAT time stamp the RF Core appended to the frame
  * @param[in]   frame_len   Frame Length field of the PHR of the frame: the

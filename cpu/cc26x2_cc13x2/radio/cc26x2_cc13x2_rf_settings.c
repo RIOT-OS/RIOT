@@ -1281,9 +1281,6 @@ void cc26x2_cc13x2_rf_settings_init(void)
 #define RAT_TICKS_X_RATE_WORD   (RFC_RAT_TICKS_PER_US * 15U * (1UL << 21) / 48U)
 
 /*
- * The ACK starts AIFS after the last symbol of the frame, at the air
- * interface (IEEE Std 802.15.4-2024, 6.6.3.3 and 11.2.3).
- *
  * The time stamp of the frame is its start ([TRM] 25.10.4.1). Measured: it
  * is counted back from the sync word with the preamble of the setup, not the
  * one the sender used. The last symbol of the frame then comes that
@@ -1350,15 +1347,12 @@ int cc26x2_cc13x2_rf_set_fsk_mode(ieee802154_mr_fsk_srate_t srate, uint8_t mod_i
 }
 
 /*
- * Sets the TX power.
- *
  * Standard PA, immediate command CMD_SET_TX_POWER ([TRM] 25.3.3.2.16):
  *
  * - `tx_power` packs the PA settings: IB in bits 0-5, GC in bits 6-7, boost
  *   in bit 8 and the temperature coefficient in bits 9-15, the layout of
  *   RF_TxPowerTable_DEFAULT_PA_ENTRY() in [SDK] and of
  *   CC26X2_CC13X2_RF_PA_ENTRY() here.
- * - The new value is used from the next frame on.
  *
  * 20 dBm PA of the "P" devices, used for a power above the table of the
  * standard PA when the board has it for this band and

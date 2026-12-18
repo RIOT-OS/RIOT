@@ -230,8 +230,7 @@ static int _setup_result(uint16_t status, uint16_t done_ok)
  * If a command of the chain ends with an error its result is ABORT, the rest
  * of the chain is not run and LAST_COMMAND_DONE is raised all the same
  * ([TRM] 25.3.2.5.2). So the status field of each command is checked before
- * the radio is reported as on. After a failed setup the RF Core stays on, and
- * a later successful cc26x2_cc13x2_rf_change_chan() completes the start.
+ * the radio is reported as on.
  */
 int cc26x2_cc13x2_rf_confirm_on(void)
 {
@@ -290,10 +289,6 @@ int cc26x2_cc13x2_rf_confirm_on(void)
 }
 
 /*
- * Switches the radio off. Mode, channel and TX power stay in the command
- * structures, so the next cc26x2_cc13x2_rf_request_on() brings the radio
- * back as it was.
- *
  * 1. End the receive command, if it runs.
  * 2. CMD_FS_POWERDOWN, then CMD_SYNC_STOP_RAT, see their structures. The
  *    returned `rat0` is stored for the next CMD_SYNC_START_RAT.
