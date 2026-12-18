@@ -135,7 +135,8 @@ Test* tests_psa_persistent_single_key_storage(void)
         new_TestFixture(test_psa_delete_single_persistent_key),
     };
 
-    EMB_UNIT_TESTCALLER(tests_psa_persistent_single_key_storage_tests, NULL, NULL, fixtures);
+    EMB_UNIT_TESTCALLER(tests_psa_persistent_single_key_storage_tests, NULL,
+                        tests_psa_persistent_storage_cleanup, fixtures);
 
     return (Test *)&tests_psa_persistent_single_key_storage_tests;
 }
