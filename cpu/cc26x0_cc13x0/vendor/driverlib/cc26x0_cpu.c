@@ -109,7 +109,7 @@ CPUcpsid(void)
     return(0);
 }
 #else
-uint32_t __attribute__((naked))
+uint32_t
 CPUcpsid(void)
 {
     uint32_t ui32Ret;
@@ -117,14 +117,11 @@ CPUcpsid(void)
     // Read PRIMASK and disable interrupts
     __asm volatile ("    mrs     %0, PRIMASK\n"
                     "    cpsid   i\n"
-                    "    bx      lr\n"
                     : "=r"(ui32Ret)
+                    : /* No input */
+                    : "memory"
                    );
 
-    // The return is handled in the inline assembly, but the compiler will
-    // still complain if there is not an explicit return here (despite the fact
-    // that this does not result in any code being produced because of the
-    // naked attribute).
     return(ui32Ret);
 }
 #endif
@@ -177,21 +174,16 @@ CPUprimask(void)
     return(0);
 }
 #else
-uint32_t __attribute__((naked))
+uint32_t
 CPUprimask(void)
 {
     uint32_t ui32Ret;
 
     // Read PRIMASK
     __asm volatile ("    mrs     %0, PRIMASK\n"
-                    "    bx      lr\n"
                     : "=r"(ui32Ret)
                    );
 
-    // The return is handled in the inline assembly, but the compiler will
-    // still complain if there is not an explicit return here (despite the fact
-    // that this does not result in any code being produced because of the
-    // naked attribute).
     return(ui32Ret);
 }
 #endif
@@ -247,7 +239,7 @@ CPUcpsie(void)
     return(0);
 }
 #else
-uint32_t __attribute__((naked))
+uint32_t
 CPUcpsie(void)
 {
     uint32_t ui32Ret;
@@ -255,14 +247,11 @@ CPUcpsie(void)
     // Read PRIMASK and enable interrupts.
     __asm volatile ("    mrs     %0, PRIMASK\n"
                     "    cpsie   i\n"
-                    "    bx      lr\n"
                     : "=r"(ui32Ret)
+                    : /* No input */
+                    : "memory"
                    );
 
-    // The return is handled in the inline assembly, but the compiler will
-    // still complain if there is not an explicit return here (despite the fact
-    // that this does not result in any code being produced because of the
-    // naked attribute).
     return(ui32Ret);
 }
 #endif
@@ -315,21 +304,16 @@ CPUbasepriGet(void)
     return(0);
 }
 #else
-uint32_t __attribute__((naked))
+uint32_t
 CPUbasepriGet(void)
 {
     uint32_t ui32Ret;
 
     // Read BASEPRI.
     __asm volatile ("    mrs     %0, BASEPRI\n"
-                    "    bx      lr\n"
                     : "=r"(ui32Ret)
                    );
 
-    // The return is handled in the inline assembly, but the compiler will
-    // still complain if there is not an explicit return here (despite the fact
-    // that this does not result in any code being produced because of the
-    // naked attribute).
     return(ui32Ret);
 }
 #endif
@@ -382,15 +366,13 @@ __asm("    .sect \".text:NOROM_CPUdelay\"\n"
       "    bx lr\n");
 #else
 // GCC
-void __attribute__((naked))
+void
 CPUdelay(uint32_t ui32Count)
 {
     // Loop the specified number of times
     __asm volatile ("%=:  subs  %0, #1\n"
                     "     bne   %=b\n"
-                    "     bx    lr\n"
-                    : /* No output */
-                    : "r" (ui32Count)
+                    : "+r" (ui32Count)
                    );
 }
 #endif
