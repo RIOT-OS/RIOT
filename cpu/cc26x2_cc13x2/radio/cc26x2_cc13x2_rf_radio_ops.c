@@ -230,7 +230,6 @@ static int _rx_stop_unless_receiving(void);
 static bool _ack_pending(void);
 static void _ack_send(ieee802154_dev_t *dev, uint32_t start_time);
 static void _csma_attempt(ieee802154_dev_t *dev);
-static void _csma_busy(ieee802154_dev_t *dev);
 
 static volatile int _tx_result = -EAGAIN;
 
