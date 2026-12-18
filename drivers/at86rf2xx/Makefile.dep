@@ -19,5 +19,7 @@ endif
 
 # needed for RFR2 timestamp sampling
 ifneq (,$(filter ieee802154_rx_timestamp,$(USEMODULE)))
-  FEATURES_REQUIRED += periph_rtt
+  ifneq (,$(filter at86rfr2,$(USEMODULE)))
+    FEATURES_REQUIRED += periph_rtt
+  endif
 endif
