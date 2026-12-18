@@ -11,7 +11,7 @@
  * @{
  *
  * @file
- * @brief           CC26x2/CC13x2 IEEE 802.15.4 netdev driver
+ * @brief           CC26x2/CC13x2 radio PA table types
  *
  * @author          Jean Pierre Dudey <jeandudey@hotmail.com>
  * @author          Luis A. Ruiz <luisan00@hotmail.com>
