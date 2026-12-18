@@ -23,7 +23,6 @@
 
 #include "cc26xx_cc13xx_rfc_common_cmd.h"
 #include "cc26xx_cc13xx_rfc_mailbox.h"
-#include "cc26xx_cc13xx_rfc_queue.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -166,27 +165,6 @@ int cc26x2_cc13x2_rfc_abort_cmd(const volatile uint16_t *status);
  * @retval -EIO if the RF Core rejected CMD_STOP.
  */
 int cc26x2_cc13x2_rfc_stop_cmd(const volatile uint16_t *status);
-
-/**
- * @brief   Look for a received frame in a data queue
- *
- * Goes through the entries of the queue and returns the first one the RF
- * Core has finished.
- *
- * @note    The entries of the queue have to form a ring (no last entry).
- *
- * @note    When the frame has been read, set the `status` field of the entry
- *          back to @ref RFC_DATA_ENTRY_PENDING, so that the RF Core can use
- *          it again.
- *
- * @pre     @p queue != NULL
- *
- * @param[in]   queue   the data queue
- *
- * @return  the finished entry
- * @retval  NULL if there is none
- */
-rfc_data_entry_t *cc26x2_cc13x2_rfc_queue_recv(rfc_data_queue_t *queue);
 
 #ifdef __cplusplus
 }
