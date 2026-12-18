@@ -462,6 +462,22 @@ static bool _op_pending(void)
     return _tx_running() || _cca_pending;
 }
 
+/* the end of the operation that starts now raises LAST_COMMAND_DONE: the
+ * flag of an earlier command is cleared first */
+static inline void _last_cmd_irq_wait(void)
+{
+    RFC_DBELL_NONBUF->RFCPEIFG = ~CPE_IRQ_LAST_COMMAND_DONE;
+    RFC_DBELL_NONBUF->RFCPEIEN |= CPE_IRQ_LAST_COMMAND_DONE;
+}
+
+/* LAST_COMMAND_DONE is disabled once nothing awaits it, see _op_pending() */
+static inline void _last_cmd_irq_release(void)
+{
+    if (!_op_pending()) {
+        RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
+    }
+}
+
 /*
  * Restart RX if it is not running and it is wanted: the upper layer asked
  * for it, or a transmission is in the backoff of CSMA-CA, during which the
@@ -485,9 +501,7 @@ static void _rx_abort(void)
     cc26x2_cc13x2_rf_rx_stop();
     if (_rx_stopping) {
         _rx_stopping = false;
-        if (!_op_pending()) {
-            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
-        }
+        _last_cmd_irq_release();
     }
 
     irq_restore(key);
@@ -565,16 +579,13 @@ static void _ack_send(ieee802154_dev_t *dev, uint32_t start_time)
     _tx_cca = false;
     _tx_wait_ack = false;
     _tx_state = TX_STATE_TX_ACK;
-    RFC_DBELL_NONBUF->RFCPEIFG = ~CPE_IRQ_LAST_COMMAND_DONE;
-    RFC_DBELL_NONBUF->RFCPEIEN |= CPE_IRQ_LAST_COMMAND_DONE;
+    _last_cmd_irq_wait();
 
     if (cc26x2_cc13x2_rf_request_transmit_ack(start_time) != 0) {
         /* the ACK is lost, the frame is indicated all the same */
         DEBUG("[cc26x2_cc13x2_rf]: failed to transmit the ACK\n");
         _tx_state = TX_STATE_IDLE;
-        if (!_op_pending()) {
-            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
-        }
+        _last_cmd_irq_release();
         _ack_done(dev, -EIO);
     }
 }
@@ -625,15 +636,12 @@ static int _tx_submit(bool cca)
 
     _tx_wait_ack = _tx_ack_req;
     _tx_state = TX_STATE_TX;
-    RFC_DBELL_NONBUF->RFCPEIFG = ~CPE_IRQ_LAST_COMMAND_DONE;
-    RFC_DBELL_NONBUF->RFCPEIEN |= CPE_IRQ_LAST_COMMAND_DONE;
+    _last_cmd_irq_wait();
 
     if ((res = cc26x2_cc13x2_rf_request_transmit(_tx_cca, _tx_wait_ack)) != 0) {
         DEBUG("[cc26x2_cc13x2_rf]: failed to transmit\n");
         _tx_state = TX_STATE_IDLE;
-        if (!_op_pending()) {
-            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
-        }
+        _last_cmd_irq_release();
         _restore_rx();
     }
 
@@ -751,9 +759,7 @@ static int _rx_stop_unless_receiving(void)
     else if (_rx_stopping) {
         /* a previous request has taken effect meanwhile */
         _rx_stopping = false;
-        if (!_op_pending()) {
-            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
-        }
+        _last_cmd_irq_release();
     }
 
     irq_restore(key);
@@ -1069,9 +1075,7 @@ static void _cca_abort(void)
     if (_cca_pending) {
         cc26x2_cc13x2_rfc_abort_cmd(&rf_cmd_prop_cs.status);
         _cca_pending = false;
-        if (!_op_pending()) {
-            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
-        }
+        _last_cmd_irq_release();
     }
 }
 
@@ -1125,15 +1129,12 @@ static int _request_cca(void)
      * operation command of its own. */
     _state = STATE_IDLE;
     _cca_pending = true;
-    RFC_DBELL_NONBUF->RFCPEIFG = ~CPE_IRQ_LAST_COMMAND_DONE;
-    RFC_DBELL_NONBUF->RFCPEIEN |= CPE_IRQ_LAST_COMMAND_DONE;
+    _last_cmd_irq_wait();
 
     res = cc26x2_cc13x2_rf_request_cca();
     if (res != 0) {
         _cca_pending = false;
-        if (!_op_pending()) {
-            RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
-        }
+        _last_cmd_irq_release();
         _restore_rx();
     }
     irq_restore(key);
