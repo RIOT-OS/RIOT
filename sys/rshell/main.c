@@ -4,7 +4,7 @@
  */
 
 /**
- * @ingroup     examples
+ * @ingroup     sys_main
  * @{
  *
  * @file
