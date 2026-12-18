@@ -12,6 +12,9 @@
  * @file
  * @brief       CC13x2 sub-GHz IEEE 802.15.4g radio: operations of the radio HAL
  *
+ * The document referred to as [TRM] is listed in
+ * cc26x2_cc13x2_rf_settings.c.
+ *
  * @author      Jean Pierre Dudey <jeandudey@hotmail.com>
  * @author      Francisco Acosta <fco.ja.ac@gmail.com>
  * @author      Luis A. Ruiz <luisan00@hotmail.com>
@@ -823,7 +826,7 @@ static void _tx_done(ieee802154_dev_t *dev)
 }
 
 /* CMD_PROP_CS has ended: PROP_DONE_IDLE (0x3407) for a clear channel,
- * PROP_DONE_BUSY (0x3408) for a busy one (SWCU185G, Table 25-188). An error
+ * PROP_DONE_BUSY (0x3408) for a busy one ([TRM] Table 25-188). An error
  * status is reported as a busy channel. */
 static void _cca_done(ieee802154_dev_t *dev)
 {
@@ -839,20 +842,20 @@ static void _cca_done(ieee802154_dev_t *dev)
 
 /*
  * Handler of the RF_CPE0 interrupt. It uses two of the CPE interrupts of the
- * proprietary mode (SWCU185G, section 25.10.3 and Table 25-181):
+ * proprietary mode ([TRM] 25.10.3 and Table 25-181):
  *
  * - RX_ENTRY_DONE (bit 23): an entry of the RX queue changed its state to
  *   Finished. For a general data entry this happens after a frame is fully
- *   received, unless the frame is automatically flushed (section 25.10.4.1).
+ *   received, unless the frame is automatically flushed ([TRM] 25.10.4.1).
  *   It is enabled once the RF Core has booted, see
  *   cc26x2_cc13x2_rf_confirm_on(), and stays enabled.
  * - LAST_COMMAND_DONE (bit 1): a radio operation command, or the last one of
- *   a chain, has ended (section 25.3.2.5). It is only enabled while a TX or
+ *   a chain, has ended ([TRM] 25.3.2.5). It is only enabled while a TX or
  *   a CCA is pending.
  *
  * A flag is set in RFCPEIFG even if it is not enabled in RFCPEIEN, so both
  * registers are checked. Flags are cleared by writing 0 to their bit, with a
- * plain write and not a read-modify-write (section 25.2.3.1).
+ * plain write and not a read-modify-write ([TRM] 25.2.3.1).
  *
  * LAST_COMMAND_DONE does not tell which command has ended. An aborted RX
  * command raises it as well as the end of a TX or of a carrier sense, and the
