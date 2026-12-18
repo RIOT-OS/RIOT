@@ -80,11 +80,18 @@ void native_cpu_init(void);
  * @{
  */
 
+#if IS_USED(MODULE_CORE_SMP) && !defined(DOXYGEN)
+extern volatile bool _native_interrupts_enabled_core[SMP_CORE_NUMOF];
+#  define _native_interrupts_enabled (_native_interrupts_enabled_core[smp_arch_core_id()])
+#else
 /**
  * @brief A boolean variable indicating whether interrupts are currently permissible
  * @private
+ *
+ * With `core_smp`, this is kept per core.
  */
 extern volatile bool _native_interrupts_enabled;
+#endif
 
 /**
  * @brief Signal set during "IRQs enabled"
@@ -95,6 +102,9 @@ extern sigset_t _native_sig_set;
 /**
  * @brief Checks whether interrupts are pending
  * @private
+ *
+ * With `core_smp`, a context switch on the calling core requested by another
+ * core counts as pending interrupt as well.
  *
  * @retval  true    at least one interrupt is waiting to be handled
  * @retval  false   no interrupt is pending
@@ -213,10 +223,17 @@ void _native_init_syscalls(void);
  * @{
  */
 
+#if IS_USED(MODULE_CORE_SMP) && !defined(DOXYGEN)
+extern volatile int _native_in_isr_core[SMP_CORE_NUMOF];
+#  define _native_in_isr (_native_in_isr_core[smp_arch_core_id()])
+#else
 /**
  * @brief A boolean variable indicating whether program execution currently takes place in an ISR context
+ *
+ * With `core_smp`, this is kept per core.
  */
 extern volatile int _native_in_isr;
+#endif
 
 /**
  * @brief Checks whether the calling host thread backs the active RIOT thread
