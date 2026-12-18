@@ -2,9 +2,8 @@
  * SPDX-FileCopyrightText: 2017 Inria
  * SPDX-FileCopyrightText: 2017 Freie Universität Berlin
  * SPDX-FileCopyrightText: 2017 Kaspar Schleiser <kaspar@schleiser.de>
- * SPDX-FileCopyrightText: 2001 Simon Tatham
+ * SPDX-FileCopyrightText: 2026 Marian Buschsieweke
  * SPDX-License-Identifier: LGPL-2.1-only
- * SPDX-License-Identifier: MIT
  */
 
 /**
@@ -15,111 +14,208 @@
  * @brief       clist helper implementations
  *
  * @author      Kaspar Schleiser <kaspar@schleiser.de>
+ * @author      Marian Buschsieweke <marian.buschsieweke@posteo.net>
  *
  * @}
  */
 
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+
 #include "clist.h"
+#include "compiler_hints.h"
 
-clist_node_t *_clist_sort(clist_node_t *list, clist_cmp_func_t cmp)
+/**
+ * @brief   Number of sorted sublists that can wait to be merged
+ *
+ * Slot `i` holds a sublist made from 2^i runs of the input, so with the
+ * default of 16 the merges stay balanced for up to 2^16 runs (e.g. ~100k
+ * nodes of random data). Beyond that the top slot just keeps growing, which
+ * is still correct but slower. Each slot costs one pointer on the stack.
+ */
+#ifndef CONFIG_CLIST_SORT_SLOTS
+#  define CONFIG_CLIST_SORT_SLOTS   16
+#endif
+
+/**
+ * @brief   Sorted sublists waiting to be merged
+ *
+ * Runs are added like incrementing a binary counter: If bit `i` in
+ * @ref pending_t::taken is set, `slot[i]` holds a sorted sublist made from
+ * 2^i runs. Adding a run to a taken slot merges the two (the carry) and moves
+ * on to the next slot. This way, only sublists of similar size get merged.
+ */
+typedef struct {
+    /** sorted sublists, NULL terminated */
+    clist_node_t *slot[CONFIG_CLIST_SORT_SLOTS];
+    uint16_t taken;     /**< bit i is set if slot[i] is in use */
+} pending_t;
+
+static_assert((CONFIG_CLIST_SORT_SLOTS > 0) &&
+              (CONFIG_CLIST_SORT_SLOTS <= sizeof(((pending_t *)0)->taken) * 8),
+              "CONFIG_CLIST_SORT_SLOTS must be between 1 and the number of "
+              "bits in pending_t::taken");
+
+/**
+ * @brief   Merge two sorted, NULL terminated lists into one
+ *
+ * On equal nodes, the node from @p a goes first, so that the sort is stable
+ * when @p a holds the nodes that came first in the input.
+ */
+static clist_node_t *_merge(clist_node_t *a, clist_node_t *b,
+                            clist_cmp_func_t cmp)
 {
-    clist_node_t *p, *q, *e;
-    int insize, psize, qsize, i;
+    clist_node_t *head = NULL;
+    clist_node_t **tail = &head;
 
-    /*
-     * Silly special case: if `list' was passed in as NULL, return
-     * NULL immediately.
-     */
-    if (!list) {
-        return NULL;
+    while (a && b) {
+        if (cmp(a, b) <= 0) {
+            *tail = a;
+            a = a->next;
+        }
+        else {
+            *tail = b;
+            b = b->next;
+        }
+        tail = &(*tail)->next;
     }
 
-    insize = 1;
+    *tail = a ? a : b;
+    return head;
+}
 
-    while (1) {
-        clist_node_t *tail = NULL;
-        clist_node_t *oldhead = list;
-        p = list;
-        list = NULL;
+/**
+ * @brief   Cut the longest sorted run off the start of the NULL terminated
+ *          list @p *list
+ *
+ * A strictly descending run is reversed, so that sorted and reverse sorted
+ * input is consumed in one go. Equal nodes never end up in a descending run,
+ * so this does not affect stability.
+ *
+ * @param[in,out]   list    List to take the run from, updated to the rest
+ * @param[in]       cmp     Comparison function
+ *
+ * @return  the run as a sorted, NULL terminated list
+ */
+static clist_node_t *_take_run(clist_node_t **list, clist_cmp_func_t cmp)
+{
+    clist_node_t *run = *list;
+    clist_node_t *last = run;
+    clist_node_t *next = run->next;
 
-        int nmerges = 0;  /* count number of merges we do in this pass */
-
-        while (p) {
-            nmerges++;  /* there exists a merge to be done */
-            /* step `insize' places along from p */
-            q = p;
-            psize = 0;
-            for (i = 0; i < insize; i++) {
-                psize++;
-                q = (q->next == oldhead) ? NULL : q->next;
-                /* cppcheck-suppress nullPointer
-                 * (reason: possible bug in cppcheck 1.6x) */
-                if (!q) {
-                    break;
-                }
-            }
-
-            /* if q hasn't fallen off end, we have two lists to merge */
-            qsize = insize;
-
-            /* now we have two lists; merge them */
-            while (psize > 0 || (qsize > 0 && q)) {
-
-                /* decide whether next element of merge comes from p or q */
-                if (psize == 0) {
-                    /* p is empty; e must come from q. */
-                    e = q; q = q->next; qsize--;
-                    if (q == oldhead) {
-                        q = NULL;
-                    }
-                }
-                else if (qsize == 0 || !q) {
-                    /* q is empty; e must come from p. */
-                    e = p; p = p->next; psize--;
-                    if (p == oldhead) {
-                        p = NULL;
-                    }
-                }
-                else if (cmp(p, q) <= 0) {
-                    /* First element of p is lower (or same);
-                     * e must come from p. */
-                    e = p; p = p->next; psize--;
-                    if (p == oldhead) {
-                        p = NULL;
-                    }
-                }
-                else {
-                    /* First element of q is lower; e must come from q. */
-                    e = q; q = q->next; qsize--;
-                    if (q == oldhead) {
-                        q = NULL;
-                    }
-                }
-
-                /* add the next element to the merged list */
-                if (tail) {
-                    tail->next = e;
-                }
-                else {
-                    list = e;
-                }
-                tail = e;
-            }
-
-            /* now p has stepped `insize' places along, and q has too */
-            p = q;
-        }
-
-        /* cppcheck-suppress nullPointer
-         * (reason: tail cannot be NULL at this point, because list != NULL) */
-        tail->next = list;
-
-        /* If we have done only one merge, we're finished. */
-        if (nmerges <= 1) { /* allow for nmerges==0, the empty list case */
-            return tail;
-        }
-
-        /* Otherwise repeat, merging lists twice the size */
-        insize *= 2;
+    if (next && (cmp(last, next) > 0)) {
+        /* strictly descending: reverse by pushing to the front of run */
+        do {
+            last->next = next->next;
+            next->next = run;
+            run = next;
+            next = last->next;
+        } while (next && (cmp(run, next) > 0));
     }
+    else {
+        while (next && (cmp(last, next) <= 0)) {
+            last = next;
+            next = next->next;
+        }
+    }
+
+    last->next = NULL;
+    *list = next;
+    return run;
+}
+
+/**
+ * @brief   Add the sorted @p run to the @p pending sublists
+ *
+ * @p run must hold nodes that came later in the input than all nodes already
+ * pending.
+ */
+static void _push_run(pending_t *pending, clist_node_t *run,
+                      clist_cmp_func_t cmp)
+{
+    unsigned i = 0;
+
+    while (pending->taken & (1U << i)) {
+        /* slot[i] holds nodes earlier in the input: pass it first */
+        run = _merge(pending->slot[i], run, cmp);
+        if (i == CONFIG_CLIST_SORT_SLOTS - 1) {
+            /* no slot left above: let the top slot grow */
+            break;
+        }
+        i++;
+    }
+
+    pending->slot[i] = run;
+    /* the slots below i have been merged into slot[i]: clear their bits */
+    pending->taken = ((pending->taken >> i) | 1U) << i;
+}
+
+/**
+ * @brief   Merge all @p pending sublists into one sorted list
+ */
+static clist_node_t *_merge_pending(pending_t *pending, clist_cmp_func_t cmp)
+{
+    clist_node_t *sorted = NULL;
+    uint16_t taken = pending->taken;
+
+    /* the higher the slot, the earlier its nodes were in the input */
+    for (unsigned i = 0; taken; i++, taken >>= 1) {
+        if (taken & 1U) {
+            sorted = _merge(pending->slot[i], sorted, cmp);
+        }
+    }
+
+    return sorted;
+}
+
+/**
+ * @brief   Turn the non-empty circular @p list into a NULL terminated list
+ *
+ * @return  the first node of the list
+ */
+static clist_node_t *_open_ring(clist_node_t *list)
+{
+    clist_node_t *first = list->next->next;
+
+    list->next->next = NULL;
+    return first;
+}
+
+/**
+ * @brief   Turn the NULL terminated list starting at @p first back into the
+ *          circular @p list
+ *
+ * @pre     @p first is not `NULL`
+ */
+static void _close_ring(clist_node_t *list, clist_node_t *first)
+{
+    assume(first != NULL);
+    clist_node_t *last = first;
+
+    while (last->next) {
+        last = last->next;
+    }
+
+    last->next = first;
+    list->next = last;
+}
+
+void clist_sort(clist_node_t *list, clist_cmp_func_t cmp)
+{
+    if (clist_is_empty(list)) {
+        return;
+    }
+
+    clist_node_t *unsorted = _open_ring(list);
+
+    /* bottom-up merge sort of the sorted runs found in the input */
+    pending_t pending;
+    pending.taken = 0;  /* no need to initialize the slots */
+
+    do {
+        _push_run(&pending, _take_run(&unsorted, cmp), cmp);
+    } while (unsorted);
+
+    _close_ring(list, _merge_pending(&pending, cmp));
 }
