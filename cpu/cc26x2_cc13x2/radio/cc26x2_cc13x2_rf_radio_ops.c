@@ -116,7 +116,7 @@ static struct {
     uint8_t min_be;
     uint8_t max_be;
 } _csma_conf = {
-    .retries = 0,
+    .retries = CONFIG_IEEE802154_DEFAULT_CSMA_CA_RETRIES,
     .min_be = CONFIG_IEEE802154_DEFAULT_CSMA_CA_MIN_BE,
     .max_be = CONFIG_IEEE802154_DEFAULT_CSMA_CA_MAX_BE,
 };
