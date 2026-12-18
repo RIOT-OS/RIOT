@@ -483,6 +483,9 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
  * which is 8 symbol periods when the PHY does not recommend another value
  * (Table 12-2). The symbol period of the SUN FSK PHY for MAC and PHY timing
  * is 20 us in the bands of this driver (Table 20-1).
+ *
+ * ieee802154_get_cca_time() from https://github.com/RIOT-OS/RIOT/pull/22737
+ * gives the same 160 us: switch to it once that PR is merged.
  */
 #define CC26X2_CC13X2_RF_CCA_DURATION_US    (160U)
 
