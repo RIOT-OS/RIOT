@@ -1,21 +1,23 @@
 USEMODULE += cpp11-compat
 
 USEPKG += flatbuffers
-USEPKG += gemmlowp
-USEPKG += ruy
 
-USEMODULE += tflite-c
-USEMODULE += tflite-core-api
-USEMODULE += tflite-core-c
-USEMODULE += tflite-kernels
-USEMODULE += tflite-kernels-internal
-USEMODULE += tflite-kernels-internal-reference
 USEMODULE += tflite-micro
 USEMODULE += tflite-micro-arena_allocator
 USEMODULE += tflite-micro-kernels
+USEMODULE += tflite-micro-kernels-internal
 USEMODULE += tflite-micro-memory-planner
-USEMODULE += tflite-micro-tflite_bridge
-USEMODULE += tflite-schema
 
-# This package doesn't work on riscv
-FEATURES_BLACKLIST += arch_riscv
+# Use the CMSIS-NN optimized kernels on Cortex-M CPUs, unless the application
+# disables them with DISABLE_MODULE += tflite-micro-kernels-cmsis_nn.
+ifneq (,$(filter cortex-m%,$(CPU_CORE)))
+  USEMODULE += $(filter-out $(DISABLE_MODULE),tflite-micro-kernels-cmsis_nn)
+endif
+
+ifneq (,$(filter tflite-micro-kernels-cmsis_nn,$(USEMODULE)))
+  USEPKG += cmsis-nn
+endif
+
+# The ESP8266 toolchain (GCC 5) doesn't support the C++17 features used by the
+# package, e.g. template <auto>.
+FEATURES_BLACKLIST += arch_esp8266

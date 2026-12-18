@@ -1,8 +1,18 @@
-INCLUDES += -I$(PKGDIRBASE)/tflite-micro
+# Using -isystem instead of -I to prevent warnings for the headers of the
+# package in the application code
+INCLUDES += -isystem$(PKGDIRBASE)/tflite-micro
 
-CFLAGS += -DTF_LITE_STATIC_MEMORY
-CFLAGS += -DTF_LITE_DISABLE_X86_NEON
+# tflite-micro requires C++17
+CXXEXFLAGS += -std=c++17
+
 CFLAGS += -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS
 CFLAGS += -DTF_LITE_USE_GLOBAL_MIN
 CFLAGS += -DTF_LITE_USE_GLOBAL_MAX
 CFLAGS += -DFLATBUFFERS_LOCALE_INDEPENDENT=0
+CFLAGS += -DFLATBUFFERS_PREFER_PRINTF=1
+CFLAGS += -DKERNELS_OPTIMIZED_FOR_SPEED
+
+# The kernel headers declare additional functions for the CMSIS-NN kernels
+ifneq (,$(filter tflite-micro-kernels-cmsis_nn,$(USEMODULE)))
+  CFLAGS += -DCMSIS_NN
+endif
