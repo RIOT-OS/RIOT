@@ -135,14 +135,14 @@ static const pwm_conf_t pwm_config[] = {
  * 1 MHz (the lower 32 bit are exposed by the driver).
  * @{
  */
-#define RTT_MAX_VALUE       (0xffffffff)         /**< 32bit of the 52bit counter */
-#define RTT_CLOCK_FREQUENCY (1000000U)           /**< in Hz, SYSCOUNTER frequency */
-#define RTT_MAX_FREQUENCY   (1000000U)           /**< in Hz, no prescaler available */
-#define RTT_MIN_FREQUENCY   (1000000U)           /**< in Hz, no prescaler available */
+#define RTT_MAX_VALUE       (0xffffffffUL)       /**< 32bit of the 52bit counter */
+#define RTT_CLOCK_FREQUENCY (1000000UL)          /**< in Hz, SYSCOUNTER frequency */
+#define RTT_MAX_FREQUENCY   (1000000UL)          /**< in Hz, no prescaler available */
+#define RTT_MIN_FREQUENCY   (1000000UL)          /**< in Hz, no prescaler available */
 #define RTT_MIN_OFFSET      (2U)                 /**< in ticks, from tests/periph/rtt_min */
 
 #ifndef RTT_FREQUENCY
-#  define RTT_FREQUENCY     (1000000U)           /**< in Hz, fixed by hardware */
+#  define RTT_FREQUENCY     (1000000UL)          /**< in Hz, fixed by hardware */
 #endif
 /** @} */
 
