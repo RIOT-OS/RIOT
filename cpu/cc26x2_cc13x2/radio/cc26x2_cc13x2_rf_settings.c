@@ -58,7 +58,7 @@
 /**
  * @brief   PA table: TX power in dBm and the PA setting that gives it
  */
-static cc26x2_cc13x2_rf_pa_t _patable[] =
+static const cc26x2_cc13x2_rf_pa_t _patable[] =
 {
     /* 14 dBm needs the higher VDDR voltage, which the MCU only uses when
      * the CCFG is flashed with that option */
@@ -1394,7 +1394,7 @@ int cc26x2_cc13x2_rf_set_fsk_mode(ieee802154_mr_fsk_srate_t srate, uint8_t mod_i
 int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow)
 {
     uint32_t cmdsta;
-    cc26x2_cc13x2_rf_pa_t *match = &_patable[0];
+    const cc26x2_cc13x2_rf_pa_t *match = &_patable[0];
 
 #if HAVE_PA20
     if (pow > _patable[0].dbm) {
