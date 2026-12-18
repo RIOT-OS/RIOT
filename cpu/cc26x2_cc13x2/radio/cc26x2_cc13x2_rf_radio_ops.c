@@ -177,6 +177,13 @@ static cca_result_t _cca_result;
 /** CMD_PROP_CS was accepted by the RF Core and its end is awaited */
 static volatile bool _cca_pending;
 
+/**
+ * A frame was indicated and the upper layer has not read it yet: the
+ * reception is open, see radio.h, read(). Only one is open at a time; a
+ * frame kept meanwhile is indicated by the next SET_RX.
+ */
+static volatile bool _rx_open;
+
 typedef enum {
     TX_STATE_IDLE,         /**< Nothing is being transmitted */
     TX_STATE_TX,           /**< A frame of the upper layer is on its way:
@@ -403,7 +410,8 @@ static void _rx_entry(ieee802154_dev_t *dev, rfc_data_entry_general_t *entry)
 
         _ack_send(dev, cc26x2_cc13x2_rf_ack_start_time(rx_time, frame_len));
     }
-    else if (_rx_enabled) {
+    else if (_rx_enabled && !_rx_open) {
+        _rx_open = true;
         dev->cb(dev, IEEE802154_RADIO_INDICATION_RX_DONE);
     }
 }
@@ -538,7 +546,8 @@ static void _ack_done(ieee802154_dev_t *dev, int res)
         _tx_report = false;
         dev->cb(dev, IEEE802154_RADIO_CONFIRM_TX_DONE);
     }
-    if (_rx_enabled && (cc26x2_cc13x2_rf_recv() != NULL)) {
+    if (_rx_enabled && !_rx_open && (cc26x2_cc13x2_rf_recv() != NULL)) {
+        _rx_open = true;
         dev->cb(dev, IEEE802154_RADIO_INDICATION_RX_DONE);
     }
     /* a backoff that ended meanwhile; with the IFS it goes on when that
@@ -986,6 +995,7 @@ static int _read(ieee802154_dev_t *dev, void *buf, size_t max_size,
         res = psdu_len;
     }
     cc26x2_cc13x2_rf_rx_release();
+    _rx_open = false;
 
     return res;
 }
@@ -1033,6 +1043,7 @@ static int _off(ieee802154_dev_t *dev)
     _rx_enabled = false;
     _rx_stopping = false;
     _cca_pending = false;
+    _rx_open = false;
     _tx_report = false;
     _events = 0;
     _csma_cancel();
@@ -1223,9 +1234,12 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
         }
         _state = STATE_RX;
         /* a frame that was kept while the upper layer could not take it */
-        if (cc26x2_cc13x2_rf_recv() != NULL) {
+        key = irq_disable();
+        if (!_rx_open && (cc26x2_cc13x2_rf_recv() != NULL)) {
+            _rx_open = true;
             _notify(IEEE802154_RADIO_INDICATION_RX_DONE);
         }
+        irq_restore(key);
         break;
     case IEEE802154_HAL_OP_SET_IDLE: {
         assert(ctx);
