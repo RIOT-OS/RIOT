@@ -642,8 +642,8 @@ void cc26x2_cc13x2_rf_settings_init(void);
  *
  * @pre     The radio is on and idle.
  *
- * @retval 0 on success.
- * @retval -EIO if the RF Core rejected the setup or it failed.
+ * @retval  0 on success
+ * @retval  -EIO if the RF Core rejected the setup or it failed
  */
 int cc26x2_cc13x2_rf_run_setup(void);
 
@@ -667,7 +667,7 @@ void cc26x2_cc13x2_rf_request_on(void);
  * @retval  -EAGAIN if the radio is still starting
  * @retval  -EIO if the RF Core rejected the setup or it failed. The RF Core
  *          stays on, and a later successful
- *          @ref cc26x2_cc13x2_rf_change_chan completes the start.
+ *          @ref cc26x2_cc13x2_rf_change_chan completes the start
  */
 int cc26x2_cc13x2_rf_confirm_on(void);
 
@@ -722,9 +722,9 @@ void cc26x2_cc13x2_rf_rx_stop(void);
  * Does nothing if RX is not on.
  *
  * @retval  0 if RX is off and the radio is idle
- * @retval  1 if a frame is being received. RX goes on as before.
+ * @retval  1 if a frame is being received. RX goes on as before
  * @retval  -EBUSY if a frame started just before the stop. RX stays on until
- *          the end of the frame, then it ends and has to be started again.
+ *          the end of the frame, then it ends and has to be started again
  * @retval  -EIO on error
  */
 int cc26x2_cc13x2_rf_rx_stop_unless_receiving(void);
@@ -820,7 +820,7 @@ void cc26x2_cc13x2_rf_rx_release_all(void);
  *
  * @param[in]   iolist  the frame, without the FCS
  *
- * @retval 0 on success
+ * @retval  0 on success
  * @return negative errno value on error.
  */
 int cc26x2_cc13x2_rf_write(const iolist_t *iolist);
@@ -845,7 +845,7 @@ size_t cc26x2_cc13x2_rf_tx_psdu_read(uint8_t *dst, size_t len);
  *
  * @param[in]   iolist  the ACK frame, without the FCS
  *
- * @retval 0 on success
+ * @retval  0 on success
  * @return negative errno value on error.
  */
 int cc26x2_cc13x2_rf_write_ack(const iolist_t *iolist);
@@ -985,9 +985,9 @@ int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow);
  * @param[in]   srate       Symbol rate.
  * @param[in]   mod_idx     Modulation index, in 1/64 (32 is 0.5, 64 is 1.0).
  *
- * @retval 0 on success.
- * @retval -EINVAL if there is no mode for these parameters.
- * @retval -EIO if the RF Core rejected the setup.
+ * @retval  0 on success
+ * @retval  -EINVAL if there is no mode for these parameters
+ * @retval  -EIO if the RF Core rejected the setup
  */
 int cc26x2_cc13x2_rf_set_fsk_mode(ieee802154_mr_fsk_srate_t srate, uint8_t mod_idx);
 
