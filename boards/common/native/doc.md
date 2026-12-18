@@ -101,4 +101,20 @@ they default back to `UTC`.
         One often used function that respect timezone setting is `mktime`
 
 # Known Issues
-Check the list of open issues labeled native in the [github issue tracker](https://github.com/RIOT-OS/RIOT/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22Platform%3A%20native%22)
+Check the list of open issues labeled native in the [GitHub issue tracker](https://github.com/RIOT-OS/RIOT/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22Platform%3A%20native%22).
+
+### macOS
+For power saving reasons, macOS applies a technique called
+[timer coalescing](https://community.rti.com/kb/nddsutilitysleep-issues-macos-systems),
+which can cause delays when waking up a process.
+Since processes on `native` are running as OS threads, this will also delay
+the wakeup of RIOT processes. For most applications this is not an issue, but
+timing critical tests such as (but not limited to) `tests/sys/event_wait_timeout`,
+`tests/sys/event_wait_timeout_ztimer` and `tests/sys/xtimer_msg_receive_timeout`
+can fail.
+
+If you do not have strict timing requirements, you can ignore this restriction.
+Otherwise, you can disable it globally by executing the following command:
+```shell
+sudo sysctl kern.timer.coalescing_enabled=0
+```

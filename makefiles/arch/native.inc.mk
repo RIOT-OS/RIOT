@@ -27,7 +27,8 @@ CFLAGS_DBG ?= -g3
 
 ifneq (,$(filter backtrace,$(USEMODULE)))
   $(warning module backtrace is used, do not omit frame pointers)
-  CFLAGS_OPT ?= -Og -fno-omit-frame-pointer
+  # GCC does not generate unwind tables for all platforms by default (e.g. ARM32)
+  CFLAGS_OPT ?= -Og -fno-omit-frame-pointer -funwind-tables
 else
   CFLAGS_OPT ?= -Og
 endif
@@ -37,14 +38,16 @@ ifeq (,$(filter -std=%, $(CFLAGS)))
   CFLAGS += -std=gnu11
 endif
 
-ifeq ($(NATIVE_ARCH_BIT),64)
-  CFLAGS += -m64
-  LINKFLAGS += -m64
-else ifeq ($(NATIVE_ARCH_BIT),32)
-  CFLAGS += -m32
-  LINKFLAGS += -m32
-else
+ifeq (,$(filter 32 64,$(NATIVE_ARCH_BIT)))
   $(error Unsupported native architecture)
+endif
+
+# On x86 hosts, -m32/-m64 select between the 32 bit and 64 bit ABI.
+# Other host architectures (e.g. aarch64, riscv64) can only build for their
+# own word size and GCC rejects these options there.
+ifneq (,$(filter $(OS_ARCH),$(NATIVE_MULTILIB_ARCHS)))
+  CFLAGS += -m$(NATIVE_ARCH_BIT)
+  LINKFLAGS += -m$(NATIVE_ARCH_BIT)
 endif
 
 ifneq (,$(filter -DDEVELHELP,$(CFLAGS)))

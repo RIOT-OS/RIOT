@@ -17,7 +17,9 @@ host platform. For more information on the native boards please refer to
 # Required packages
 
 You will need cross-compiling support for 32-bit executables if you are on a 64-bit
-host platform. On Debian/Ubuntu you can install the required libraries with
+x86 host platform. Other 64-bit host architectures, such as aarch64 or riscv64, can
+only run @ref boards_native64. On Debian/Ubuntu you can install the required
+libraries with
 
 ```shell
 sudo apt install gcc-multilib g++-multilib lib32asan5

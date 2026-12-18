@@ -24,7 +24,9 @@
 #include "event/thread.h"
 
 #if defined(BOARD_NATIVE64) || defined(BOARD_NATIVE32)
-#  define STACKSIZE_EXPECTED 17408
+#  define STACKSIZE_EXPECTED 132096
+static_assert(STACKSIZE_EXPECTED > NATIVE_HOST_STACKSIZE_MIN,
+              "test_module_c must request more than NATIVE_HOST_STACKSIZE_MIN");
 #else
 #  define STACKSIZE_EXPECTED 567
 #endif

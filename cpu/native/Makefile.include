@@ -25,6 +25,10 @@ ifeq ($(OS) $(OS_ARCH),Linux x86_64)
   else
     RUST_TARGET = x86_64-unknown-linux-gnu
   endif
+else ifeq ($(OS) $(OS_ARCH) $(NATIVE_ARCH_BIT),Linux aarch64 64)
+  RUST_TARGET = aarch64-unknown-linux-gnu
+else ifeq ($(OS) $(OS_ARCH),Linux riscv64)
+  RUST_TARGET = riscv64gc-unknown-linux-gnu
 endif
 
 include $(RIOTMAKE)/arch/native.inc.mk

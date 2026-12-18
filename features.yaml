@@ -182,6 +182,12 @@ groups:
         help: The LPC1768 MCU has an Ethernet MAC peripheral. Note that this does
               not necessarily mean that the board has an Ethernet PHY connected to
               it.
+    - title: native Specific Features
+      features:
+      - name: native_multilib
+        help: The host can build and run native boards whose word size differs
+              from the one of its userland, e.g. native32 on x86_64 with
+              multilib.
     - title: nordic nRF Specific Features
       features:
       - name: radio_nrf802154

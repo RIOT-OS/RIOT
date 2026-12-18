@@ -292,8 +292,8 @@ tool for its architecture is used.
 
 #### Architecture: native
 
-* On 64 bit systems: multilib versions for your host compilers, standard C library, and development
-  headers
+* On 64 bit x86 systems: multilib versions for your host compilers, standard C library, and
+  development headers (only needed for `native32`)
     * Alternatively: Compile with `BUILD_IN_DOCKER=1`. Note that for running the executable you
       still need a multilib system (or 32 bit Linux) with glibc a standard C library.
 * A C library supporting POSIX threads (e.g. glibc, musl, FreeBSD's libc)

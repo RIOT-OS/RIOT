@@ -1,6 +1,7 @@
 ifneq (,$(filter native%,$(BOARD)))
-  # native needs larger stacks
-  EVENT_THREAD_HIGHEST_STACKSIZE_MIN += 17408
+  # native needs larger stacks: at least PTHREAD_STACK_MIN of the host, which
+  # is 128 KiB on aarch64 (see NATIVE_HOST_STACKSIZE_MIN)
+  EVENT_THREAD_HIGHEST_STACKSIZE_MIN += 132096
 else
   EVENT_THREAD_HIGHEST_STACKSIZE_MIN += 567
 endif

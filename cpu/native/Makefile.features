@@ -19,10 +19,24 @@ FEATURES_PROVIDED += periph_pm
 FEATURES_PROVIDED += periph_pwm
 FEATURES_PROVIDED += periph_timer_periodic
 FEATURES_PROVIDED += periph_timer_query_freqs
-ifeq ($(OS) $(OS_ARCH),Linux x86_64)
+# a 64 bit ARM kernel may run a 32 bit userland, for which no Rust target is set
+ifneq (,$(filter Linux-x86_64 Linux-riscv64,$(OS)-$(OS_ARCH))$(filter Linux-aarch64-64,$(OS)-$(OS_ARCH)-$(NATIVE_ARCH_BIT)))
   FEATURES_PROVIDED += rust_target
 endif
 FEATURES_PROVIDED += ssp
+
+# x86 hosts can build for both word sizes (-m32/-m64), other hosts only for the
+# word size of their userland
+NATIVE_MULTILIB_ARCHS := x86_64 amd64
+ifneq (,$(filter $(OS_ARCH),$(NATIVE_MULTILIB_ARCHS)))
+  FEATURES_PROVIDED += native_multilib
+endif
+
+# NATIVE_HOST_ARCH_BIT is the word size of the host's userland, see
+# makefiles/board_alias.inc.mk
+ifneq ($(NATIVE_ARCH_BIT),$(NATIVE_HOST_ARCH_BIT))
+  FEATURES_REQUIRED += native_multilib
+endif
 
 ifeq ($(OS),Linux)
   # Access to hardware SPI bus is only supported on Linux hosts

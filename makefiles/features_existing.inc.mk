@@ -140,6 +140,7 @@ FEATURES_EXISTING := \
     libstdcpp \
     lpc1768_eth \
     motor_driver \
+    native_multilib \
     netif \
     netif_ethernet \
     netif_openwsn \
