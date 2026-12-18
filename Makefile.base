@@ -79,10 +79,11 @@ ifneq (,$(SRCXX))
 endif
 
 # If static analysis is enabled *and* the module claims to compile fine with it,
-# add the corresponding flags
+# add the corresponding flags. Use RCFLAGS rather than CFLAGS here: CFLAGS is
+# exported and would leak the flags into all modules built via DIRS.
 ifeq (1,$(STATIC_ANALYSIS))
   ifeq (1,$(MODULE_SUPPORTS_STATIC_ANALYSIS))
-    CFLAGS := $(CFLAGS_STATIC_ANALYSIS) $(CFLAGS)
+    RCFLAGS += $(CFLAGS_STATIC_ANALYSIS)
   endif
 endif
 
