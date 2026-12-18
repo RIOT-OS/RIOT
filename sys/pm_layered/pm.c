@@ -56,8 +56,10 @@ void pm_set_lowest(void)
 {
     unsigned mode = PM_NUM_MODES;
 
-    /* set lowest mode if blocker is still the same */
-    unsigned state = irq_disable();
+    /* set lowest mode if blocker is still the same. Only the interrupts of
+     * this core are disabled: on multi-core systems, irq_disable() would keep
+     * the other cores out of the kernel while sleeping. */
+    unsigned state = irq_local_disable();
     while (mode) {
         if (pm_blocker.blockers[mode - 1]) {
             break;
@@ -68,7 +70,7 @@ void pm_set_lowest(void)
     if (mode != PM_NUM_MODES) {
         pm_set(mode);
     }
-    irq_restore(state);
+    irq_local_restore(state);
 }
 
 void pm_block(unsigned mode)

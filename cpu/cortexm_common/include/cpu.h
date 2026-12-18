@@ -154,8 +154,11 @@ static inline void cortexm_sleep(int deep)
         SCB->SCR &= ~(SCB_SCR_SLEEPDEEP_Msk);
     }
 
-    /* ensure that all memory accesses have completed and trigger sleeping */
-    unsigned state = irq_disable();
+    /* ensure that all memory accesses have completed and trigger sleeping.
+     * Only the interrupts of this core are disabled: on multi-core systems,
+     * irq_disable() would keep the other cores out of the kernel while
+     * sleeping. */
+    unsigned state = irq_local_disable();
     __DSB();
 #if CORTEXM_ISB_REQUIRED_AFTER_WFI
     /* Some CPUs require an ISB after WFI to work around silicon bugs.
@@ -167,7 +170,7 @@ static inline void cortexm_sleep(int deep)
 #else
     __WFI();
 #endif
-    irq_restore(state);
+    irq_local_restore(state);
 }
 
 /**
