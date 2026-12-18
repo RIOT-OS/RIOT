@@ -381,7 +381,7 @@ static int _rx_ring_build(void)
     for (unsigned i = 0; i < CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF; i++) {
         rfc_data_entry_t *entry = &_rx_buf[i].entry;
 
-        if (((volatile rfc_data_entry_t *)entry)->status == RFC_DATA_ENTRY_FINISHED) {
+        if (entry->status == RFC_DATA_ENTRY_FINISHED) {
             continue;
         }
         entry->status = RFC_DATA_ENTRY_PENDING;
@@ -492,8 +492,7 @@ void cc26x2_cc13x2_rf_rx_stop(void)
  */
 static bool _rx_entry_busy(void)
 {
-    const volatile rfc_data_entry_t *entry =
-        ((volatile rfc_data_queue_t *)&_rx_queue)->curr_entry;
+    const rfc_data_entry_t *entry = _rx_queue.curr_entry;
 
     return (entry != NULL) && (entry->status == RFC_DATA_ENTRY_BUSY);
 }
@@ -622,7 +621,7 @@ rfc_data_entry_general_t *cc26x2_cc13x2_rf_rx_next(void)
     for (unsigned i = 0; (i < CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF) && (res == NULL); i++) {
         rfc_data_entry_general_t *entry = (rfc_data_entry_general_t *)&_rx_buf[i].entry;
 
-        if ((((volatile rfc_data_entry_general_t *)entry)->status == RFC_DATA_ENTRY_FINISHED) &&
+        if ((entry->status == RFC_DATA_ENTRY_FINISHED) &&
             !_rx_is_kept(entry)) {
             res = entry;
         }
