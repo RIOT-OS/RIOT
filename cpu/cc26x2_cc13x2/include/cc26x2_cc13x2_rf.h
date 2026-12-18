@@ -144,7 +144,8 @@ extern "C" {
 #endif
 
 /**
- * @brief   Initialize radio hardware (RF Core)
+ * @brief   Prepare the driver: command structures, RX queue, timer and, on
+ *          boards with an RF switch, its pins. The RF Core stays off.
  */
 void cc26x2_cc13x2_rf_init(void);
 
