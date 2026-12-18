@@ -702,10 +702,10 @@ rfc_cmd_prop_radio_div_setup_t rf_cmd_prop_radio_div_setup =
         .analog_cfg_mode = 0,
         .no_fs_powerup = 0
     },
-    .tx_power = 0x04C0,
+    .tx_power = 0, /* set at initialization */
     .reg_override = _overrides,
     .center_freq = CC26X2_CC13X2_RF_CENTER_FREQ,
-    .int_freq = 0x8000,
+    .int_freq = 0, /* set by _load_mode() */
     .lo_divider = CC26X2_CC13X2_RF_LO_DIVIDER
 };
 
