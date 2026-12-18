@@ -187,7 +187,7 @@ static volatile uint8_t _events;
 static bool _tx_cca;
 
 /** The frame of the transmission in progress is followed by the wait for its
- *  ACK, see rf_cmd_prop_rx_ack */
+ *  ACK, see cc26x2_cc13x2_rf_cmd_prop_rx_ack */
 static bool _tx_wait_ack;
 
 /** The frame given to _write() requests an ACK */
@@ -836,10 +836,10 @@ static void _tx_done(ieee802154_dev_t *dev)
  * status is reported as a busy channel. */
 static void _cca_done(ieee802154_dev_t *dev)
 {
-    _cca_result = (rf_cmd_prop_cs.status == RFC_PROP_DONE_IDLE) ? CCA_RESULT_IDLE
-                                                                : CCA_RESULT_BUSY;
+    _cca_result = (cc26x2_cc13x2_rf_cmd_prop_cs.status == RFC_PROP_DONE_IDLE) ? CCA_RESULT_IDLE
+                                                                              : CCA_RESULT_BUSY;
     _cca_pending = false;
-    rf_cmd_prop_cs.status = RFC_IDLE;
+    cc26x2_cc13x2_rf_cmd_prop_cs.status = RFC_IDLE;
 
     dev->cb(dev, IEEE802154_RADIO_CONFIRM_CCA);
 
@@ -906,7 +906,7 @@ void cc26x2_cc13x2_rfc_isr(void)
             _tx_done(dev);
         }
         else if (_cca_pending &&
-                 cc26x2_cc13x2_rfc_cmd_has_ended(rf_cmd_prop_cs.status)) {
+                 cc26x2_cc13x2_rfc_cmd_has_ended(cc26x2_cc13x2_rf_cmd_prop_cs.status)) {
             RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
             _cca_done(dev);
         }
@@ -1073,7 +1073,7 @@ static bool _rx_busy_or_ack_due(void)
 static void _cca_abort(void)
 {
     if (_cca_pending) {
-        cc26x2_cc13x2_rfc_abort_cmd(&rf_cmd_prop_cs.status);
+        cc26x2_cc13x2_rfc_abort_cmd(&cc26x2_cc13x2_rf_cmd_prop_cs.status);
         _cca_pending = false;
         _last_cmd_irq_release();
     }

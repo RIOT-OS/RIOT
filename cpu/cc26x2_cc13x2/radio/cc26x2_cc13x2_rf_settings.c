@@ -509,7 +509,7 @@ typedef struct {
  * it was set to end with its first RSSI measurement, on a clear channel,
  * from the submission of the command to its interrupt. Measured on a
  * CC1352P1, it repeats within 1 us. The carrier sense runs for the CCA
- * duration after it, see rf_cmd_prop_cs. As the measurement includes the
+ * duration after it, see cc26x2_cc13x2_rf_cmd_prop_cs. As the measurement includes the
  * time to submit the command and to serve the interrupt, the channel is
  * observed a little longer than that: the whole command takes 207 to 211 us
  * more than this value, where 160 us were added.
@@ -601,11 +601,11 @@ static const fsk_mode_t *_mode = &_modes[MODE_DEFAULT];
  * `rat0` is 0 the first time and afterwards the value CMD_SYNC_STOP_RAT
  * returned when the radio was switched off, see cc26x2_cc13x2_rf_off().
  */
-rfc_cmd_sync_start_rat_t rf_cmd_sync_start_rat =
+rfc_cmd_sync_start_rat_t cc26x2_cc13x2_rf_cmd_sync_start_rat =
 {
     .command_no = RFC_CMD_SYNC_START_RAT,
     .status = RFC_IDLE,
-    .next_op = &rf_cmd_prop_radio_div_setup,
+    .next_op = &cc26x2_cc13x2_rf_cmd_prop_radio_div_setup,
     .start_time = 0,
     .start_trigger = {
         .type = RFC_TRIG_NOW,
@@ -658,11 +658,11 @@ rfc_cmd_sync_start_rat_t rf_cmd_sync_start_rat =
  *   fields and the divider (6 below 863 MHz) and keeps the overrides of the
  *   setting; so does the driver.
  */
-rfc_cmd_prop_radio_div_setup_t rf_cmd_prop_radio_div_setup =
+rfc_cmd_prop_radio_div_setup_t cc26x2_cc13x2_rf_cmd_prop_radio_div_setup =
 {
     .command_no = RFC_CMD_PROP_RADIO_DIV_SETUP,
     .status = RFC_IDLE,
-    .next_op = (rfc_op_t *)&rf_cmd_fs,
+    .next_op = (rfc_op_t *)&cc26x2_cc13x2_rf_cmd_fs,
     .start_time = 0,
     .start_trigger = {
         .type = RFC_TRIG_NOW,
@@ -723,7 +723,7 @@ rfc_cmd_prop_radio_div_setup_t rf_cmd_prop_radio_div_setup =
  * CMD_FS is a radio operation command: while another one is running, such as
  * CMD_PROP_RX_ADV, it is rejected with SchedulingError ([TRM] Table 25-2).
  */
-rfc_cmd_fs_t rf_cmd_fs =
+rfc_cmd_fs_t cc26x2_cc13x2_rf_cmd_fs =
 {
     .command_no = RFC_CMD_FS,
     .status = RFC_IDLE,
@@ -775,7 +775,7 @@ rfc_cmd_fs_t rf_cmd_fs =
  * PROP_ERROR_NO_FS without a previous CMD_FS, PROP_ERROR_TXUNF on a TX
  * underflow.
  */
-rfc_cmd_prop_tx_adv_t rf_cmd_prop_tx_adv =
+rfc_cmd_prop_tx_adv_t cc26x2_cc13x2_rf_cmd_prop_tx_adv =
 {
     .command_no = RFC_CMD_PROP_TX_ADV,
     .status = RFC_IDLE,
@@ -846,7 +846,7 @@ rfc_cmd_prop_tx_adv_t rf_cmd_prop_tx_adv =
  * If no entry of the queue is free when a frame starts, the command ends
  * with PROP_ERROR_RXBUF ([TRM] Table 25-186), see _rx_ring_build().
  */
-rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_adv =
+rfc_cmd_prop_rx_adv_t cc26x2_cc13x2_rf_cmd_prop_rx_adv =
 {
     .command_no = RFC_CMD_PROP_RX_ADV,
     .status = RFC_IDLE,
@@ -913,7 +913,7 @@ rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_adv =
  *
  * Chained to CMD_PROP_TX_ADV when the frame requests an ACK, so the RF Core
  * goes from TX to RX by itself and ends the wait by itself. It is
- * rf_cmd_prop_rx_adv with another end ([TRM] 25.10.5.4 and Table 25-186):
+ * cc26x2_cc13x2_rf_cmd_prop_rx_adv with another end ([TRM] 25.10.5.4 and Table 25-186):
  *
  * - `repeat_ok = 0`: the command ends with PROP_DONE_OK after the first frame
  *   with a good CRC, whatever it is. If it is not the expected ACK, that ACK
@@ -926,7 +926,7 @@ rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_adv =
  * - `repeat_nok = 1`: after a frame with a CRC error the search goes on until
  *   the end trigger.
  */
-rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_ack =
+rfc_cmd_prop_rx_adv_t cc26x2_cc13x2_rf_cmd_prop_rx_ack =
 {
     .command_no = RFC_CMD_PROP_RX_ADV,
     .status = RFC_IDLE,
@@ -1019,7 +1019,7 @@ rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_ack =
  * As the RX and TX commands, it needs the radio set up and the synthesizer
  * programmed with CMD_FS.
  */
-rfc_cmd_prop_cs_t rf_cmd_prop_cs =
+rfc_cmd_prop_cs_t cc26x2_cc13x2_rf_cmd_prop_cs =
 {
     .command_no = RFC_CMD_PROP_CS,
     .status = RFC_IDLE,
@@ -1081,7 +1081,7 @@ rfc_cmd_prop_cs_t rf_cmd_prop_cs =
  * ([TRM] 25.2.4.3). It needs AON_RTC:CTL.RTC_UPD_EN, set by
  * cc26x2_cc13x2_rfc_finish_on().
  */
-rfc_cmd_sync_stop_rat_t rf_cmd_sync_stop_rat =
+rfc_cmd_sync_stop_rat_t cc26x2_cc13x2_rf_cmd_sync_stop_rat =
 {
     .command_no = RFC_CMD_SYNC_STOP_RAT,
     .status = RFC_IDLE,
@@ -1103,17 +1103,17 @@ rfc_cmd_sync_stop_rat_t rf_cmd_sync_stop_rat =
 
 /**
  * @brief   CMD_FS_POWERDOWN ([TRM] 25.3.3.1.4), chained with
- *          #rf_cmd_sync_stop_rat
+ *          #cc26x2_cc13x2_rf_cmd_sync_stop_rat
  *
  * Stops the synthesizer and switches the analog modules off. [TRM]: it "must
  * always be run before the radio is powered down". [SDK] does it with direct
  * register writes instead (RFCSynthPowerDown() in driverlib rfc.c).
  */
-rfc_cmd_fs_powerdown_t rf_cmd_fs_powerdown =
+rfc_cmd_fs_powerdown_t cc26x2_cc13x2_rf_cmd_fs_powerdown =
 {
     .command_no = RFC_CMD_FS_POWERDOWN,
     .status = RFC_IDLE,
-    .next_op = &rf_cmd_sync_stop_rat,
+    .next_op = &cc26x2_cc13x2_rf_cmd_sync_stop_rat,
     .start_time = 0,
     .start_trigger = {
         .type = RFC_TRIG_NOW,
@@ -1167,7 +1167,7 @@ static rfc_cmd_set_tx20_power_t _cmd_set_tx20_power =
  *   which is 64, the maximum of phyFskPreambleLength, from 150 ksym/s on.
  * - The PHR and the PSDU of the ACK are left out: the wait ends at the sync
  *   word, and a frame that has started is received to its end, see
- *   rf_cmd_prop_rx_ack.
+ *   cc26x2_cc13x2_rf_cmd_prop_rx_ack.
  */
 static uint32_t _ack_wait_us(const fsk_mode_t *mode)
 {
@@ -1190,15 +1190,15 @@ static void _load_mode(const fsk_mode_t *mode)
 {
     unsigned n = 0;
 
-    rf_cmd_prop_radio_div_setup.modulation.deviation = mode->deviation;
-    rf_cmd_prop_radio_div_setup.symbol_rate.rate_word = mode->rate_word;
-    rf_cmd_prop_radio_div_setup.rx_bw = mode->rx_bw;
-    rf_cmd_prop_radio_div_setup.int_freq = mode->int_freq;
-    rf_cmd_prop_radio_div_setup.pream_conf.pream_bytes = mode->preamble_len;
+    cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.modulation.deviation = mode->deviation;
+    cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.symbol_rate.rate_word = mode->rate_word;
+    cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.rx_bw = mode->rx_bw;
+    cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.int_freq = mode->int_freq;
+    cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.pream_conf.pream_bytes = mode->preamble_len;
     /* in RAT ticks of 250 ns */
-    rf_cmd_prop_cs.end_time = (mode->cs_start_us + CC26X2_CC13X2_RF_CCA_DURATION_US) *
-                              RFC_RAT_TICKS_PER_US;
-    rf_cmd_prop_rx_ack.end_time = _ack_wait_us(mode) * RFC_RAT_TICKS_PER_US;
+    cc26x2_cc13x2_rf_cmd_prop_cs.end_time = (mode->cs_start_us + CC26X2_CC13X2_RF_CCA_DURATION_US) *
+                                            RFC_RAT_TICKS_PER_US;
+    cc26x2_cc13x2_rf_cmd_prop_rx_ack.end_time = _ack_wait_us(mode) * RFC_RAT_TICKS_PER_US;
 
     _overrides[n++] = OVERRIDE_DCDCCTL5_REG;
     _overrides[n++] = OVERRIDE_RF_FSCA_0;
@@ -1240,7 +1240,7 @@ void cc26x2_cc13x2_rf_settings_init(void)
     CC26X2_CC13X2_RF_FRONTEND_SETUP(false);
 
     _load_mode(&_modes[MODE_DEFAULT]);
-    rf_cmd_prop_radio_div_setup.tx_power = _patable[0].val;
+    cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.tx_power = _patable[0].val;
 }
 
 /**
@@ -1379,7 +1379,7 @@ int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow)
         _pa20_val = pa20->val;
         if (!_pa20) {
             _pa20 = true;
-            rf_cmd_prop_radio_div_setup.tx_power = RFC_TX_POWER_USE_PA20;
+            cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.tx_power = RFC_TX_POWER_USE_PA20;
             _load_mode(_mode);
             CC26X2_CC13X2_RF_FRONTEND_SETUP(true);
             return cc26x2_cc13x2_rf_run_setup();
@@ -1412,7 +1412,7 @@ int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow)
     _cmd_set_tx_power.tx_power = match->val;
     /* a later setup command, see cc26x2_cc13x2_rf_set_fsk_mode(), would set
      * the power of its own field again */
-    rf_cmd_prop_radio_div_setup.tx_power = match->val;
+    cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.tx_power = match->val;
 
     if (HAVE_PA20 && _pa20) {
         /* back to the standard PA */

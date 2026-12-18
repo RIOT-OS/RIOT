@@ -457,7 +457,7 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
  * which the LQI is derived, and for the RAT time stamp, four bytes, from which
  * the ACK of the frame is timed.
  *
- * @note    This has to match what @ref rf_cmd_prop_rx_adv asks the RF Core
+ * @note    This has to match what @ref cc26x2_cc13x2_rf_cmd_prop_rx_adv asks the RF Core
  *          to append.
  */
 #define CC26X2_CC13X2_RF_RX_STATUS_LEN (5U)
@@ -564,61 +564,61 @@ static inline void cc26x2_cc13x2_rf_freq_convert(uint32_t new_freq,
  *
  * Synchronously start the RAT
  */
-extern rfc_cmd_sync_start_rat_t rf_cmd_sync_start_rat;
+extern rfc_cmd_sync_start_rat_t cc26x2_cc13x2_rf_cmd_sync_start_rat;
 
 /**
  * @brief   CMD_PROP_RADIO_DIV_SETUP
  *
  * Proprietary Mode Radio Setup Command for All Frequency Bands
  */
-extern rfc_cmd_prop_radio_div_setup_t rf_cmd_prop_radio_div_setup;
+extern rfc_cmd_prop_radio_div_setup_t cc26x2_cc13x2_rf_cmd_prop_radio_div_setup;
 
 /**
  * @brief   CMD_FS
  *
  * Frequency Synthesizer
  */
-extern rfc_cmd_fs_t rf_cmd_fs;
+extern rfc_cmd_fs_t cc26x2_cc13x2_rf_cmd_fs;
 
 /**
  * @brief   CMD_PROP_TX_ADV
  *
  * Proprietary Mode Advanced Transmit Command
  */
-extern rfc_cmd_prop_tx_adv_t rf_cmd_prop_tx_adv;
+extern rfc_cmd_prop_tx_adv_t cc26x2_cc13x2_rf_cmd_prop_tx_adv;
 
 /**
  * @brief   CMD_PROP_RX_ADV
  *
  * Proprietary Mode Advanced Receive Command
  */
-extern rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_adv;
+extern rfc_cmd_prop_rx_adv_t cc26x2_cc13x2_rf_cmd_prop_rx_adv;
 
 /**
  * @brief   CMD_PROP_RX_ADV for the ACK of a transmitted frame
  */
-extern rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_ack;
+extern rfc_cmd_prop_rx_adv_t cc26x2_cc13x2_rf_cmd_prop_rx_ack;
 
 /**
  * @brief   CMD_PROP_CS
  *
  * Proprietary Mode Carrier Sense Command
  */
-extern rfc_cmd_prop_cs_t rf_cmd_prop_cs;
+extern rfc_cmd_prop_cs_t cc26x2_cc13x2_rf_cmd_prop_cs;
 
 /**
- * @brief   CMD_FS_POWERDOWN, chained with @ref rf_cmd_sync_stop_rat
+ * @brief   CMD_FS_POWERDOWN, chained with @ref cc26x2_cc13x2_rf_cmd_sync_stop_rat
  *
  * Power down the frequency synthesizer
  */
-extern rfc_cmd_fs_powerdown_t rf_cmd_fs_powerdown;
+extern rfc_cmd_fs_powerdown_t cc26x2_cc13x2_rf_cmd_fs_powerdown;
 
 /**
  * @brief   CMD_SYNC_STOP_RAT
  *
  * Synchronously stop the RAT
  */
-extern rfc_cmd_sync_stop_rat_t rf_cmd_sync_stop_rat;
+extern rfc_cmd_sync_stop_rat_t cc26x2_cc13x2_rf_cmd_sync_stop_rat;
 
 /**
  * @brief   Prepare the RX queue and the command structures
@@ -676,7 +676,7 @@ int cc26x2_cc13x2_rf_confirm_on(void);
  * @brief   Start a CCA with the carrier sense command of the RF Core
  *
  * The result comes later, with the interrupt `CPE_IRQ_LAST_COMMAND_DONE`,
- * which the caller has to enable: the status of @ref rf_cmd_prop_cs is then
+ * which the caller has to enable: the status of @ref cc26x2_cc13x2_rf_cmd_prop_cs is then
  * #RFC_PROP_DONE_IDLE for a clear channel or `RFC_PROP_DONE_BUSY` for a busy
  * one.
  *

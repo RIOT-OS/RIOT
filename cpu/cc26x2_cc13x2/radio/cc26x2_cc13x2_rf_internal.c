@@ -184,15 +184,15 @@ void cc26x2_cc13x2_rf_internal_init(void)
     _rx_queue.curr_entry = &_rx_buf[0].entry;
     _rx_queue.last_entry = NULL;
 
-    rf_cmd_prop_rx_adv.queue = &_rx_queue;
-    rf_cmd_prop_rx_adv.output = &_rx_output;
-    rf_cmd_prop_rx_ack.queue = &_rx_queue;
-    rf_cmd_prop_rx_ack.output = &_rx_output;
+    cc26x2_cc13x2_rf_cmd_prop_rx_adv.queue = &_rx_queue;
+    cc26x2_cc13x2_rf_cmd_prop_rx_adv.output = &_rx_output;
+    cc26x2_cc13x2_rf_cmd_prop_rx_ack.queue = &_rx_queue;
+    cc26x2_cc13x2_rf_cmd_prop_rx_ack.output = &_rx_output;
 
     uint32_t default_freq = cc26x2_cc13x2_rf_chan_freq(CC26X2_CC13X2_RF_CHAN_MIN);
     cc26x2_cc13x2_rf_freq_convert(default_freq,
-                                  &rf_cmd_fs.frequency,
-                                  &rf_cmd_fs.fract_freq);
+                                  &cc26x2_cc13x2_rf_cmd_fs.frequency,
+                                  &cc26x2_cc13x2_rf_cmd_fs.fract_freq);
 
     DEBUG("[cc26x2_cc13x2_rf]: radio initialised\n");
 }
@@ -248,12 +248,12 @@ int cc26x2_cc13x2_rf_confirm_on(void)
 
         /* a command should be submitted with its status set to IDLE
          * ([TRM] 25.3.2.2) */
-        rf_cmd_sync_start_rat.status = RFC_IDLE;
-        rf_cmd_prop_radio_div_setup.status = RFC_IDLE;
-        rf_cmd_fs.status = RFC_IDLE;
+        cc26x2_cc13x2_rf_cmd_sync_start_rat.status = RFC_IDLE;
+        cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.status = RFC_IDLE;
+        cc26x2_cc13x2_rf_cmd_fs.status = RFC_IDLE;
         _rx_submitted = false;
 
-        cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_sync_start_rat);
+        cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&cc26x2_cc13x2_rf_cmd_sync_start_rat);
         /* the RF Core has just booted and the chain is the driver's own */
         assert(RFC_CMDSTA_RESULT(cmdsta) == RFC_CMDSTA_DONE);
         if (RFC_CMDSTA_RESULT(cmdsta) != RFC_CMDSTA_DONE) {
@@ -268,12 +268,13 @@ int cc26x2_cc13x2_rf_confirm_on(void)
             return -EAGAIN;
         }
         /* the chain stops at the first command that fails */
-        if ((_setup_result(rf_cmd_sync_start_rat.status, RFC_DONE_OK) != 0) ||
-            (_setup_result(rf_cmd_prop_radio_div_setup.status, RFC_PROP_DONE_OK) != 0) ||
-            (_setup_result(rf_cmd_fs.status, RFC_DONE_OK) != 0)) {
+        if ((_setup_result(cc26x2_cc13x2_rf_cmd_sync_start_rat.status, RFC_DONE_OK) != 0) ||
+            (_setup_result(cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.status,
+                           RFC_PROP_DONE_OK) != 0) ||
+            (_setup_result(cc26x2_cc13x2_rf_cmd_fs.status, RFC_DONE_OK) != 0)) {
             DEBUG("[cc26x2_cc13x2_rf]: setup chain failed, status: RAT=%04x "
-                  "setup=%04x FS=%04x\n", rf_cmd_sync_start_rat.status,
-                  rf_cmd_prop_radio_div_setup.status, rf_cmd_fs.status);
+                  "setup=%04x FS=%04x\n", cc26x2_cc13x2_rf_cmd_sync_start_rat.status,
+                  cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.status, cc26x2_cc13x2_rf_cmd_fs.status);
             return -EIO;
         }
         _poweron_state = STATE_FINISHED;
@@ -304,20 +305,20 @@ void cc26x2_cc13x2_rf_off(void)
 
         cc26x2_cc13x2_rf_rx_stop();
 
-        rf_cmd_fs_powerdown.status = RFC_IDLE;
-        rf_cmd_sync_stop_rat.status = RFC_IDLE;
-        cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_fs_powerdown);
+        cc26x2_cc13x2_rf_cmd_fs_powerdown.status = RFC_IDLE;
+        cc26x2_cc13x2_rf_cmd_sync_stop_rat.status = RFC_IDLE;
+        cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&cc26x2_cc13x2_rf_cmd_fs_powerdown);
         if ((RFC_CMDSTA_RESULT(cmdsta) == RFC_CMDSTA_DONE) &&
-            (_wait_cmd(&rf_cmd_fs_powerdown.status) == 0) &&
-            (rf_cmd_fs_powerdown.status == RFC_DONE_OK) &&
-            (_wait_cmd(&rf_cmd_sync_stop_rat.status) == 0) &&
-            (rf_cmd_sync_stop_rat.status == RFC_DONE_OK)) {
-            rf_cmd_sync_start_rat.rat0 = rf_cmd_sync_stop_rat.rat0;
+            (_wait_cmd(&cc26x2_cc13x2_rf_cmd_fs_powerdown.status) == 0) &&
+            (cc26x2_cc13x2_rf_cmd_fs_powerdown.status == RFC_DONE_OK) &&
+            (_wait_cmd(&cc26x2_cc13x2_rf_cmd_sync_stop_rat.status) == 0) &&
+            (cc26x2_cc13x2_rf_cmd_sync_stop_rat.status == RFC_DONE_OK)) {
+            cc26x2_cc13x2_rf_cmd_sync_start_rat.rat0 = cc26x2_cc13x2_rf_cmd_sync_stop_rat.rat0;
         }
         else {
             DEBUG("[cc26x2_cc13x2_rf]: power-down commands failed, cmdsta=%08" PRIx32 " "
-                  "FS=%04x RAT=%04x\n", cmdsta, rf_cmd_fs_powerdown.status,
-                  rf_cmd_sync_stop_rat.status);
+                  "FS=%04x RAT=%04x\n", cmdsta, cc26x2_cc13x2_rf_cmd_fs_powerdown.status,
+                  cc26x2_cc13x2_rf_cmd_sync_stop_rat.status);
         }
     }
 
@@ -337,10 +338,10 @@ int cc26x2_cc13x2_rf_request_cca(void)
 {
     uint32_t cmdsta;
 
-    rf_cmd_prop_cs.status = RFC_IDLE;
-    rf_cmd_prop_cs.next_op = NULL;
-    rf_cmd_prop_cs.condition.rule = RFC_COND_NEVER;
-    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_prop_cs);
+    cc26x2_cc13x2_rf_cmd_prop_cs.status = RFC_IDLE;
+    cc26x2_cc13x2_rf_cmd_prop_cs.next_op = NULL;
+    cc26x2_cc13x2_rf_cmd_prop_cs.condition.rule = RFC_COND_NEVER;
+    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&cc26x2_cc13x2_rf_cmd_prop_cs);
     if (RFC_CMDSTA_RESULT(cmdsta) != RFC_CMDSTA_DONE) {
         DEBUG("[cc26x2_cc13x2_rf]: CMD_PROP_CS failed with cmdsta=%08" PRIx32,
               cmdsta);
@@ -359,7 +360,7 @@ int cc26x2_cc13x2_rf_request_cca(void)
 static bool _rx_is_on(void)
 {
     return _rx_submitted &&
-           !cc26x2_cc13x2_rfc_cmd_has_ended(rf_cmd_prop_rx_adv.status);
+           !cc26x2_cc13x2_rfc_cmd_has_ended(cc26x2_cc13x2_rf_cmd_prop_rx_adv.status);
 }
 
 /*
@@ -431,8 +432,8 @@ static int _rx_start(void)
     }
 
     /* RX is not running, so the command structure may be written */
-    rf_cmd_prop_rx_adv.status = RFC_IDLE;
-    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_prop_rx_adv);
+    cc26x2_cc13x2_rf_cmd_prop_rx_adv.status = RFC_IDLE;
+    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&cc26x2_cc13x2_rf_cmd_prop_rx_adv);
     if (RFC_CMDSTA_RESULT(cmdsta) == RFC_CMDSTA_SCHEDULINGERROR) {
         DEBUG("[cc26x2_cc13x2_rf]: RX rejected, another command is running\n");
         return -EBUSY;
@@ -472,7 +473,7 @@ void cc26x2_cc13x2_rf_rx_stop(void)
     unsigned key = irq_disable();
 
     if (_rx_submitted) {
-        int res = cc26x2_cc13x2_rfc_abort_cmd(&rf_cmd_prop_rx_adv.status);
+        int res = cc26x2_cc13x2_rfc_abort_cmd(&cc26x2_cc13x2_rf_cmd_prop_rx_adv.status);
         if (res == 0) {
             _rx_submitted = false;
         }
@@ -515,7 +516,7 @@ int cc26x2_cc13x2_rf_rx_stop_unless_receiving(void)
             res = 1;
         }
         else {
-            res = cc26x2_cc13x2_rfc_stop_cmd(&rf_cmd_prop_rx_adv.status);
+            res = cc26x2_cc13x2_rfc_stop_cmd(&cc26x2_cc13x2_rf_cmd_prop_rx_adv.status);
             if (res == 0) {
                 _rx_submitted = false;
             }
@@ -587,7 +588,7 @@ int cc26x2_cc13x2_rf_rx_cca(void)
                 break;
             }
         }
-        else if (rssi >= rf_cmd_prop_cs.rssi_thr) {
+        else if (rssi >= cc26x2_cc13x2_rf_cmd_prop_cs.rssi_thr) {
             return 1;
         }
         else if (!valid) {
@@ -794,13 +795,13 @@ int cc26x2_cc13x2_rf_write_ack(const iolist_t *iolist)
  * (0x3400, [TRM] Table 25-184).
  *
  * With `cca` the RF Core runs CMD_PROP_CS first and only goes on to
- * CMD_PROP_TX_ADV if the channel is clear, see rf_cmd_prop_cs. On a busy
+ * CMD_PROP_TX_ADV if the channel is clear, see cc26x2_cc13x2_rf_cmd_prop_cs. On a busy
  * channel LAST_COMMAND_DONE is raised when the carrier sense ends, and the
  * transmit command keeps the status IDLE: cc26x2_cc13x2_rf_tx_chain_state()
  * tells the cases apart.
  *
  * With `wait_ack` the RF Core goes on from CMD_PROP_TX_ADV, if the frame was
- * sent, to the receive command of the ACK, see rf_cmd_prop_rx_ack.
+ * sent, to the receive command of the ACK, see cc26x2_cc13x2_rf_cmd_prop_rx_ack.
  * LAST_COMMAND_DONE is then raised when that one ends.
  *
  * With `ack` the frame is the one prepared by cc26x2_cc13x2_rf_write_ack(),
@@ -816,40 +817,40 @@ static int _request_transmit(bool ack, bool cca, bool wait_ack,
                              uint32_t start_time)
 {
     uint32_t cmdsta;
-    uintptr_t cmd = (uintptr_t)&rf_cmd_prop_tx_adv;
+    uintptr_t cmd = (uintptr_t)&cc26x2_cc13x2_rf_cmd_prop_tx_adv;
 
     if (ack) {
-        rf_cmd_prop_tx_adv.start_trigger.type = RFC_TRIG_ABSTIME;
-        rf_cmd_prop_tx_adv.start_trigger.past_trig = 1;
-        rf_cmd_prop_tx_adv.start_time = start_time;
+        cc26x2_cc13x2_rf_cmd_prop_tx_adv.start_trigger.type = RFC_TRIG_ABSTIME;
+        cc26x2_cc13x2_rf_cmd_prop_tx_adv.start_trigger.past_trig = 1;
+        cc26x2_cc13x2_rf_cmd_prop_tx_adv.start_time = start_time;
     }
     else {
-        rf_cmd_prop_tx_adv.start_trigger.type = RFC_TRIG_NOW;
-        rf_cmd_prop_tx_adv.start_trigger.past_trig = 0;
-        rf_cmd_prop_tx_adv.start_time = 0;
+        cc26x2_cc13x2_rf_cmd_prop_tx_adv.start_trigger.type = RFC_TRIG_NOW;
+        cc26x2_cc13x2_rf_cmd_prop_tx_adv.start_trigger.past_trig = 0;
+        cc26x2_cc13x2_rf_cmd_prop_tx_adv.start_time = 0;
     }
-    rf_cmd_prop_tx_adv.pkt = ack ? _tx_ack_buf : _tx_buf;
-    rf_cmd_prop_tx_adv.pkt_len = ack ? _tx_ack_pkt_len : _tx_pkt_len;
-    rf_cmd_prop_tx_adv.status = RFC_IDLE;
-    rf_cmd_prop_cs.status = RFC_IDLE;
-    rf_cmd_prop_rx_ack.status = RFC_IDLE;
+    cc26x2_cc13x2_rf_cmd_prop_tx_adv.pkt = ack ? _tx_ack_buf : _tx_buf;
+    cc26x2_cc13x2_rf_cmd_prop_tx_adv.pkt_len = ack ? _tx_ack_pkt_len : _tx_pkt_len;
+    cc26x2_cc13x2_rf_cmd_prop_tx_adv.status = RFC_IDLE;
+    cc26x2_cc13x2_rf_cmd_prop_cs.status = RFC_IDLE;
+    cc26x2_cc13x2_rf_cmd_prop_rx_ack.status = RFC_IDLE;
     if (wait_ack) {
         /* the receive command needs a free entry for the ACK; if a frame
          * is still to be looked at, the interrupt handler frees one */
         if (_rx_ring_build() != 0) {
             return -EBUSY;
         }
-        rf_cmd_prop_tx_adv.next_op = (rfc_op_t *)&rf_cmd_prop_rx_ack;
-        rf_cmd_prop_tx_adv.condition.rule = RFC_COND_STOP_ON_FALSE;
+        cc26x2_cc13x2_rf_cmd_prop_tx_adv.next_op = (rfc_op_t *)&cc26x2_cc13x2_rf_cmd_prop_rx_ack;
+        cc26x2_cc13x2_rf_cmd_prop_tx_adv.condition.rule = RFC_COND_STOP_ON_FALSE;
     }
     else {
-        rf_cmd_prop_tx_adv.next_op = NULL;
-        rf_cmd_prop_tx_adv.condition.rule = RFC_COND_NEVER;
+        cc26x2_cc13x2_rf_cmd_prop_tx_adv.next_op = NULL;
+        cc26x2_cc13x2_rf_cmd_prop_tx_adv.condition.rule = RFC_COND_NEVER;
     }
     if (cca) {
-        rf_cmd_prop_cs.next_op = (rfc_op_t *)&rf_cmd_prop_tx_adv;
-        rf_cmd_prop_cs.condition.rule = RFC_COND_STOP_ON_TRUE;
-        cmd = (uintptr_t)&rf_cmd_prop_cs;
+        cc26x2_cc13x2_rf_cmd_prop_cs.next_op = (rfc_op_t *)&cc26x2_cc13x2_rf_cmd_prop_tx_adv;
+        cc26x2_cc13x2_rf_cmd_prop_cs.condition.rule = RFC_COND_STOP_ON_TRUE;
+        cmd = (uintptr_t)&cc26x2_cc13x2_rf_cmd_prop_cs;
     }
 
     cmdsta = cc26x2_cc13x2_rfc_request_execute(cmd);
@@ -893,8 +894,8 @@ void cc26x2_cc13x2_rf_stop_transmit_ack(void)
 
 int cc26x2_cc13x2_rf_tx_chain_state(bool cca, bool wait_ack)
 {
-    uint16_t cs = rf_cmd_prop_cs.status;
-    uint16_t tx = rf_cmd_prop_tx_adv.status;
+    uint16_t cs = cc26x2_cc13x2_rf_cmd_prop_cs.status;
+    uint16_t tx = cc26x2_cc13x2_rf_cmd_prop_tx_adv.status;
 
     if (cc26x2_cc13x2_rfc_cmd_has_ended(tx)) {
         if (tx == RFC_DONE_STOPPED) {
@@ -908,7 +909,7 @@ int cc26x2_cc13x2_rf_tx_chain_state(bool cca, bool wait_ack)
         /* however the wait for the ACK ended, the frame was sent: what
          * was received tells whether the ACK came */
         if (wait_ack &&
-            !cc26x2_cc13x2_rfc_cmd_has_ended(rf_cmd_prop_rx_ack.status)) {
+            !cc26x2_cc13x2_rfc_cmd_has_ended(cc26x2_cc13x2_rf_cmd_prop_rx_ack.status)) {
             return -EAGAIN;
         }
         return 0;
@@ -924,7 +925,7 @@ int cc26x2_cc13x2_rf_tx_chain_state(bool cca, bool wait_ack)
 
 void cc26x2_cc13x2_rf_set_cca_threshold(int8_t threshold)
 {
-    rf_cmd_prop_cs.rssi_thr = threshold;
+    cc26x2_cc13x2_rf_cmd_prop_cs.rssi_thr = threshold;
 }
 
 /*
@@ -936,22 +937,23 @@ int cc26x2_cc13x2_rf_run_setup(void)
 {
     uint32_t cmdsta;
 
-    rf_cmd_prop_radio_div_setup.status = RFC_IDLE;
-    rf_cmd_fs.status = RFC_IDLE;
+    cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.status = RFC_IDLE;
+    cc26x2_cc13x2_rf_cmd_fs.status = RFC_IDLE;
 
-    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_prop_radio_div_setup);
+    cmdsta =
+        cc26x2_cc13x2_rfc_request_execute((uintptr_t)&cc26x2_cc13x2_rf_cmd_prop_radio_div_setup);
     if (RFC_CMDSTA_RESULT(cmdsta) != RFC_CMDSTA_DONE) {
         DEBUG("[cc26x2_cc13x2_rf]: setup rejected, cmdsta=%08" PRIx32 "\n", cmdsta);
         return -EIO;
     }
     /* if the setup command fails, the chain ends there and CMD_FS keeps its
      * IDLE status ([TRM] 25.3.2.5.2) */
-    if ((_wait_cmd(&rf_cmd_prop_radio_div_setup.status) != 0) ||
-        (rf_cmd_prop_radio_div_setup.status != RFC_PROP_DONE_OK) ||
-        (_wait_cmd(&rf_cmd_fs.status) != 0) ||
-        (rf_cmd_fs.status != RFC_DONE_OK)) {
+    if ((_wait_cmd(&cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.status) != 0) ||
+        (cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.status != RFC_PROP_DONE_OK) ||
+        (_wait_cmd(&cc26x2_cc13x2_rf_cmd_fs.status) != 0) ||
+        (cc26x2_cc13x2_rf_cmd_fs.status != RFC_DONE_OK)) {
         DEBUG("[cc26x2_cc13x2_rf]: setup failed, status: setup=%04x FS=%04x\n",
-              rf_cmd_prop_radio_div_setup.status, rf_cmd_fs.status);
+              cc26x2_cc13x2_rf_cmd_prop_radio_div_setup.status, cc26x2_cc13x2_rf_cmd_fs.status);
         return -EIO;
     }
 
@@ -980,19 +982,20 @@ int cc26x2_cc13x2_rf_change_chan(uint16_t channel)
 
     uint32_t new_freq = cc26x2_cc13x2_rf_chan_freq(channel);
     cc26x2_cc13x2_rf_freq_convert(new_freq,
-                                  &rf_cmd_fs.frequency,
-                                  &rf_cmd_fs.fract_freq);
+                                  &cc26x2_cc13x2_rf_cmd_fs.frequency,
+                                  &cc26x2_cc13x2_rf_cmd_fs.fract_freq);
 
-    rf_cmd_fs.status = RFC_IDLE;
-    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_fs);
+    cc26x2_cc13x2_rf_cmd_fs.status = RFC_IDLE;
+    cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&cc26x2_cc13x2_rf_cmd_fs);
     if (RFC_CMDSTA_RESULT(cmdsta) != RFC_CMDSTA_DONE) {
         DEBUG("[cc26x2_cc13x2_rf]: couldn't change channel, cmdsta=%08" PRIx32 "\n",
               cmdsta);
         return -EIO;
     }
-    if ((_wait_cmd(&rf_cmd_fs.status) != 0) || (rf_cmd_fs.status != RFC_DONE_OK)) {
+    if ((_wait_cmd(&cc26x2_cc13x2_rf_cmd_fs.status) != 0) ||
+        (cc26x2_cc13x2_rf_cmd_fs.status != RFC_DONE_OK)) {
         DEBUG("[cc26x2_cc13x2_rf]: CMD_FS failed, status=%04x\n",
-              rf_cmd_fs.status);
+              cc26x2_cc13x2_rf_cmd_fs.status);
         return -EIO;
     }
 
