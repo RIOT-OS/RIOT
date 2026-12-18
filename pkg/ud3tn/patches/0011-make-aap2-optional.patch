@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: RIOT uD3TN port <buildsystem@riot>
+Date: Mon, 30 Nov 2026 15:55:00 +0100
+Subject: [PATCH] Make the AAP2 agent optional
+
+---
+ components/ud3tn/init.c | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/components/ud3tn/init.c b/components/ud3tn/init.c
+--- a/components/ud3tn/init.c
++++ b/components/ud3tn/init.c
+@@ -6,8 +6,17 @@
+ #include "ud3tn/init.h"
+ #include "ud3tn/router.h"
+ 
++#ifdef UD3TN_AAP2
+ #include "aap2/aap2_agent.h"
+ 
++#ifndef UD3TN_AAP2_ADDR
++#define UD3TN_AAP2_ADDR "::"
++#endif
++#ifndef UD3TN_AAP2_PORT
++#define UD3TN_AAP2_PORT "4242"
++#endif
++#endif
++
+ #include "agents/echo_agent.h"
+ 
+ #include "cla/cla.h"
+@@ -25,7 +34,9 @@ struct bundle_agent_interface bundle_agent_interface;
+ uint8_t LOG_LEVEL = DEFAULT_LOG_LEVEL;
+ 
+ // References kept for program runtime
++#ifdef UD3TN_AAP2
+ static struct aap2_agent_config *aa2_cfg;
++#endif
+ 
+ void init(int argc, char *argv[])
+ {
+@@ -114,11 +125,12 @@ void start_tasks(const struct ud3tn_cmdline_options *const opt)
+ 	if (opt->allow_remote_configuration)
+ 		LOG_WARN("!! WARNING !! Remote configuration capability ENABLED!");
+ 
++#ifdef UD3TN_AAP2
+ 	aa2_cfg = aap2_agent_setup(
+ 		&bundle_agent_interface,
+ 		opt->aap2_socket,
+-		"::",
+-		"4242",
++		UD3TN_AAP2_ADDR,
++		UD3TN_AAP2_PORT,
+ 		opt->bundle_version,
+ 		opt->lifetime_s * 1000
+ 	);
+@@ -127,6 +139,7 @@ void start_tasks(const struct ud3tn_cmdline_options *const opt)
+ 		LOG_ERROR("INIT: AAP2 agent could not be initialized!");
+ 		abort();
+ 	}
++#endif
+ 
+ 	/* Initialize the communication subsystem (CLA) */
+ 	if (cla_initialize_all(opt->cla_options,
+-- 
+2.39.0
