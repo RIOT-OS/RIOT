@@ -665,7 +665,9 @@ void cc26x2_cc13x2_rf_request_on(void);
  *
  * @retval  0 if the radio is on
  * @retval  -EAGAIN if the radio is still starting
- * @retval  -EIO if the RF Core rejected the setup or it failed
+ * @retval  -EIO if the RF Core rejected the setup or it failed. The RF Core
+ *          stays on, and a later successful
+ *          @ref cc26x2_cc13x2_rf_change_chan completes the start.
  */
 int cc26x2_cc13x2_rf_confirm_on(void);
 

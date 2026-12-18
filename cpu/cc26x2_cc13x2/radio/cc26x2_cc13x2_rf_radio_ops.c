@@ -837,7 +837,8 @@ static void _cca_done(ieee802154_dev_t *dev)
  * - RX_ENTRY_DONE (bit 23): an entry of the RX queue changed its state to
  *   Finished. For a general data entry this happens after a frame is fully
  *   received, unless the frame is automatically flushed (section 25.10.4.1).
- *   It is enabled by _confirm_on() and stays enabled.
+ *   It is enabled once the RF Core has booted, see
+ *   cc26x2_cc13x2_rf_confirm_on(), and stays enabled.
  * - LAST_COMMAND_DONE (bit 1): a radio operation command, or the last one of
  *   a chain, has ended (section 25.3.2.5). It is only enabled while a TX or
  *   a CCA is pending.
@@ -1326,14 +1327,7 @@ static int _request_on(ieee802154_dev_t *dev)
 static int _confirm_on(ieee802154_dev_t *dev)
 {
     (void)dev;
-    if (cc26x2_cc13x2_rf_confirm_on() != 0) {
-        return -EAGAIN;
-    }
-
-    /* from now on a received frame raises an interrupt */
-    RFC_DBELL_NONBUF->RFCPEIEN |= CPE_IRQ_RX_ENTRY_DONE;
-
-    return 0;
+    return cc26x2_cc13x2_rf_confirm_on();
 }
 
 static int _set_cca_threshold(ieee802154_dev_t *dev, int8_t threshold)

@@ -20,6 +20,7 @@
  * @}
  */
 
+#include <assert.h>
 #include <errno.h>
 #include <inttypes.h>
 #include <stdalign.h>
@@ -206,6 +207,21 @@ void cc26x2_cc13x2_rf_request_on(void)
 }
 
 /*
+ * Result of a command of the setup chain. A setup command ends with
+ * ERROR_SYNTH_PROG when the synthesizer does not start ([TRM] 25.3.3.1.2 and
+ * 25.10.5.2), a fault of the hardware. Any other error is a bug of the
+ * driver.
+ */
+static int _setup_result(uint16_t status, uint16_t done_ok)
+{
+    if (status == done_ok) {
+        return 0;
+    }
+    assert(status == RFC_ERROR_SYNTH_PROG);
+    return -EIO;
+}
+
+/*
  * Power-on state machine, polled by the HAL:
  *
  * - STATE_RFC_POWER_ON: wait for the CPE boot. Then switch to XOSC_HF, patch
@@ -217,7 +233,8 @@ void cc26x2_cc13x2_rf_request_on(void)
  * If a command of the chain ends with an error its result is ABORT, the rest
  * of the chain is not run and LAST_COMMAND_DONE is raised all the same
  * ([TRM] 25.3.2.5.2). So the status field of each command is checked before
- * the radio is reported as on.
+ * the radio is reported as on. After a failed setup the RF Core stays on, and
+ * a later successful cc26x2_cc13x2_rf_change_chan() completes the start.
  */
 int cc26x2_cc13x2_rf_confirm_on(void)
 {
@@ -229,6 +246,9 @@ int cc26x2_cc13x2_rf_confirm_on(void)
             return -EAGAIN;
         }
         cc26x2_cc13x2_rfc_finish_on(rf_patch_cpe_prop);
+        /* from now on a received frame raises an interrupt, also after a
+         * failed setup that a later channel change fixes */
+        RFC_DBELL_NONBUF->RFCPEIEN |= CPE_IRQ_RX_ENTRY_DONE;
 
         /* a command should be submitted with its status set to IDLE
          * ([TRM] 25.3.2.2) */
@@ -238,6 +258,8 @@ int cc26x2_cc13x2_rf_confirm_on(void)
         _rx_submitted = false;
 
         cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&rf_cmd_sync_start_rat);
+        /* the RF Core has just booted and the chain is the driver's own */
+        assert(RFC_CMDSTA_RESULT(cmdsta) == RFC_CMDSTA_DONE);
         if (RFC_CMDSTA_RESULT(cmdsta) != RFC_CMDSTA_DONE) {
             DEBUG("[cc26x2_cc13x2_rf]: setup chain rejected, cmdsta=%08" PRIx32 "\n",
                   cmdsta);
@@ -250,9 +272,10 @@ int cc26x2_cc13x2_rf_confirm_on(void)
         if (cc26x2_cc13x2_rfc_confirm_execute() != 0) {
             return -EAGAIN;
         }
-        if ((rf_cmd_sync_start_rat.status != RFC_DONE_OK) ||
-            (rf_cmd_prop_radio_div_setup.status != RFC_PROP_DONE_OK) ||
-            (rf_cmd_fs.status != RFC_DONE_OK)) {
+        /* the chain stops at the first command that fails */
+        if ((_setup_result(rf_cmd_sync_start_rat.status, RFC_DONE_OK) != 0) ||
+            (_setup_result(rf_cmd_prop_radio_div_setup.status, RFC_PROP_DONE_OK) != 0) ||
+            (_setup_result(rf_cmd_fs.status, RFC_DONE_OK) != 0)) {
             DEBUG("[cc26x2_cc13x2_rf]: setup chain failed, status: RAT=%04x "
                   "setup=%04x FS=%04x\n", rf_cmd_sync_start_rat.status,
                   rf_cmd_prop_radio_div_setup.status, rf_cmd_fs.status);
@@ -983,6 +1006,11 @@ int cc26x2_cc13x2_rf_change_chan(uint16_t channel)
         DEBUG("[cc26x2_cc13x2_rf]: CMD_FS failed, status=%04x\n",
               rf_cmd_fs.status);
         return -EIO;
+    }
+
+    /* a start whose setup chain failed is complete now */
+    if (_poweron_state == STATE_RFC_SETUP) {
+        _poweron_state = STATE_FINISHED;
     }
 
     return 0;
