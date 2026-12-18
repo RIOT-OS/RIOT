@@ -1102,7 +1102,7 @@ static int _netif_set_fsk_modulation_index(netif_t *iface, char *value)
         return 1;
     }
     else {
-        printf("success: set modulation index to %d/%d\n", res, b);
+        printf("success: set modulation index to %d/%d\n", a, b);
     }
 
     return 0;
