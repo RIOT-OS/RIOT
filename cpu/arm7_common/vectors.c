@@ -27,18 +27,31 @@ __attribute__((target("arm"))) void isr_undef(void) __attribute__((interrupt("UN
 
 volatile int arm_abortflag = 0;
 
+/**
+ * @brief   Halt the CPU by spinning forever
+ *
+ * The empty volatile inline assembly marks the loop as intentional, so that
+ * static analysis does not complain about an infinite loop.
+ */
+static inline __attribute__((always_inline)) void _halt(void)
+{
+    while (1) {
+        __asm__ volatile ("");
+    }
+}
+
 __attribute__((target("arm"))) void isr_fio(void)
 {
     LOG_ERROR("Kernel Panic,\nEarly FIQ call\n");
 
-    while (1) {}
+    _halt();
 }
 
 __attribute__((target("arm"))) void isr_swi(void)
 {
     LOG_ERROR("Kernel Panic,\nEarly SWI call\n");
 
-    while (1) {}
+    _halt();
 }
 
 __attribute__((target("arm"))) void abtorigin(const char *vector, unsigned long *lnk_ptr1)
@@ -58,7 +71,7 @@ __attribute__((target("arm"))) void abtorigin(const char *vector, unsigned long 
               vector, (void *)lnk_ptr1, *(lnk_ptr1), (void *)lnk_ptr2, *(lnk_ptr2), spsr
               );
 
-    while (1) {}
+    _halt();
 }
 
 __attribute__((target("arm"))) void isr_undef(void)
@@ -74,7 +87,7 @@ __attribute__((target("arm"))) void isr_undef(void)
         abtorigin("undef", lnk_ptr);
     }
 
-    while (1) {}
+    _halt();
 }
 
 __attribute__((target("arm"))) void isr_pabt(void)
@@ -90,7 +103,7 @@ __attribute__((target("arm"))) void isr_pabt(void)
         abtorigin("pabt", lnk_ptr);
     }
 
-    while (1) {}
+    _halt();
 }
 
 __attribute__((target("arm"))) void isr_dabt(void)
@@ -106,5 +119,5 @@ __attribute__((target("arm"))) void isr_dabt(void)
         abtorigin("data", lnk_ptr);
     }
 
-    while (1) {}
+    _halt();
 }
