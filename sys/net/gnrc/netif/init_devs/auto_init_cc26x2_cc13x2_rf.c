@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
-/*
+/**
  * @ingroup sys_auto_init_gnrc_netif
  * @{
  *
