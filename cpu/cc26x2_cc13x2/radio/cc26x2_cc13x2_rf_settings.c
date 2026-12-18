@@ -642,7 +642,8 @@ rfc_cmd_sync_start_rat_t rf_cmd_sync_start_rat =
  * - `center_freq` and `lo_divider` depend on the frequency band, see
  *   `CONFIG_CC26X2_CC13X2_RF_BAND_*`.
  * - `front_end_mode = 0` and `bias_mode = 1`: differential RF port and
- *   external bias, as on both LaunchPads ([RFCFG] target files).
+ *   external bias, as on the LAUNCHXL-CC1312R1 and the LAUNCHXL-CC1352P1
+ *   ([RFCFG] target files).
  *
  * Every field has the value of [RFCFG] for the selected mode, with these
  * exceptions:
