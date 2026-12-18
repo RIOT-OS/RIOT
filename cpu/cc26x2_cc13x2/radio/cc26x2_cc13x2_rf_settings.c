@@ -729,7 +729,7 @@ rfc_cmd_fs_t rf_cmd_fs =
 {
     .command_no = RFC_CMD_FS,
     .status = RFC_IDLE,
-    .next_op = NULL, /* set when the commands are chained */
+    .next_op = NULL,
     .start_time = 0,
     .start_trigger = {
         .type = RFC_TRIG_NOW,
@@ -852,7 +852,7 @@ rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_adv =
 {
     .command_no = RFC_CMD_PROP_RX_ADV,
     .status = RFC_IDLE,
-    .next_op = NULL, /* set when the commands are chained */
+    .next_op = NULL,
     .start_time = 0,
     .start_trigger = {
         .type = RFC_TRIG_NOW,
