@@ -442,6 +442,29 @@ int thread_kill_zombie(kernel_pid_t pid);
  */
 int thread_wakeup(kernel_pid_t pid);
 
+/**
+ * @brief Set the CPU cores a thread may run on
+ *
+ * With multi-core support (module `core_smp`), threads are pinned to core 0
+ * by default, or may run on all cores if created with @ref THREAD_CREATE_SMP.
+ * This changes that, e.g. to dedicate a core to a thread. If the thread is
+ * currently running on a core it may no longer use, it is moved to an allowed
+ * core right away.
+ *
+ * @note    Currently, @p mask must contain either a single core or all cores.
+ *
+ * Without multi-core support, only core 0 exists and the call succeeds if
+ * @p mask contains core 0.
+ *
+ * @param[in] pid   the PID of the thread
+ * @param[in] mask  bit mask of the allowed cores, bit 0 is core 0
+ *
+ * @retval  0           on success
+ * @retval  -EINVAL     @p pid is not a valid thread or @p mask is invalid
+ * @retval  -ENOTSUP    @p mask contains multiple, but not all cores
+ */
+int thread_set_affinity(kernel_pid_t pid, unsigned mask);
+
 #if IS_USED(MODULE_CORE_SMP) && !defined(DOXYGEN)
 /* Look up the thread running on the calling core, see thread_get_active() */
 static inline thread_t *_thread_get_active_smp(void)

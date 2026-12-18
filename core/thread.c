@@ -148,6 +148,39 @@ int thread_wakeup(kernel_pid_t pid)
     return (int)STATUS_NOT_FOUND;
 }
 
+int thread_set_affinity(kernel_pid_t pid, unsigned mask)
+{
+    if ((mask == 0) || (mask & ~SMP_CORE_MASK_ALL)) {
+        return -EINVAL;
+    }
+    if ((mask & (mask - 1)) && (mask != SMP_CORE_MASK_ALL)) {
+        return -ENOTSUP;
+    }
+
+    unsigned state = irq_disable();
+    thread_t *thread = thread_get(pid);
+
+    if (!thread) {
+        irq_restore(state);
+        return -EINVAL;
+    }
+
+#if IS_USED(MODULE_CORE_SMP)
+    sched_set_core_mask(thread, mask);
+    irq_restore(state);
+
+    /* sched_set_core_mask() requests a context switch on this core if the
+     * calling thread has to move to another core */
+    if (sched_context_switch_requested() && !irq_is_in()) {
+        thread_yield_higher();
+    }
+#else
+    irq_restore(state);
+#endif
+
+    return 0;
+}
+
 void thread_yield(void)
 {
     unsigned old_state = irq_disable();
