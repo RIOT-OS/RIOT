@@ -4,7 +4,7 @@
  */
 
 /**
- * @ingroup     sys_main
+ * @ingroup     sys_rshell
  * @{
  *
  * @file
