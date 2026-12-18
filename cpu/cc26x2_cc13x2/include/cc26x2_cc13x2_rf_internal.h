@@ -463,6 +463,20 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
 #define CC26X2_CC13X2_RF_RX_STATUS_LEN 5
 
 /**
+ * @name    Fields of the PHR of an MR-FSK frame
+ *
+ * IEEE Std 802.15.4-2024, 20.2.3. The RF Core keeps the PHR as a 16-bit
+ * little-endian value whose bit 15 is the first over the air
+ * ([TRM] 25.10.5.2.1 and 25.10.5.4.2).
+ * @{
+ */
+#define CC26X2_CC13X2_RF_PHR_MODE_SWITCH    (0x8000U) /**< Mode Switch */
+#define CC26X2_CC13X2_RF_PHR_FCS_TYPE       (0x1000U) /**< FCS Type: 2-byte FCS if set */
+#define CC26X2_CC13X2_RF_PHR_DATA_WHITENING (0x0800U) /**< Data Whitening */
+#define CC26X2_CC13X2_RF_PHR_FRAME_LEN_MASK (0x07FFU) /**< Frame Length: PSDU with FCS */
+/** @} */
+
+/**
  * @brief   Duration of a CCA in microseconds
  *
  * IEEE Std 802.15.4-2024, 11.2.8: the CCA detection time is phyCcaDuration,

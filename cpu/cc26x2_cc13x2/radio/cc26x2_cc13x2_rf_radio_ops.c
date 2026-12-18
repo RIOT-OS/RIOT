@@ -39,19 +39,6 @@
 /** The FCS is calculated by the radio */
 #define ACK_PSDU_LEN        (IEEE802154_ACK_FRAME_LEN - IEEE802154_FCS_LEN)
 
-/**
- * @name    Fields of the PHR of a received frame
- *
- * IEEE Std 802.15.4-2024, 20.2.3. The RF Core stores the PHR as a 16-bit
- * little-endian value whose bit 15 came first over the air
- * ([TRM] 25.10.5.2.1 and 25.10.5.4.2).
- * @{
- */
-#define PHR_MODE_SWITCH     (0x8000U)   /**< Mode Switch */
-#define PHR_FCS_TYPE        (0x1000U)   /**< FCS Type: 2-byte FCS if set */
-#define PHR_FRAME_LEN_MASK  (0x07FFU)   /**< Frame Length: PSDU with FCS */
-/** @} */
-
 /** Length of the 4-byte FCS (IEEE Std 802.15.4-2024, 7.2.11) */
 #define FCS32_LEN           (4U)
 
@@ -248,11 +235,11 @@ static inline const uint8_t *_entry_psdu(const rfc_data_entry_general_t *entry)
 static int _entry_psdu_len(const rfc_data_entry_general_t *entry)
 {
     uint16_t phr = _entry_phr(entry);
-    int frame_len = phr & PHR_FRAME_LEN_MASK;
-    int fcs_len = (phr & PHR_FCS_TYPE) ? IEEE802154_FCS_LEN : FCS32_LEN;
+    int frame_len = phr & CC26X2_CC13X2_RF_PHR_FRAME_LEN_MASK;
+    int fcs_len = (phr & CC26X2_CC13X2_RF_PHR_FCS_TYPE) ? IEEE802154_FCS_LEN : FCS32_LEN;
     int psdu_len = frame_len - fcs_len;
 
-    if ((phr & PHR_MODE_SWITCH) || (psdu_len <= 0) ||
+    if ((phr & CC26X2_CC13X2_RF_PHR_MODE_SWITCH) || (psdu_len <= 0) ||
         (_entry_len(entry) != (IEEE802154_PHY_MR_FSK_PHR_LEN + psdu_len +
                                CC26X2_CC13X2_RF_RX_STATUS_LEN))) {
         return -EBADMSG;
@@ -390,7 +377,7 @@ static void _rx_entry(ieee802154_dev_t *dev, rfc_data_entry_general_t *entry)
         /* The RF Core starts the ACK AIFS after the frame. Until it is out
          * every request that needs the radio is refused, see _ack_pending().
          * The frame is indicated after its ACK. */
-        uint16_t frame_len = _entry_phr(entry) & PHR_FRAME_LEN_MASK;
+        uint16_t frame_len = _entry_phr(entry) & CC26X2_CC13X2_RF_PHR_FRAME_LEN_MASK;
         uint32_t rx_time = _entry_rx_time(entry, psdu_len);
 
         _ack_send(dev, cc26x2_cc13x2_rf_ack_start_time(rx_time, frame_len));

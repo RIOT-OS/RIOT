@@ -24,6 +24,7 @@
 #include <inttypes.h>
 #include <stdalign.h>
 
+#include "byteorder.h"
 #include "cc26x2_cc13x2_rf_internal.h"
 #include "cc26x2_cc13x2_rfc.h"
 #include "vendor/rf_patch_cpe_prop.h"
@@ -718,16 +719,18 @@ static int _frame_write(uint8_t *tx_buf, size_t tx_buf_len, const iolist_t *ioli
      * out before tx_buf[0]. With `whiten_mode = 7` the radio CPU reads
      * these header bits, counted from the LSB of the 16-bit header:
      *
-     * - bit 11, 0x08 in tx_buf[1]: whitening enabled,
-     * - bit 12, 0x10 in tx_buf[1]: 16-bit CRC instead of the 32-bit one,
-     * - bit 15: header-only frame, never set here.
+     * - bit 11, CC26X2_CC13X2_RF_PHR_DATA_WHITENING: whitening enabled,
+     * - bit 12, CC26X2_CC13X2_RF_PHR_FCS_TYPE: 16-bit CRC instead of the
+     *   32-bit one,
+     * - bit 15, CC26X2_CC13X2_RF_PHR_MODE_SWITCH: header-only frame, never
+     *   set here.
      *
      * Only the PHR is given in this form. The PSDU bytes were bit-reversed
      * when they were copied into the buffer, see
      * cc26x2_cc13x2_rf_copy_psdu().
      */
-    tx_buf[0] = (((total_len) >> 0) & 0xFF);
-    tx_buf[1] = (((total_len) >> 8) & 0xFF) + 0x08 + 0x10;
+    byteorder_htolebufs(tx_buf, total_len | CC26X2_CC13X2_RF_PHR_DATA_WHITENING |
+                                CC26X2_CC13X2_RF_PHR_FCS_TYPE);
 
     /* the packet length of the command is the PHR and the PSDU, without
      * the FCS: the RF Core computes and appends it */
