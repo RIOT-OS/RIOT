@@ -672,7 +672,7 @@ static const ieee802154_radio_ops_t cc2538_rf_ops = {
           | IEEE802154_CAP_IRQ_RX_START
           | IEEE802154_CAP_IRQ_TX_START
           | IEEE802154_CAP_PHY_OQPSK
-          | IEEE802154_CAP_RX_TIMESTAMP,
+          | (IS_USED(MODULE_IEEE802154_RX_TIMESTAMP) ? IEEE802154_CAP_RX_TIMESTAMP : 0),
     .write = _write,
     .read = _read,
     .len = _len,
