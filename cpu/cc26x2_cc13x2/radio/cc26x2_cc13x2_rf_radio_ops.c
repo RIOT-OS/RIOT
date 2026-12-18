@@ -453,7 +453,7 @@ static void _set_ifs_timer(void)
 /* Whether CMD_PROP_TX_ADV was submitted and its end is awaited */
 static bool _tx_running(void)
 {
-    return (_tx_state == TX_STATE_TX) || (_tx_state == TX_STATE_TX_ACK);
+    return _tx_state != TX_STATE_IDLE;
 }
 
 /*
