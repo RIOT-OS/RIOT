@@ -85,10 +85,6 @@ static const cc26x2_cc13x2_rf_pa_t _patable[] =
     { .dbm = -15, .val = CC26X2_CC13X2_RF_PA_ENTRY(1, 3, 0, 3) },
     { .dbm = -20, .val = CC26X2_CC13X2_RF_PA_ENTRY(0, 3, 0, 2) },
 };
-/**
- * @brief   Number of entries of the PA table
- */
-#define CC26X2_CC13X2_PA_TABLE_NUMOF ARRAY_SIZE(_patable)
 /** @} */
 
 #if IS_ACTIVE(BOARD_CC1352P_LAUNCHPAD_PA20_SUBGHZ) && IS_ACTIVE(CONFIG_CC26X2_CC13X2_RF_PA20)
@@ -114,10 +110,6 @@ static const cc26x2_cc13x2_rf_pa20_t _pa20_table[] =
     { .dbm = 15, .val = 0x004812 },
     { .dbm = 14, .val = 0x00380D },
 };
-/**
- * @brief   Number of entries of the table of the 20 dBm PA
- */
-#  define CC26X2_CC13X2_PA20_TABLE_NUMOF ARRAY_SIZE(_pa20_table)
 /** @} */
 #endif
 
@@ -158,7 +150,7 @@ static const cc26x2_cc13x2_rf_pa20_t _pa20_table[] =
  * @brief   Whether the 20 dBm PA can be used: the option is on and the 20 dBm
  *          PA of the board is matched for the sub-GHz band
  */
-#if IS_ACTIVE(CONFIG_CC26X2_CC13X2_RF_PA20) && defined(CC26X2_CC13X2_PA20_TABLE_NUMOF)
+#if IS_ACTIVE(BOARD_CC1352P_LAUNCHPAD_PA20_SUBGHZ) && IS_ACTIVE(CONFIG_CC26X2_CC13X2_RF_PA20)
 #  define HAVE_PA20                     (1)
 #else
 #  define HAVE_PA20                     (0)
@@ -1400,7 +1392,7 @@ int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow)
     if (pow > _patable[0].dbm) {
         const cc26x2_cc13x2_rf_pa20_t *pa20 = &_pa20_table[0];
 
-        for (unsigned i = 0; i < CC26X2_CC13X2_PA20_TABLE_NUMOF; i++) {
+        for (unsigned i = 0; i < ARRAY_SIZE(_pa20_table); i++) {
             if (_pa20_table[i].dbm >= pow) {
                 pa20 = &_pa20_table[i];
             }
@@ -1432,7 +1424,7 @@ int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow)
     }
 #endif
 
-    for (unsigned i = 0; i < CC26X2_CC13X2_PA_TABLE_NUMOF; i++) {
+    for (unsigned i = 0; i < ARRAY_SIZE(_patable); i++) {
         if (_patable[i].dbm >= pow) {
             match = &_patable[i];
         }
