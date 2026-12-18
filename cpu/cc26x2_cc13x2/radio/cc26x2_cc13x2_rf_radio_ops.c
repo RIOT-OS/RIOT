@@ -994,7 +994,6 @@ static int _read(ieee802154_dev_t *dev, void *buf, size_t max_size,
             DEBUG("RSSI: %i\n", (int)rssi);
             info->rssi = ieee802154_dbm_to_rssi(rssi);
             info->lqi = _rssi_to_lqi(rssi);
-            info->timestamp = 0;
         }
         cc26x2_cc13x2_rf_copy_psdu(buf, psdu, psdu_len);
         res = psdu_len;
