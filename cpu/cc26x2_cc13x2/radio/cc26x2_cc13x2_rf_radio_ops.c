@@ -236,9 +236,7 @@ static volatile int _tx_result = -EAGAIN;
 
 static inline uint16_t _entry_len(const rfc_data_entry_general_t *entry)
 {
-    const uint8_t *data = &entry->data;
-
-    return (uint16_t)data[0] | ((uint16_t)data[1] << 8);
+    return byteorder_lebuftohs(&entry->data);
 }
 
 /* The PHR of a received frame follows the length of the entry */
