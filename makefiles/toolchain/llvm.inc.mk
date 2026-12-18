@@ -71,19 +71,29 @@ ifneq (,$(TARGET_ARCH))
   GCC_C_INCLUDE_DIRS   = $(call gcc_include_dirs,c)
   GCC_CXX_INCLUDE_DIRS = $(call gcc_include_dirs,c++)
 
-  # The GCC include directories contain GCC's compiler specific headers
-  # (lib/gcc/<target>/<version>/include{,-fixed}, e.g. arm_acle.h or
-  # stdatomic.h) that use GCC builtins unknown to (or different in) clang.
-  # Drop them and use clang's own builtin headers instead, which would not be
-  # found at all otherwise, as newlib adds -nostdinc. For C++ they have to
-  # come after the libstdc++ headers, as these rely on #include_next.
-  CLANG_RESOURCE_INCLUDE_DIR := $(realpath $(shell $(CC) -print-resource-dir 2>/dev/null)/include)
-  _no_gcc_dirs  = $(foreach d,$1,$(if $(findstring /lib/gcc/,$d),,$d))
+  # Not all of these directories are usable with clang:
+  # - GCC's own headers in <prefix>/lib/gcc/<target>/<version>/include{,-fixed}
+  #   (e.g. arm_acle.h or stdatomic.h) use GCC builtins unknown to (or different
+  #   in) clang. They are replaced by clang's own builtin headers, which would
+  #   not be found at all otherwise, as newlib adds -nostdinc. For C++ these
+  #   have to come after the libstdc++ headers, as they rely on #include_next.
+  # - With picolibc, the toolchain's own (newlib) headers in
+  #   <prefix>/<target>/include come after the picolibc ones. GCC never reaches
+  #   them for e.g. stdatomic.h, but clang's builtin headers #include_next them.
+  _clang_resource_dir = $(realpath $(shell $(CC) -print-resource-dir 2>/dev/null)/include)
+  CLANG_RESOURCE_INCLUDE_DIR = $(call memoized,CLANG_RESOURCE_INCLUDE_DIR,$(_clang_resource_dir))
+  _gcc_dirs     = $(foreach d,$1,$(if $(findstring /lib/gcc/,$d),$d))
+  _gcc_dir      = $(firstword $(call _gcc_dirs,$1))
+  _gcc_target   = $(notdir $(realpath $(call _gcc_dir,$1)/../..))
+  _newlib_dir   = $(realpath $(call _gcc_dir,$1)/../../../../../$(call _gcc_target,$1)/include)
+  _drop_dirs    = $(call _gcc_dirs,$1) \
+                  $(if $(filter -specs=picolibc.specs,$(GCC_SPECS)),$(call _newlib_dir,$1))
+  _libc_dirs    = $(filter-out $(call _drop_dirs,$1),$1)
   _cxx_dirs     = $(foreach d,$1,$(if $(findstring /c++/,$d),$d))
-  _non_cxx_dirs = $(foreach d,$(call _no_gcc_dirs,$1),$(if $(findstring /c++/,$d),,$d))
+  _non_cxx_dirs = $(foreach d,$(call _libc_dirs,$1),$(if $(findstring /c++/,$d),,$d))
 
   GCC_C_INCLUDES   = $(addprefix -isystem ,$(CLANG_RESOURCE_INCLUDE_DIR) \
-                                           $(call _no_gcc_dirs,$(GCC_C_INCLUDE_DIRS)))
+                                           $(call _libc_dirs,$(GCC_C_INCLUDE_DIRS)))
   GCC_CXX_INCLUDES = $(addprefix -isystem ,$(call _cxx_dirs,$(GCC_CXX_INCLUDE_DIRS)) \
                                            $(CLANG_RESOURCE_INCLUDE_DIR) \
                                            $(call _non_cxx_dirs,$(GCC_CXX_INCLUDE_DIRS)))
