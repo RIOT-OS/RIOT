@@ -813,7 +813,7 @@ rfc_cmd_prop_tx_adv_t rf_cmd_prop_tx_adv =
     },
     .pre_time = 0,
     .sync_word = SYNC_WORD,
-    .pkt = 0 /* set for each frame */
+    .pkt = NULL /* set for each frame */
 };
 
 /**
@@ -904,9 +904,9 @@ rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_adv =
         .past_trig = 0
     },
     .end_time = 0,
-    .addr = 0, /* unused */
-    .queue = 0, /* set at initialization */
-    .output = 0 /* set at initialization */
+    .addr = NULL, /* unused */
+    .queue = NULL, /* set at initialization */
+    .output = NULL /* set at initialization */
 };
 
 /**
@@ -984,9 +984,9 @@ rfc_cmd_prop_rx_adv_t rf_cmd_prop_rx_ack =
         .past_trig = 0
     },
     .end_time = 0, /* set by _load_mode() */
-    .addr = 0, /* unused */
-    .queue = 0, /* set at initialization */
-    .output = 0 /* set at initialization */
+    .addr = NULL, /* unused */
+    .queue = NULL, /* set at initialization */
+    .output = NULL /* set at initialization */
 };
 
 /**
