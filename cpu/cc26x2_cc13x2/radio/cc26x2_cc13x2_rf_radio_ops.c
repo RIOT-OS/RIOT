@@ -1142,143 +1142,163 @@ static int _request_cca(void)
     return res;
 }
 
-static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
+/* IEEE802154_HAL_OP_TRANSMIT */
+static int _request_transmit(void)
 {
-    (void)dev;
     int res;
     unsigned key;
 
-    switch (op) {
-    case IEEE802154_HAL_OP_TRANSMIT:
-        if (_cca_pending) {
-            /* the carrier sense of a CCA runs: one radio operation command
-             * at a time ([TRM] 25.3.2.5) */
-            return -EBUSY;
-        }
-        if (_csma_conf.retries > 0) {
-            /* CSMA-CA: the frame goes out after a backoff and a CCA. The
-             * ACK of a received frame and the IFS do not hold the request
-             * back, they are waited for when the backoff is over. */
-            key = irq_disable();
-
-            _tx_result = -EAGAIN;
-            _tx_frame_pending = false;
-            _state = STATE_TX;
-            _csma_nb = 0;
-            _csma_be = _csma_conf.min_be;
-            _csma_active = true;
-            _csma_backoff();
-            irq_restore(key);
-            break;
-        }
-        if (_cfg.ifs) {
-            DEBUG("[cc26x2_cc13x2_rf]: waiting IFS period\n");
-            return -EBUSY;
-        }
-        /* a transmission started now would be hit by the ACK, or hit it */
-        if (_ack_pending()) {
-            DEBUG("[cc26x2_cc13x2_rf]: an ACK is pending\n");
-            return -EBUSY;
-        }
+    if (_cca_pending) {
+        /* the carrier sense of a CCA runs: one radio operation command
+         * at a time ([TRM] 25.3.2.5) */
+        return -EBUSY;
+    }
+    if (_csma_conf.retries > 0) {
+        /* CSMA-CA: the frame goes out after a backoff and a CCA. The
+         * ACK of a received frame and the IFS do not hold the request
+         * back, they are waited for when the backoff is over. */
+        key = irq_disable();
 
         _tx_result = -EAGAIN;
         _tx_frame_pending = false;
-
-        res = _tx_submit(_csma_conf.retries == 0);
-        if (res > 0) {
-            /* a busy channel, or a frame is being received */
-            _tx_result = -EBUSY;
-            _state = STATE_TX;
-            _notify(IEEE802154_RADIO_CONFIRM_TX_DONE);
-            return 0;
-        }
-        if (res < 0) {
-            return res;
-        }
         _state = STATE_TX;
-        break;
-    case IEEE802154_HAL_OP_SET_RX:
-        if (_state != STATE_IDLE && _state != STATE_RX) {
-            return -EBUSY;
-        }
-
-        /* an interrupt between the steps must not start an ACK unseen */
-        key = irq_disable();
-        if (_rx_too_long) {
-            /* the upper layer goes on without the frame that did not fit:
-             * its reception is closed and it is not indicated again */
-            _rx_too_long = false;
-            _rx_open = false;
-            cc26x2_cc13x2_rf_rx_release();
-        }
-        _rx_enabled = true;
-        if (_ack_pending() || _cca_pending) {
-            /* RX is started again when the ACK has been sent or the carrier
-             * sense of the CCA has ended */
-            _state = STATE_RX;
-            irq_restore(key);
-            break;
-        }
-
-        /* -ENOBUFS: every RX entry holds a frame that waits to be read.
-         * RX is started when the upper layer has read one and asks again. */
-        res = cc26x2_cc13x2_rf_rx_start();
-        if ((res != 0) && (res != -ENOBUFS)) {
-            _rx_enabled = false;
-            _state = STATE_IDLE;
-            irq_restore(key);
-            return res;
-        }
-        _state = STATE_RX;
-        /* a frame that was kept while the upper layer could not take it */
-        if (!_rx_open && (cc26x2_cc13x2_rf_recv() != NULL)) {
-            _rx_open = true;
-            _notify(IEEE802154_RADIO_INDICATION_RX_DONE);
-        }
+        _csma_nb = 0;
+        _csma_be = _csma_conf.min_be;
+        _csma_active = true;
+        _csma_backoff();
         irq_restore(key);
-        break;
-    case IEEE802154_HAL_OP_SET_IDLE: {
-        assert(ctx);
-        bool force = *((bool *)ctx);
-        if (!force && _state != STATE_IDLE && _state != STATE_RX) {
-            return -EBUSY;
-        }
-        /* an interrupt between the steps must not restart RX */
-        key = irq_disable();
+        return 0;
+    }
+    if (_cfg.ifs) {
+        DEBUG("[cc26x2_cc13x2_rf]: waiting IFS period\n");
+        return -EBUSY;
+    }
+    /* a transmission started now would be hit by the ACK, or hit it */
+    if (_ack_pending()) {
+        DEBUG("[cc26x2_cc13x2_rf]: an ACK is pending\n");
+        return -EBUSY;
+    }
 
-        if (force) {
-            _rx_enabled = false;
-            _csma_cancel();
-            _rx_abort();
-            _ack_stop();
-            _cca_abort();
-        }
-        else if (_ack_pending() || _cca_pending) {
-            /* a frame was received and its ACK is not out yet, or the
-             * carrier sense of a CCA runs: as busy as during a reception */
-            irq_restore(key);
-            return -EBUSY;
-        }
-        else if (_rx_stop_unless_receiving() != 0) {
-            /* a frame is being received: RX stays on */
-            irq_restore(key);
-            return -EBUSY;
-        }
-        else {
-            _rx_enabled = false;
-        }
+    _tx_result = -EAGAIN;
+    _tx_frame_pending = false;
+
+    res = _tx_submit(_csma_conf.retries == 0);
+    if (res > 0) {
+        /* a busy channel, or a frame is being received */
+        _tx_result = -EBUSY;
+        _state = STATE_TX;
+        _notify(IEEE802154_RADIO_CONFIRM_TX_DONE);
+        return 0;
+    }
+    if (res < 0) {
+        return res;
+    }
+    _state = STATE_TX;
+    return 0;
+}
+
+/* IEEE802154_HAL_OP_SET_RX */
+static int _request_set_rx(void)
+{
+    int res;
+    unsigned key;
+
+    if (_state != STATE_IDLE && _state != STATE_RX) {
+        return -EBUSY;
+    }
+
+    /* an interrupt between the steps must not start an ACK unseen */
+    key = irq_disable();
+    if (_rx_too_long) {
+        /* the upper layer goes on without the frame that did not fit:
+         * its reception is closed and it is not indicated again */
+        _rx_too_long = false;
+        _rx_open = false;
+        cc26x2_cc13x2_rf_rx_release();
+    }
+    _rx_enabled = true;
+    if (_ack_pending() || _cca_pending) {
+        /* RX is started again when the ACK has been sent or the carrier
+         * sense of the CCA has ended */
+        _state = STATE_RX;
+        irq_restore(key);
+        return 0;
+    }
+
+    /* -ENOBUFS: every RX entry holds a frame that waits to be read.
+     * RX is started when the upper layer has read one and asks again. */
+    res = cc26x2_cc13x2_rf_rx_start();
+    if ((res != 0) && (res != -ENOBUFS)) {
+        _rx_enabled = false;
         _state = STATE_IDLE;
         irq_restore(key);
-        break;
+        return res;
     }
+    _state = STATE_RX;
+    /* a frame that was kept while the upper layer could not take it */
+    if (!_rx_open && (cc26x2_cc13x2_rf_recv() != NULL)) {
+        _rx_open = true;
+        _notify(IEEE802154_RADIO_INDICATION_RX_DONE);
+    }
+    irq_restore(key);
+    return 0;
+}
+
+/* IEEE802154_HAL_OP_SET_IDLE */
+static int _request_set_idle(bool force)
+{
+    unsigned key;
+
+    if (!force && _state != STATE_IDLE && _state != STATE_RX) {
+        return -EBUSY;
+    }
+    /* an interrupt between the steps must not restart RX */
+    key = irq_disable();
+
+    if (force) {
+        _rx_enabled = false;
+        _csma_cancel();
+        _rx_abort();
+        _ack_stop();
+        _cca_abort();
+    }
+    else if (_ack_pending() || _cca_pending) {
+        /* a frame was received and its ACK is not out yet, or the
+         * carrier sense of a CCA runs: as busy as during a reception */
+        irq_restore(key);
+        return -EBUSY;
+    }
+    else if (_rx_stop_unless_receiving() != 0) {
+        /* a frame is being received: RX stays on */
+        irq_restore(key);
+        return -EBUSY;
+    }
+    else {
+        _rx_enabled = false;
+    }
+    _state = STATE_IDLE;
+    irq_restore(key);
+    return 0;
+}
+
+static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
+{
+    (void)dev;
+
+    switch (op) {
+    case IEEE802154_HAL_OP_TRANSMIT:
+        return _request_transmit();
+    case IEEE802154_HAL_OP_SET_RX:
+        return _request_set_rx();
+    case IEEE802154_HAL_OP_SET_IDLE:
+        assert(ctx);
+        return _request_set_idle(*((bool *)ctx));
     case IEEE802154_HAL_OP_CCA:
         return _request_cca();
     default:
         assert(false);
         return -ENOTSUP;
     }
-
-    return 0;
 }
 
 static int _confirm_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
