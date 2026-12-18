@@ -1237,7 +1237,7 @@ static int _request_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
         break;
     case IEEE802154_HAL_OP_SET_IDLE: {
         assert(ctx);
-        bool force = *((bool*) ctx);
+        bool force = *((bool *)ctx);
         if (!force && _state != STATE_IDLE && _state != STATE_RX) {
             return -EBUSY;
         }
@@ -1421,7 +1421,7 @@ static int _config_phy(ieee802154_dev_t *dev, const ieee802154_phy_conf_t *conf)
 
 static int _config_addr_filter(ieee802154_dev_t *dev, ieee802154_af_cmd_t cmd, const void *value)
 {
-    (void) dev;
+    (void)dev;
     const uint16_t *pan_id = value;
 
     switch (cmd) {
