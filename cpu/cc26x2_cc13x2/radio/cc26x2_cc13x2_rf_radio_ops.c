@@ -439,6 +439,11 @@ static uint8_t _rssi_to_lqi(int8_t rssi)
            (LQI_RSSI_MAX_DBM - LQI_RSSI_MIN_DBM);
 }
 
+/*
+ * The IFS is a MAC rule (IEEE Std 802.15.4-2024, 6.3.1) that the SubMAC does
+ * not follow yet, see https://github.com/RIOT-OS/RIOT/issues/23224: this
+ * timer goes away once it does.
+ */
 static void _set_ifs_timer(void)
 {
     _cfg.ifs = true;
