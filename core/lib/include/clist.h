@@ -383,22 +383,11 @@ static inline clist_node_t *clist_foreach(clist_node_t *list, int (*func)(
 typedef int (*clist_cmp_func_t)(clist_node_t *a, clist_node_t *b);
 
 /**
- * @brief   List sorting helper function
- *
- * @internal
- *
- * @param[in]   list_head   ptr to the first element inside a clist
- * @param[in]   cmp         comparison function
- *
- * @returns     ptr to *last* element in list
- */
-clist_node_t *_clist_sort(clist_node_t *list_head, clist_cmp_func_t cmp);
-
-/**
  * @brief   Sort a list
  *
  * This function will sort @p list using merge sort.
  * The sorting algorithm runs in O(N log N) time. It is also stable.
+ * Input that is already (or reverse) sorted is sorted in O(N) time.
  *
  * Apart from the to-be-sorted list, the function needs a comparison function.
  * That function will be called by the sorting implementation for every
@@ -436,12 +425,7 @@ clist_node_t *_clist_sort(clist_node_t *list_head, clist_cmp_func_t cmp);
  * @param[in,out]   list    List to sort
  * @param[in]       cmp     Comparison function
  */
-static inline void clist_sort(clist_node_t *list, clist_cmp_func_t cmp)
-{
-    if (list->next) {
-        list->next = _clist_sort(list->next->next, cmp);
-    }
-}
+void clist_sort(clist_node_t *list, clist_cmp_func_t cmp);
 
 /**
  * @brief Insert a node into a sorted clist
