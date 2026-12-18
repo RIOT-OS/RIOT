@@ -130,8 +130,7 @@ void cc26x2_cc13x2_rfc_request_on(void)
     /* RFCPEISL routes each CPE interrupt to RF_CPE0 (bit = 0) or to RF_CPE1
      * (bit = 1), see [TRM] 25.2.3.1. Only INTERNAL_ERROR goes to RF_CPE1.
      * [SDK] routes everything to RF_CPE0 (RFCCpe0IntSelect()). */
-    RFC_DBELL_NONBUF->RFCPEISL = 0;
-    RFC_DBELL_NONBUF->RFCPEISL |= CPE_IRQ_INTERNAL_ERROR;
+    RFC_DBELL_NONBUF->RFCPEISL = CPE_IRQ_INTERNAL_ERROR;
 
     NVIC_ClearPendingIRQ(RF_CPE0_IRQN);
     NVIC_ClearPendingIRQ(RF_CPE1_IRQN);
