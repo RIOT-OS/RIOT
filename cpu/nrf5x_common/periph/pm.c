@@ -44,13 +44,19 @@ void pm_off(void)
 {
 #if defined(REGULATORS_SYSTEMOFF_SYSTEMOFF_Enter)
     NRF_REGULATORS_S->SYSTEMOFF = REGULATORS_SYSTEMOFF_SYSTEMOFF_Enter;
-#elif defined(CPU_FAM_NRF51)
-    NRF_POWER->RAMON = 0;
 #else
+#  if defined(CPU_FAM_NRF51)
+    NRF_POWER->RAMON = 0;
+#  else
     for (unsigned int i = 0; i < ARRAY_SIZE(NRF_POWER->RAM); i++) {
         NRF_POWER->RAM[i].POWERCLR = (POWER_RAM_POWERCLR_S1RETENTION_Msk |
                                       POWER_RAM_POWERCLR_S0RETENTION_Msk);
     }
+#  endif
+    NRF_POWER->SYSTEMOFF = POWER_SYSTEMOFF_SYSTEMOFF_Enter;
 #endif
+    /* make sure the write is done before going on: in debug interface mode,
+     * System OFF is only emulated and the CPU keeps running */
+    __DSB();
     while (1) {}
 }
