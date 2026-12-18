@@ -120,10 +120,10 @@ static volatile radio_state_t _state;
 static bool _rx_enabled;
 
 static struct {
-    bool promisc  : 1; /**< whether the device is in promiscuous mode */
-    bool auto_ack : 1; /**< whether the radio sends ACKs automatically */
-    bool ifs      : 1; /**< whether the interframe spacing after a frame of
-                            ours is running */
+    bool promisc;       /**< whether the device is in promiscuous mode */
+    bool auto_ack;      /**< whether the radio sends ACKs automatically */
+    volatile bool ifs;  /**< whether the interframe spacing after a frame of
+                             ours is running */
 } _cfg = {
     .promisc  = false,
     .auto_ack = true,
