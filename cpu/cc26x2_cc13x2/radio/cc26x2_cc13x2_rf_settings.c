@@ -1359,10 +1359,7 @@ int cc26x2_cc13x2_rf_set_fsk_mode(ieee802154_mr_fsk_srate_t srate, uint8_t mod_i
  * - `tx_power` packs the PA settings: IB in bits 0-5, GC in bits 6-7, boost
  *   in bit 8 and the temperature coefficient in bits 9-15, the layout of
  *   RF_TxPowerTable_DEFAULT_PA_ENTRY() in [SDK] and of
- *   CC26X2_CC13X2_RF_PA_ENTRY() here. TI recommends the values from SmartRF
- *   Studio. The PA table of the cc1352p-launchpad matches the
- *   "LAUNCHXL-CC1352P1" table for 770-930 MHz of [RFCFG]
- *   (`pa_tables/cc13x2_cc26x2_r3/pasettings.json`).
+ *   CC26X2_CC13X2_RF_PA_ENTRY() here.
  * - The new value is used from the next frame on.
  *
  * 20 dBm PA of the "P" devices, used for a power above the table of the
