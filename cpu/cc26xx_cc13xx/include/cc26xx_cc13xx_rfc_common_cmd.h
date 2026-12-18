@@ -75,7 +75,7 @@ typedef struct {
  */
 typedef struct {
     uint16_t command_no;         /**< Command ID number */
-    uint16_t status;             /**< Status of the command, updated by the radio CPU */
+    volatile uint16_t status;    /**< Status of the command, updated by the radio CPU */
     void *next_op;               /**< Next command to run */
     rfc_ratmr_t start_time;      /**< Absolute or relative start time */
     rfc_trigger_t start_trigger; /**< Trigger that starts the command */
@@ -92,7 +92,7 @@ typedef struct {
  */
 typedef struct {
     uint16_t command_no;         /**< Command ID number */
-    uint16_t status;             /**< Status of the command, updated by the radio CPU */
+    volatile uint16_t status;    /**< Status of the command, updated by the radio CPU */
     void *next_op;               /**< Next command to run */
     rfc_ratmr_t start_time;      /**< Absolute or relative start time */
     rfc_trigger_t start_trigger; /**< Trigger that starts the command */
@@ -121,7 +121,7 @@ typedef struct {
  */
 typedef struct {
     uint16_t command_no;         /**< Command ID number */
-    uint16_t status;             /**< Status of the command, updated by the radio CPU */
+    volatile uint16_t status;    /**< Status of the command, updated by the radio CPU */
     void *next_op;               /**< Next command to run */
     rfc_ratmr_t start_time;      /**< Absolute or relative start time */
     rfc_trigger_t start_trigger; /**< Trigger that starts the command */
@@ -139,7 +139,7 @@ typedef struct {
  */
 typedef struct {
     uint16_t command_no;         /**< Command ID number */
-    uint16_t status;             /**< Status of the command, updated by the radio CPU */
+    volatile uint16_t status;    /**< Status of the command, updated by the radio CPU */
     void *next_op;               /**< Next command to run */
     rfc_ratmr_t start_time;      /**< Absolute or relative start time */
     rfc_trigger_t start_trigger; /**< Trigger that starts the command */
@@ -159,7 +159,7 @@ typedef struct {
  */
 typedef struct {
     uint16_t command_no;         /**< Command ID number */
-    uint16_t status;             /**< Status of the command, updated by the radio CPU */
+    volatile uint16_t status;    /**< Status of the command, updated by the radio CPU */
     void *next_op;               /**< Next command to run */
     rfc_ratmr_t start_time;      /**< Absolute or relative start time */
     rfc_trigger_t start_trigger; /**< Trigger that starts the command */

@@ -31,7 +31,7 @@ extern "C" {
  * @brief   Data queue
  */
 typedef struct {
-    void *curr_entry; /**< Pointer to the data entry to be used */
+    void *volatile curr_entry; /**< Pointer to the data entry to be used */
     void *last_entry; /**< Last entry of the queue, NULL if the queue is circular */
 } rfc_data_queue_t;
 
@@ -70,7 +70,7 @@ typedef struct {
  */
 typedef struct {
     void *next_entry;               /**< Next entry in the queue, NULL if it is the last */
-    uint8_t status;                 /**< Entry status, see rfc_data_entry_status_t */
+    volatile uint8_t status;        /**< Entry status, see rfc_data_entry_status_t */
     rfc_data_entry_config_t config; /**< Entry configuration */
     uint16_t length;                /**< Length of the data, or of the buffer of a pointer entry */
 } rfc_data_entry_t;
@@ -80,7 +80,7 @@ typedef struct {
  */
 typedef struct {
     void *next_entry;               /**< Next entry in the queue, NULL if it is the last */
-    uint8_t status;                 /**< Entry status, see rfc_data_entry_status_t */
+    volatile uint8_t status;        /**< Entry status, see rfc_data_entry_status_t */
     rfc_data_entry_config_t config; /**< Entry configuration */
     uint16_t length;                /**< Length of the data, or of the buffer of a pointer entry */
     uint8_t data;                   /**< First byte of the data */

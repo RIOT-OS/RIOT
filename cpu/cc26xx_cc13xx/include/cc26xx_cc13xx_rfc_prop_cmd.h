@@ -117,7 +117,7 @@ typedef struct {
  */
 typedef struct {
     uint16_t command_no; /**< The command ID number */
-    uint16_t status; /**< An integer telling the status of the command. */
+    volatile uint16_t status; /**< An integer telling the status of the command. */
     void *next_op; /**< Pointer to the next operation to run */
     rfc_ratmr_t start_time; /**< Absolute or relative start time */
     rfc_trigger_t start_trigger; /**< Identification of the trigger that
@@ -269,7 +269,7 @@ typedef struct {
  */
 typedef struct {
     uint16_t command_no; /**< The command ID number */
-    uint16_t status; /**< An integer telling the status of the command. */
+    volatile uint16_t status; /**< An integer telling the status of the command. */
     void *next_op; /**< Pointer to the next operation to run */
     rfc_ratmr_t start_time; /**< Absolute or relative start time */
     rfc_trigger_t start_trigger; /**< Identification of the trigger that
@@ -368,7 +368,7 @@ typedef struct {
  */
 typedef struct {
     uint16_t command_no; /**< The command ID number */
-    uint16_t status; /**< An integer telling the status of the command. */
+    volatile uint16_t status; /**< An integer telling the status of the command. */
     void *next_op; /**< Pointer to the next operation to run */
     rfc_ratmr_t start_time; /**< Absolute or relative start time */
     rfc_trigger_t start_trigger; /**< Identification of the trigger that
@@ -505,7 +505,7 @@ typedef struct {
  */
 typedef struct {
     uint16_t command_no; /**< The command ID number */
-    uint16_t status; /**< An integer telling the status of the command. */
+    volatile uint16_t status; /**< An integer telling the status of the command. */
     void *next_op; /**< Pointer to the next operation to run */
     rfc_ratmr_t start_time; /**< Absolute or relative start time */
     rfc_trigger_t start_trigger; /**< Identification of the trigger that
