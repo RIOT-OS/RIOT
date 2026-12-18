@@ -21,7 +21,6 @@
 
 #include "cpu.h"
 #include "irq.h"
-#include "mutex.h"
 #include "timex.h"
 
 #include "periph_cpu.h"
