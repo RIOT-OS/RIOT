@@ -267,7 +267,6 @@ int cc26x2_cc13x2_rf_confirm_on(void)
         }
         _poweron_state = STATE_RFC_SETUP;
         return -EAGAIN;
-
     case STATE_RFC_SETUP:
         if (cc26x2_cc13x2_rfc_confirm_execute() != 0) {
             return -EAGAIN;
@@ -283,10 +282,8 @@ int cc26x2_cc13x2_rf_confirm_on(void)
         }
         _poweron_state = STATE_FINISHED;
         return 0;
-
     case STATE_FINISHED:
         break;
-
     default:
         /* off: cc26x2_cc13x2_rf_request_on() was not called */
         return -EIO;

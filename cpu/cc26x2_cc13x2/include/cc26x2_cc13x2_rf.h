@@ -157,7 +157,6 @@ void cc26x2_cc13x2_rf_init(void);
  */
 void cc26x2_cc13x2_rf_hal_setup(ieee802154_dev_t *hal);
 
-
 #ifdef __cplusplus
 } /* end extern "C" */
 #endif
