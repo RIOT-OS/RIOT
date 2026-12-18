@@ -1500,13 +1500,6 @@ static int _set_frame_filter_mode(ieee802154_dev_t *dev, ieee802154_filter_mode_
         _cfg.promisc = true;
         _cfg.auto_ack = false;
         break;
-    case IEEE802154_FILTER_ACK_ONLY:
-        /* the radio waits for the ACK of a frame itself
-         * (IEEE802154_CAP_IRQ_ACK_TIMEOUT): the mode is not to be
-         * implemented then */
-        return -ENOTSUP;
-    case IEEE802154_FILTER_SNIFFER:
-        return -ENOTSUP;
     default:
         return -ENOTSUP;
     }
