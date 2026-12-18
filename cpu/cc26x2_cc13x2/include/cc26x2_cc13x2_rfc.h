@@ -113,8 +113,8 @@ int cc26x2_cc13x2_rfc_confirm_execute(void);
  *
  * @param[in]   status  The `status` field of the command.
  *
- * @retval true if the status is final.
- * @retval false if the command has not started yet or is running.
+ * @retval  true if the status is final
+ * @retval  false if the command has not started yet or is running
  */
 static inline bool cc26x2_cc13x2_rfc_cmd_has_ended(uint16_t status)
 {
@@ -139,9 +139,9 @@ static inline bool cc26x2_cc13x2_rfc_cmd_has_ended(uint16_t status)
  *
  * @param[in]   status  The `status` field of the command to abort.
  *
- * @retval 0 if the command is not running anymore.
- * @retval -EIO if the RF Core rejected CMD_ABORT.
- * @retval -ETIMEDOUT if the command did not end.
+ * @retval  0 if the command is not running anymore
+ * @retval  -EIO if the RF Core rejected CMD_ABORT
+ * @retval  -ETIMEDOUT if the command did not end
  */
 int cc26x2_cc13x2_rfc_abort_cmd(const volatile uint16_t *status);
 
@@ -159,10 +159,10 @@ int cc26x2_cc13x2_rfc_abort_cmd(const volatile uint16_t *status);
  *
  * @param[in]   status  The `status` field of the command to stop.
  *
- * @retval 0 if the command is not running anymore.
- * @retval -EBUSY if the command is still running: it handles a packet and
- *         ends after it.
- * @retval -EIO if the RF Core rejected CMD_STOP.
+ * @retval  0 if the command is not running anymore
+ * @retval  -EBUSY if the command is still running: it handles a packet and
+ *          ends after it
+ * @retval  -EIO if the RF Core rejected CMD_STOP
  */
 int cc26x2_cc13x2_rfc_stop_cmd(const volatile uint16_t *status);
 
