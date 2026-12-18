@@ -393,7 +393,6 @@ int cc26x2_cc13x2_rfc_stop_cmd(const volatile uint16_t *status)
  * RFCPEISL by cc26x2_cc13x2_rfc_request_on(). */
 void isr_rfc_cpe0(void)
 {
-    extern void cc26x2_cc13x2_rfc_isr(void);
     cc26x2_cc13x2_rfc_isr();
 
     cortexm_isr_end();

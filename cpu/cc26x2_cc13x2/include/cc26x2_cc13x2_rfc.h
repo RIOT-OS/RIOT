@@ -166,6 +166,14 @@ int cc26x2_cc13x2_rfc_abort_cmd(const volatile uint16_t *status);
  */
 int cc26x2_cc13x2_rfc_stop_cmd(const volatile uint16_t *status);
 
+/**
+ * @brief   Handle the CPE interrupts of the RF Core
+ *
+ * The radio driver implements it. The RF_CPE0 interrupt calls it, which
+ * gets every CPE interrupt except INTERNAL_ERROR.
+ */
+void cc26x2_cc13x2_rfc_isr(void);
+
 #ifdef __cplusplus
 }
 #endif
