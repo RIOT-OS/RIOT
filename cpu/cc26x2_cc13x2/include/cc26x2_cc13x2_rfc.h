@@ -82,8 +82,8 @@ void cc26x2_cc13x2_rfc_power_off(void);
  * For a radio operation command this is not the end of the command, only
  * its start: see @ref cc26x2_cc13x2_rfc_confirm_execute.
  *
- * @param[in]   cmd     pointer to the command structure, or a direct command
- *                      built with RFC_CMDR_DIR_CMD()
+ * @param[in]   cmd     pointer to the command structure, 32-bit aligned, or a
+ *                      direct command built with RFC_CMDR_DIR_CMD()
  *
  * @return  the value of the CMDSTA register: its low byte is
  *          #RFC_CMDSTA_DONE if the RF Core accepted the command

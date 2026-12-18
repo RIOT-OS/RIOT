@@ -256,11 +256,9 @@ void cc26x2_cc13x2_rfc_power_off(void)
     osc_hf_source_switch(OSC_RCOSC_HF);
 }
 
-/**
- * @brief   Send a command synchronously to the RF Core
- *
- * This is the doorbell protocol of [TRM] 25.2.2 and 25.3.2.2, with the same
- * steps as RFCDoorbellSendTo() in [SDK] rfc.c:
+/*
+ * The doorbell protocol of [TRM] 25.2.2 and 25.3.2.2, with the same steps as
+ * RFCDoorbellSendTo() in [SDK] rfc.c:
  *
  * - CMDR can only be written while it reads 0, other writes are ignored.
  * - Writing CMDR sets CMDSTA to 0 (Pending).
@@ -268,15 +266,15 @@ void cc26x2_cc13x2_rfc_power_off(void)
  *   gets the result and RFACKIFG.ACKFLAG is set. No new command may be issued
  *   before that.
  *
+ * CMDR takes a pointer to a command structure, 32-bit aligned, or a direct
+ * command: ID in bits 31-16, optional parameter in bits 15-8 and 01 in the
+ * two LSBs ([TRM] Figures 25-3 and 25-4).
+ *
  * The result is in the low byte of CMDSTA ([TRM] Table 25-2). 0x01 (Done)
  * means "finished" for an immediate or direct command, but only "accepted"
  * for a radio operation command. A radio operation ends later, with
  * COMMAND_DONE or LAST_COMMAND_DONE in RFCPEIFG and a final value in the
  * status field of its structure.
- *
- * @param[in] cmd Pointer to a command structure, 32-bit aligned, or a direct
- *                command: ID in bits 31-16, optional parameter in bits 15-8
- *                and 01 in the two LSBs ([TRM] Figures 25-3 and 25-4).
  */
 uint32_t cc26x2_cc13x2_rfc_request_execute(uintptr_t cmd)
 {
