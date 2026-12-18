@@ -585,9 +585,7 @@ static const fsk_mode_t *_mode = &_modes[MODE_DEFAULT];
  * CMD_SYNC_START_RAT
  *
  * Starts the radio timer (RAT), which the RF Core needs for everything that
- * is timed and to chain commands. The only parameter the driver sets is
- * `rat0`, the offset the RAT had when CMD_SYNC_STOP_RAT stopped it; 0 is
- * fine when there is none yet.
+ * is timed and to chain commands.
  *
  * [TRM] 25.3.3.1.10 and 25.2.4:
  *
