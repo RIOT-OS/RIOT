@@ -146,20 +146,10 @@ __NORETURN void _assert_failure(const char *file, unsigned line);
 #endif /* DEBUG_ASSERT_VERBOSE */
 
 #if !defined __cplusplus
-#  if __STDC_VERSION__ >= 201112L
 /**
  * @brief c11 static_assert() macro
  */
-#    define static_assert(...) _Static_assert(__VA_ARGS__)
-#  else
-/**
- * @brief static_assert for c-version < c11
- *
- * Generates a division by zero compile error when cond is false
- */
-#    define static_assert(cond, ...) \
-        { enum { static_assert_failed_on_div_by_0 = 1 / (!!(cond)) }; }
-#  endif
+#  define static_assert(...) _Static_assert(__VA_ARGS__)
 #endif
 
 /**
