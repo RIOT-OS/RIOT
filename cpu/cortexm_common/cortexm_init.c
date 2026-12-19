@@ -76,6 +76,12 @@ void cortexm_init(void)
     SCB->VTOR = (uint32_t)&_isr_vectors;
 #endif
 
+#if defined(CPU_CORE_CORTEX_M7)
+    /* the instruction cache is off after reset; without it, every fetch
+     * from the flash waits for its wait states */
+    SCB_EnableICache();
+#endif
+
     cortexm_init_isr_priorities();
     cortexm_init_misc();
 }
