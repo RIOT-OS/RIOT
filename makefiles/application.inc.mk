@@ -21,4 +21,9 @@ SRCXX   = $(APPLICATION_SRCXX)
 ASMSRC  = $(APPLICATION_ASMSRC)
 ASSMSRC = $(APPLICATION_ASSMSRC)
 
+# Applications are not (yet) expected to pass static analysis. As with the
+# variables above, a setting in the application's Makefile would not be visible
+# here.
+MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 include $(RIOTBASE)/Makefile.base

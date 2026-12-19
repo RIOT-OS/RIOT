@@ -19,21 +19,25 @@ With GCC, static analysis is part of the regular build process by setting the
 flag `STATIC_ANALYSIS=1` (either as an argument to `make` or as an environment
 variable).
 
-Since new warnings pop up during compilation with static analysis that --
-unless compiling with `WERROR=0` -- are propagated to errors, modules need to
-explicitly declare compatibility with static analysis. They do so by adding the
-following snippet to the module's `Makefile`:
+Static analysis is applied to all modules by default. Since new warnings pop
+up during compilation with static analysis that -- unless compiling with
+`WERROR=0` -- are propagated to errors, modules that do not (yet) pass static
+analysis need to opt out. They do so by adding the following snippet to the
+module's `Makefile`:
 
 ```makefile
-# this module is expected to pass static analysis
-MODULE_SUPPORTS_STATIC_ANALYSIS := 1
+# this module is not (yet) expected to pass static analysis
+MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
 ```
 
+Third-party code of packages (see `pkg/pkg.mk`) and the application module
+itself are opted out by default.
+
 :::note
-`MODULE_SUPPORTS_STATIC_ANALYSIS` can also be passed in as a parameter to
+`MODULE_SUPPORTS_STATIC_ANALYSIS=1` can also be passed in as a parameter to
 `make` or via an environment variable to force the use of static analysis, even
-for modules that do not declare support. You might want to also pass `WERROR=0`
-to complete the build despite the new issues found by static analysis.
+for modules that opted out. You might want to also pass `WERROR=0` to complete
+the build despite the new issues found by static analysis.
 :::
 
 :::caution
@@ -103,8 +107,8 @@ automatically. So there is no incremental build footgun to avoid.
 
 The LLVM static analysis does not use the variable
 `MODULE_SUPPORTS_STATIC_ANALYSIS`, so it will enable static analysis for all
-modules. However, it will treat the additional findings as warnings rather than
-as errors, so that builds won't fail.
+modules, including those that opted out. However, it will treat the additional
+findings as warnings rather than as errors, so that builds won't fail.
 
 ### tl;dr: Use Static Analysis for All Modules
 
