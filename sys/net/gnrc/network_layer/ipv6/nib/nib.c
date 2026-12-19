@@ -626,6 +626,9 @@ static void _handle_rtr_sol(gnrc_netif_t *netif, const ipv6_hdr_t *ipv6,
     }
     /* pre-check option length */
     FOREACH_OPT(rtr_sol, opt, tmp_len) {
+        if (tmp_len < sizeof(ndp_opt_t)) {
+            return;
+        }
         if (tmp_len > icmpv6_len) {
             DEBUG("nib: Payload length (%" PRIuSIZE ") of RS doesn't align with options\n",
                   icmpv6_len);
@@ -745,6 +748,9 @@ static void _handle_rtr_adv(gnrc_netif_t *netif, const ipv6_hdr_t *ipv6,
     }
     /* pre-check option length */
     FOREACH_OPT(rtr_adv, opt, tmp_len) {
+        if (tmp_len < sizeof(ndp_opt_t)) {
+            return;
+        }
         if (tmp_len > icmpv6_len) {
             DEBUG("nib: Payload length (%" PRIuSIZE ") of RA doesn't align with options\n",
                   icmpv6_len);
@@ -1074,6 +1080,9 @@ static void _handle_nbr_sol(gnrc_netif_t *netif, const ipv6_hdr_t *ipv6,
     }
     /* pre-check option length */
     FOREACH_OPT(nbr_sol, opt, tmp_len) {
+        if (tmp_len < sizeof(ndp_opt_t)) {
+            return;
+        }
         if (tmp_len > icmpv6_len) {
             DEBUG("nib: Payload length (%" PRIuSIZE ") of NS doesn't align with options\n",
                   icmpv6_len);
@@ -1224,6 +1233,9 @@ static void _handle_nbr_adv(gnrc_netif_t *netif, const ipv6_hdr_t *ipv6,
     }
     /* pre-check option length */
     FOREACH_OPT(nbr_adv, opt, tmp_len) {
+        if (tmp_len < sizeof(ndp_opt_t)) {
+            return;
+        }
         if (tmp_len > icmpv6_len) {
             DEBUG("nib: Payload length (%" PRIuSIZE ") of NA doesn't align with options\n",
                   icmpv6_len);
