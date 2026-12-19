@@ -1110,7 +1110,7 @@ void gnrc_sixlowpan_iphc_recv(gnrc_pktsnip_t *sixlo, void *rbuf_ptr,
             case PROTNUM_IPV6_EXT_RH:
             case PROTNUM_IPV6_EXT_DST:
             case PROTNUM_IPV6_EXT_MOB: {
-                if (header_offset >= ipv6->size) {
+                if ((header_offset + sizeof(ipv6_ext_t)) > ipv6->size) {
                     DEBUG("6lo iphc: malformed decompressed state\n");
                     _recv_error_release(sixlo, ipv6, rbuf);
                     return;
@@ -1125,7 +1125,7 @@ void gnrc_sixlowpan_iphc_recv(gnrc_pktsnip_t *sixlo, void *rbuf_ptr,
                  * 1. Fragmentation headers do not have a length field
                  * 2. Non-initial (subsequent) fragment headers only have a payload,
                  *    no next header */
-                if (header_offset >= ipv6->size) {
+                if ((header_offset + sizeof(ipv6_ext_frag_t)) > ipv6->size) {
                     DEBUG("6lo iphc: malformed decompressed state\n");
                     _recv_error_release(sixlo, ipv6, rbuf);
                     return;
@@ -1150,7 +1150,7 @@ void gnrc_sixlowpan_iphc_recv(gnrc_pktsnip_t *sixlo, void *rbuf_ptr,
                 break;
             }
             case PROTNUM_IPV6: {
-                if (header_offset >= ipv6->size) {
+                if ((header_offset + sizeof(ipv6_hdr_t)) > ipv6->size) {
                     DEBUG("6lo iphc: malformed decompressed state\n");
                     _recv_error_release(sixlo, ipv6, rbuf);
                     return;
