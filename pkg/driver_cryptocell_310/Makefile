@@ -16,6 +16,9 @@ PKG_ZIP_URL = $(PKG_URL)/$(PKG_DIR_NAME)_$(PKG_VERSION).$(PKG_EXT)
 
 NRF_CC310_PATH = external/nrf_cc310
 
+# Third-party code is not (yet) expected to pass static analysis
+export MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 ifneq ($(RIOTBASE),)
   include $(RIOTBASE)/Makefile.base
 endif
