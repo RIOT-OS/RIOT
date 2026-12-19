@@ -177,7 +177,13 @@ extern "C" {
 /**
  * @brief   CPU cycles per busy wait loop
  */
-#define CPU_CYCLES_PER_LOOP (4)
+#  define CPU_CYCLES_PER_LOOP (4)
+#elif defined(CPU_CORE_CORTEX_M7)
+/**
+ * @brief   CPU cycles per busy wait loop, with the instruction cache that
+ *          cortexm_init() turns on
+ */
+#  define CPU_CYCLES_PER_LOOP (2)
 #endif
 
 #ifdef __cplusplus
