@@ -8,7 +8,11 @@ from testrunner import run
 
 
 def testfunc(child):
-    child.expect(u"Test successful.")
+    res = child.expect([r"\d+ calls, \d+ interrupts, thread lost (\d+) times",
+                        "periph_timer not available"])
+    if res == 0:
+        assert int(child.match.group(1)) == 0, "thread lost in msg_send_receive()"
+    child.expect_exact("Test successful.")
 
 
 if __name__ == "__main__":
