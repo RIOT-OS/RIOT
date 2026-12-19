@@ -7,4 +7,7 @@ MODULE = board_external_native
 # We can not use $(BOARD) here, because it might be set to 'native'.
 DIRS += $(RIOTBOARD)/$(notdir $(BOARDDIR))
 
+# this module is not (yet) expected to pass static analysis
+MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 include $(RIOTBASE)/Makefile.base

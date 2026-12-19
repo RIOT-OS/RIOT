@@ -19,7 +19,4 @@ ifneq (,$(filter gnrc_netif_lorawan,$(USEMODULE)))
   DIRS += lorawan
 endif
 
-# this module is expected to pass static analysis
-MODULE_SUPPORTS_STATIC_ANALYSIS := 1
-
 include $(RIOTBASE)/Makefile.base

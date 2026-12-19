@@ -12,6 +12,9 @@ ifeq (esp32s3,$(CPU_FAM))
   ESP32_SDK_SRC += components/hal/usb_serial_jtag_hal.c
 endif
 
+# this module is not (yet) expected to pass static analysis
+MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 include $(RIOTBASE)/Makefile.base
 
 ESP32_SDK_BIN = $(BINDIR)/$(MODULE)
