@@ -1835,6 +1835,24 @@ static inline uint32_t ieee802154_phy_mode_to_cap(
 }
 
 /**
+ * @brief Check if the device supports a given PHY mode.
+ *
+ * Internally this function reads ieee802154_radio_ops::caps and checks the
+ * capability that belongs to @p phy_mode.
+ *
+ * @param[in] dev       IEEE802.15.4 device descriptor
+ * @param[in] phy_mode  PHY mode
+ *
+ * @retval true if the device supports @p phy_mode
+ * @retval false otherwise
+ * */
+static inline bool ieee802154_radio_has_phy_mode(ieee802154_dev_t *dev,
+                                                 ieee802154_phy_mode_t phy_mode)
+{
+    return ieee802154_radio_get_phy_modes(dev) & ieee802154_phy_mode_to_cap(phy_mode);
+}
+
+/**
  * @brief Convert a @ref ieee802154_rf_caps_t to a @ref ieee802154_phy_mode_t
  * value.
  *
@@ -1856,7 +1874,7 @@ static inline ieee802154_phy_mode_t ieee802154_cap_to_phy_mode(uint32_t cap)
             return IEEE802154_PHY_OQPSK;
         case IEEE802154_CAP_PHY_MR_OQPSK:
             return IEEE802154_PHY_MR_OQPSK;
-        case IEEE802154_PHY_MR_OFDM:
+        case IEEE802154_CAP_PHY_MR_OFDM:
             return IEEE802154_PHY_MR_OFDM;
         case IEEE802154_CAP_PHY_MR_FSK:
             return IEEE802154_PHY_MR_FSK;
