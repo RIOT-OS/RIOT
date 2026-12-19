@@ -32,11 +32,14 @@
 #include "shell.h"
 #include "test_utils/expect.h"
 #include "thread.h"
+#include "thread_flags.h"
 #include "xtimer.h"
 
 #include "common.h"
 
 #define DUMPER_QUEUE_SIZE   (16)
+/* set by the main thread when IPv6 handled the packet */
+#define FLAG_IPV6_DONE      (0x1)
 #define NBR_MAC             { 0x57, 0x44, 0x33, 0x22, 0x11, 0x00, }
 #define NBR_LINK_LOCAL      { 0xfe, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, \
                               0x55, 0x44, 0x33, 0xff, 0xfe, 0x22, 0x11, 0x00, }
@@ -82,9 +85,9 @@ static void *_dumper_thread(void *arg)
         if (msg.type == GNRC_NETAPI_MSG_TYPE_RCV) {
             gnrc_pktsnip_t *pkt = msg.content.ptr;
 
-            /* wait a bit to give IPv6 time to handle the packet */
-            xtimer_usleep(500);
-            /* dump pkt. Should be equal to _l2_payloa*/
+            /* wait for IPv6 to handle (i.e. forward) the packet first */
+            thread_flags_wait_any(FLAG_IPV6_DONE);
+            /* dump pkt. Should be equal to _l2_payload */
             puts("I got a subscription!");
             od_hex_dump(pkt->data, pkt->size, OD_WIDTH_DEFAULT);
             gnrc_pktbuf_release(pkt);
@@ -174,6 +177,9 @@ static int _run_test(int argc, char **argv)
     subscribers = gnrc_netapi_dispatch_receive(GNRC_NETTYPE_IPV6,
                                                GNRC_NETREG_DEMUX_CTX_ALL,
                                                _build_recvd_pkt());
+    /* IPv6 has a higher priority than this thread, so it already forwarded
+     * the packet: let the dumper thread dump it */
+    thread_flags_set(thread_get(_dumper.target.pid), FLAG_IPV6_DONE);
     /* expect 2 subscribers: IPv6 and gnrc_pktdump as registered above */
     expect(subscribers == 2);
     return 0;

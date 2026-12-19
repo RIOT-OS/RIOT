@@ -1,6 +1,7 @@
 DEVELHELP := 1
 include ../Makefile.net_common
 
+USEMODULE += core_thread_flags
 USEMODULE += gnrc_ipv6_router_default
 USEMODULE += gnrc_netif
 USEMODULE += shell_cmd_gnrc_pktbuf
