@@ -159,6 +159,7 @@ class CompilationDetails:  # pylint: disable=too-few-public-methods,too-many-ins
     """
 
     def __init__(self, path):  # pylint: disable=too-many-branches
+        self.rcflags = []
         with open(os.path.join(path, "compile_cmds.txt"), "r") as file:
             for line in file.read().splitlines():
                 if line.startswith("SRC: "):
@@ -171,6 +172,8 @@ class CompilationDetails:  # pylint: disable=too-few-public-methods,too-many-ins
                     self.dir = line.lstrip("CURDIR: ").strip()
                 elif line.startswith("CFLAGS: "):
                     self.cflags = shlex.split(line.lstrip("CFLAGS: "))
+                elif line.startswith("RCFLAGS: "):
+                    self.rcflags = shlex.split(line[len("RCFLAGS: "):])
                 elif line.startswith("LTOFLAGS: "):
                     self.ltoflags = shlex.split(line.lstrip("LTOFLAGS: "))
                 elif line.startswith("INCLUDES: "):
@@ -325,17 +328,19 @@ def generate_module_compile_commands(path, state, args):
 
     for src in cdetails.src_c:
         compiler = 'clang' if args.clangd else cdetails.cc
-        flags = cdetails.cflags + cdetails.ltoflags + cdetails.includes + c_extra_includes
+        flags = cdetails.cflags + cdetails.rcflags + cdetails.ltoflags + cdetails.includes \
+            + c_extra_includes
         write_compile_command(state, compiler, src, flags, cdetails, path)
 
     for src in cdetails.src_c_no_lto:
         compiler = 'clang' if args.clangd else cdetails.cc
-        flags = cdetails.cflags + cdetails.includes + c_extra_includes
+        flags = cdetails.cflags + cdetails.rcflags + cdetails.includes + c_extra_includes
         write_compile_command(state, compiler, src, flags, cdetails, path)
 
     for src in cdetails.src_cxx:
         compiler = 'clang++' if args.clangd else cdetails.cxx
-        flags = cdetails.cxxflags + cdetails.cxxincludes + cdetails.includes + cxx_extra_includes
+        flags = cdetails.cxxflags + cdetails.rcflags + cdetails.cxxincludes + cdetails.includes \
+            + cxx_extra_includes
         write_compile_command(state, compiler, src, flags, cdetails, path)
 
 

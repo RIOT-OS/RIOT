@@ -39,7 +39,10 @@ BLOB_H := $(BLOBS:%=$(BLOB_HDR_DIR)/%.h)
 
 ifneq (, $(BLOB_H))
   # add $(BINDIR)/$(MODULE)/blobs to include path
-  CFLAGS += -I$(dir $(BLOB_HDR_DIR))
+  # Use RCFLAGS rather than CFLAGS: CFLAGS is exported, so the path would also
+  # be passed to the sub-makes building $(DIRS). These can run before the blob
+  # headers are generated, which then fails with -Wmissing-include-dirs.
+  RCFLAGS += -I$(dir $(BLOB_HDR_DIR))
 endif
 
 # In order to allow automatic folder creation in subtrees,
