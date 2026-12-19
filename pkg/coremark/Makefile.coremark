@@ -1,0 +1,13 @@
+MODULE = coremark
+
+SRC = core_list_join.c core_main.c core_matrix.c core_state.c core_util.c
+
+# upstream uses an old-style definition in core_util.c
+CFLAGS += -Wno-old-style-definition
+
+# The upstream main() is called by the application as coremark_main()
+CFLAGS += -Dmain=coremark_main
+
+include $(RIOTBASE)/pkg/coremark/Makefile.coremark_flags
+
+include $(RIOTBASE)/Makefile.base

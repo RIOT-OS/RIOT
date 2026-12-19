@@ -1,0 +1,4 @@
+USEMODULE += coremark_port
+USEMODULE += ztimer_usec
+# results are printed as floating point values
+USEMODULE += printf_float
