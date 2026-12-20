@@ -108,50 +108,46 @@ void __attribute__((naked)) msp430_isr_common(void)
     );
 }
 
-/*
- * This function can both be called from ISR and from thread context.
+/**
+ * @brief   Save the context of the calling thread, run the scheduler, and
+ *          resume the thread to run next
  *
- * In both cases, the caller will use "CALL", which pushes the return
- * address on the stack before executing the function's first instruction.
- *
- * If called within ISR, just set sched_context_switch_request and
- * directly return to the call site. A regular function return does this.
- *
- * If called from stack context, it needs to prepare the stack so it looks exactly
- * as if the thread had been interrupted by an ISR, which requires the SR to be on
- * stack right after the return address. So we do this manually.
- * __save_context() will then save the remaining registers, then store the stack
- * pointer in the thread's thread_t.
- *
- * At this point, the thread context is properly saved. sched_run (possibly) changes
- * the currently active thread, which __restore_context() then restores, resuming
- * execution at the call site using reti.
- *
+ * The caller uses CALL, which pushes the return address on the stack. By
+ * pushing the SR right after it, the stack looks exactly as if the thread
+ * had been interrupted by an IRQ. Hence, msp430_context_restore() can resume
+ * the thread using reti, which continues right after the CALL.
  */
+static void __attribute__((naked, noinline)) _yield(void)
+{
+    __asm__ volatile(
+        /* save SR, reti will restore it and thus the IRQ state */
+        "push r2"                               "\n\t"
+        "dint"                                  "\n\t"
+        /* dint takes an additional CPU cycle to take effect */
+        "nop"                                   "\n\t"
+        "push r15"                              "\n\t"
+        PUSH_R14_TO_R4
+        /* store the stack pointer in the thread_t of the active thread */
+        "mov &%c[active], r14"                  "\n\t"
+        "mov r1, 0(r14)"                        "\n\t"
+        "call %[sched_run]"                     "\n\t"
+        "br %[restore]"                         "\n\t"
+        : /* no outputs */
+        : [active]          "i"(&sched_active_thread),
+          [sched_run]       "i"(sched_run),
+          [restore]         "i"(msp430_context_restore)
+    );
+}
+
 void thread_yield_higher(void)
 {
     if (irq_is_in()) {
+        /* msp430_isr_common() will run the scheduler when the ISR is done */
         sched_context_switch_request = 1;
+        return;
     }
-    else {
-        __asm__ volatile (
-            "push r2"   "\n\t"  /* save SR */
-            "dint"      "\n\t"  /* reti will restore SR, and thus, IRQ state */
-            "nop"       "\n\t"  /* dint takes an additional CPU cycle to take into effect */
-            :                   /* no outputs */
-            :                   /* no inputs */
-            :                   /* no clobbers */
-            );
 
-        __save_context();
-
-        /* have thread_get_active() point to the next thread */
-        sched_run();
-
-        __restore_context();
-
-        UNREACHABLE();
-    }
+    _yield();
 }
 
 /* This function calculates the ISR_usage */
@@ -177,7 +173,11 @@ NORETURN void cpu_switch_context_exit(void)
 {
     sched_run();
 
-    __restore_context();
+    __asm__ volatile(
+        "br %[restore]"                         "\n\t"
+        : /* no outputs */
+        : [restore]         "i"(msp430_context_restore)
+    );
 
     UNREACHABLE();
 }

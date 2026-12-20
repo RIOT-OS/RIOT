@@ -92,49 +92,6 @@ void __attribute__((naked)) msp430_isr_common(void);
 extern volatile int __irq_is_in;
 
 /**
- * @brief   Save the current thread context from inside an ISR
- */
-static inline void __attribute__((always_inline)) __save_context(void)
-{
-    __asm__("push r15");
-    __asm__("push r14");
-    __asm__("push r13");
-    __asm__("push r12");
-    __asm__("push r11");
-    __asm__("push r10");
-    __asm__("push r9");
-    __asm__("push r8");
-    __asm__("push r7");
-    __asm__("push r6");
-    __asm__("push r5");
-    __asm__("push r4");
-
-    __asm__("mov.w r1,%0" : "=r"(thread_get_active()->sp));
-}
-
-/**
- * @brief   Restore the thread context from inside an ISR
- */
-static inline void __attribute__((always_inline)) __restore_context(void)
-{
-    __asm__("mov.w %0,r1" : : "m"(thread_get_active()->sp));
-
-    __asm__("pop r4");
-    __asm__("pop r5");
-    __asm__("pop r6");
-    __asm__("pop r7");
-    __asm__("pop r8");
-    __asm__("pop r9");
-    __asm__("pop r10");
-    __asm__("pop r11");
-    __asm__("pop r12");
-    __asm__("pop r13");
-    __asm__("pop r14");
-    __asm__("pop r15");
-    __asm__("reti");
-}
-
-/**
  * @brief   Returns the last instruction's address
  */
 __attribute__((always_inline))
