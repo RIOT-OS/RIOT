@@ -50,7 +50,7 @@ static void _native_sleep(void)
     if (sigprocmask(SIG_SETMASK, &all, &prev) == -1) {
         err(EXIT_FAILURE, "_native_sleep: sigprocmask");
     }
-    if (_native_pending_signals == 0) {
+    if (!native_irq_is_pending()) {
         sigsuspend(&prev);
     }
     if (sigprocmask(SIG_SETMASK, &prev, NULL) == -1) {
@@ -59,7 +59,7 @@ static void _native_sleep(void)
 
     _native_pending_syscalls_down();
 
-    if (_native_pending_signals > 0) {
+    if (native_irq_is_pending()) {
         _native_pending_syscalls_up();
         _native_syscall_leave();
     }
