@@ -259,40 +259,24 @@ static void timer_isr_ccx(tim_t dev)
     }
 }
 
-ISR(TIMER0_ISR_CC0, isr_timer0_cc0)
+MSP430_ISR(TIMER0_ISR_CC0, isr_timer0_cc0)
 {
-    __enter_isr();
-
     timer_isr_cc0(0);
-
-    __exit_isr();
 }
 
-ISR(TIMER0_ISR_CCX, isr_timer0_ccx)
+MSP430_ISR(TIMER0_ISR_CCX, isr_timer0_ccx)
 {
-    __enter_isr();
-
     timer_isr_ccx(0);
-
-    __exit_isr();
 }
 
 #ifdef TIMER1_ISR_CC0
-ISR(TIMER1_ISR_CC0, isr_timer1_cc0)
+MSP430_ISR(TIMER1_ISR_CC0, isr_timer1_cc0)
 {
-    __enter_isr();
-
     timer_isr_cc0(1);
-
-    __exit_isr();
 }
 
-ISR(TIMER1_ISR_CCX, isr_timer1_ccx)
+MSP430_ISR(TIMER1_ISR_CCX, isr_timer1_ccx)
 {
-    __enter_isr();
-
     timer_isr_ccx(1);
-
-    __exit_isr();
 }
 #endif

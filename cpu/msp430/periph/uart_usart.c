@@ -137,19 +137,15 @@ static void uart_rx_isr(uart_t uart)
 }
 
 #ifdef UART0_RX_ISR
-ISR(UART0_RX_ISR, isr_uart_0_rx)
+MSP430_ISR(UART0_RX_ISR, isr_uart_0_rx)
 {
-    __enter_isr();
     uart_rx_isr(UART_DEV(0));
-    __exit_isr();
 }
 #endif
 
 #ifdef UART1_RX_ISR
-ISR(UART1_RX_ISR, isr_uart_0_rx)
+MSP430_ISR(UART1_RX_ISR, isr_uart_0_rx)
 {
-    __enter_isr();
     uart_rx_isr(UART_DEV(1));
-    __exit_isr();
 }
 #endif

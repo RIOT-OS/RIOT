@@ -37,9 +37,54 @@ extern "C" {
 #define PROVIDES_PM_SET_LOWEST
 
 /**
- * @brief   Macro for defining interrupt service routines
+ * @brief   Common entry and exit code of all interrupt service routines
+ *
+ * @warning Do not call this function directly, use @ref MSP430_ISR instead.
+ *
+ * This expects `r15` to be pushed on the stack and to contain the address of
+ * the handler to call. It saves the context of the interrupted thread, runs
+ * the handler on the ISR stack, invokes the scheduler if requested, and
+ * restores the context of the (possibly different) thread to resume.
  */
-#define ISR(a,b)        void __attribute__((naked, interrupt (a))) b(void)
+void __attribute__((naked)) msp430_isr_common(void);
+
+/**
+ * @brief   Define an interrupt service routine
+ *
+ * @param   vector      Interrupt vector number, e.g. `TIMER0_A0_VECTOR`
+ * @param   handler     Name of the handler function to define
+ *
+ * Usage:
+ *
+ * ```c
+ * MSP430_ISR(TIMER0_A0_VECTOR, isr_timer0_a0)
+ * {
+ *     do_something();
+ * }
+ * ```
+ *
+ * The handler is a regular C function with a regular stack frame that runs
+ * on the ISR stack.
+ *
+ * The macro also defines a tiny stub named `<handler>_stub` and places it in
+ * the interrupt vector table. The stub only passes the address of the handler
+ * to @ref msp430_isr_common, which contains the entry and exit code shared by
+ * all interrupt service routines.
+ */
+#define MSP430_ISR(vector, handler)                                     \
+    static void handler(void);                                          \
+    void __attribute__((naked, interrupt(vector))) handler ## _stub(void) \
+    {                                                                   \
+        __asm__ volatile(                                               \
+            "push r15"          "\n\t"                                  \
+            "mov %[func], r15"  "\n\t"                                  \
+            "br %[common]"      "\n\t"                                  \
+            : /* no outputs */                                          \
+            : [func]    "i"(handler),                                   \
+              [common]  "i"(msp430_isr_common)                          \
+        );                                                              \
+    }                                                                   \
+    static void handler(void)
 
 /**
  * @brief   The current ISR state (inside or not)
@@ -87,39 +132,6 @@ static inline void __attribute__((always_inline)) __restore_context(void)
     __asm__("pop r14");
     __asm__("pop r15");
     __asm__("reti");
-}
-
-/**
- * @brief   Run this code on entering interrupt routines
- */
-static inline void __attribute__((always_inline)) __enter_isr(void)
-{
-    /* modify state register pushed to stack to not got to power saving
-     * mode right again */
-    __asm__ volatile(
-        "bic %[mask], 0(SP)"            "\n\t"
-        : /* no outputs */
-        : [mask]    "i"(CPUOFF | SCG0 | SCG1 | OSCOFF)
-        : "memory"
-    );
-    extern char __stack;    /* defined by linker script to end of RAM */
-    __save_context();
-    __asm__("mov.w %0,r1" : : "i"(&__stack));
-    __irq_is_in = 1;
-}
-
-/**
- * @brief   Run this code on exiting interrupt routines
- */
-static inline void __attribute__((always_inline)) __exit_isr(void)
-{
-    __irq_is_in = 0;
-
-    if (sched_context_switch_request) {
-        sched_run();
-    }
-
-    __restore_context();
 }
 
 /**

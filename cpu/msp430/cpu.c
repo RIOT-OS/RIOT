@@ -4,10 +4,109 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
+#include <assert.h>
+#include <stddef.h>
+
 #include "cpu.h"
 #include "irq.h"
 #include "sched.h"
 #include "thread.h"
+
+/* The assembly below accesses thread_t::sp via the pointer to the thread */
+static_assert(offsetof(thread_t, sp) == 0, "thread_t::sp must be first member");
+
+/* the currently active thread, see thread_get_active() */
+extern volatile thread_t *sched_active_thread;
+/* defined by the linker script to the end of the RAM, used as ISR stack */
+extern char __stack;
+
+#ifdef __MSP430X__
+#  define PUSH_R14_TO_R4    "pushm.w #11, r14"  "\n\t"
+#  define POP_R4_TO_R15     "popm.w #12, r15"   "\n\t"
+#else
+#  define PUSH_R14_TO_R4    "push r14"          "\n\t" \
+                            "push r13"          "\n\t" \
+                            "push r12"          "\n\t" \
+                            "push r11"          "\n\t" \
+                            "push r10"          "\n\t" \
+                            "push r9"           "\n\t" \
+                            "push r8"           "\n\t" \
+                            "push r7"           "\n\t" \
+                            "push r6"           "\n\t" \
+                            "push r5"           "\n\t" \
+                            "push r4"           "\n\t"
+#  define POP_R4_TO_R15     "pop r4"            "\n\t" \
+                            "pop r5"            "\n\t" \
+                            "pop r6"            "\n\t" \
+                            "pop r7"            "\n\t" \
+                            "pop r8"            "\n\t" \
+                            "pop r9"            "\n\t" \
+                            "pop r10"           "\n\t" \
+                            "pop r11"           "\n\t" \
+                            "pop r12"           "\n\t" \
+                            "pop r13"           "\n\t" \
+                            "pop r14"           "\n\t" \
+                            "pop r15"           "\n\t"
+#endif
+
+/**
+ * @brief   Restore the context of the active thread and resume it
+ *
+ * The stack of the thread must contain the PC and the SR (as pushed by the
+ * hardware when an IRQ is entered), followed by the registers r15 to r4.
+ */
+static void __attribute__((naked, used)) msp430_context_restore(void)
+{
+    __asm__ volatile(
+        "mov &%c[active], r12"                  "\n\t"
+        "mov @r12, r1"                          "\n\t"
+        POP_R4_TO_R15
+        "reti"                                  "\n\t"
+        : /* no outputs */
+        : [active]          "i"(&sched_active_thread)
+    );
+}
+
+void __attribute__((naked)) msp430_isr_common(void)
+{
+    /* Stack layout at this point:
+     *
+     *  4(r1): PC of the interrupted thread (pushed by the hardware)
+     *  2(r1): SR of the interrupted thread (pushed by the hardware)
+     *  0(r1): r15 of the interrupted thread (pushed by the ISR stub)
+     *
+     * r15 contains the address of the handler.
+     */
+    __asm__ volatile(
+        /* modify the SR pushed to the stack to not go to power saving mode
+         * right again when returning */
+        "bic %[lpm_bits], 2(r1)"                "\n\t"
+        /* save the remaining registers of the interrupted thread */
+        PUSH_R14_TO_R4
+        /* store the stack pointer in the thread_t of the active thread */
+        "mov &%c[active], r14"                  "\n\t"
+        "mov r1, 0(r14)"                        "\n\t"
+        /* switch to the ISR stack and run the handler */
+        "mov %[isr_stack], r1"                  "\n\t"
+        "mov #1, &%c[irq_is_in]"                "\n\t"
+        "call r15"                              "\n\t"
+        "clr &%c[irq_is_in]"                    "\n\t"
+        /* run the scheduler, if requested */
+        "tst &%c[switch_request]"               "\n\t"
+        "jz 1f"                                 "\n\t"
+        "call %[sched_run]"                     "\n\t"
+        "1:"                                    "\n\t"
+        "br %[restore]"                         "\n\t"
+        : /* no outputs */
+        : [lpm_bits]        "i"(CPUOFF | SCG0 | SCG1 | OSCOFF),
+          [active]          "i"(&sched_active_thread),
+          [isr_stack]       "i"(&__stack),
+          [irq_is_in]       "i"(&__irq_is_in),
+          [switch_request]  "i"(&sched_context_switch_request),
+          [sched_run]       "i"(sched_run),
+          [restore]         "i"(msp430_context_restore)
+    );
+}
 
 /*
  * This function can both be called from ISR and from thread context.
