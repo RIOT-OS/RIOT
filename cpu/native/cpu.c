@@ -122,10 +122,15 @@ static pthread_t _zombie;
 static bool _have_zombie; /**< True if _zombie currently points to a zombie thread */
 
 /**
- * @brief   Number of host thread management calls in progress, they allocate
- *          memory on behalf of the host libc
+ * @brief   Number of host thread management calls in progress on the calling
+ *          host thread, they allocate memory on behalf of the host libc
+ *
+ * This is thread local: The calling host thread is still in _start() while the
+ * new host thread already runs as CPU owner, so a shared counter would be
+ * modified concurrently, and allocations of the new CPU owner would wrongly be
+ * treated as host internal.
  */
-static unsigned _host_calls;
+static __thread unsigned _host_calls;
 
 /**
  * @brief   The calling host thread has left its RIOT thread and is only
