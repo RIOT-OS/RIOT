@@ -49,6 +49,15 @@ extern "C" {
 void __attribute__((naked)) msp430_isr_common(void);
 
 /**
+ * @brief   Initialize the ISR stack
+ * @internal
+ *
+ * This fills the ISR stack with canaries to allow measuring its usage. It
+ * must be called during boot before interrupts are enabled.
+ */
+void msp430_isr_stack_init(void);
+
+/**
  * @brief   Define an interrupt service routine
  *
  * @param   vector      Interrupt vector number, e.g. `TIMER0_A0_VECTOR`

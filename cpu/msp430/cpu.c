@@ -151,23 +151,38 @@ void thread_yield_higher(void)
     _yield();
 }
 
-/* This function calculates the ISR_usage */
+void msp430_isr_stack_init(void)
+{
+    /* fill the ISR stack with canaries as expected by
+     * measure_stack_free_internal() */
+    for (uintptr_t *pos = (uintptr_t *)(uintptr_t)isr_stack;
+         pos < (uintptr_t *)(uintptr_t)&isr_stack[ISR_STACKSIZE];
+         pos++) {
+        *pos = (uintptr_t)pos;
+    }
+}
+
 int thread_isr_stack_usage(void)
 {
-    /* TODO */
-    return -1;
+    return ISR_STACKSIZE - measure_stack_free_internal(isr_stack,
+                                                       ISR_STACKSIZE);
 }
 
 void *thread_isr_stack_pointer(void)
 {
-    /* TODO */
-    return (void *)-1;
+    if (!irq_is_in()) {
+        /* the ISR stack is empty when not in ISR context */
+        return &isr_stack[ISR_STACKSIZE];
+    }
+
+    void *sp;
+    __asm__ volatile("mov r1, %[sp]" : [sp] "=r"(sp));
+    return sp;
 }
 
 void *thread_isr_stack_start(void)
 {
-    /* TODO */
-    return (void *)-1;
+    return isr_stack;
 }
 
 NORETURN void cpu_switch_context_exit(void)
