@@ -17,8 +17,9 @@ static_assert(offsetof(thread_t, sp) == 0, "thread_t::sp must be first member");
 
 /* the currently active thread, see thread_get_active() */
 extern volatile thread_t *sched_active_thread;
-/* defined by the linker script to the end of the RAM, used as ISR stack */
-extern char __stack;
+/* .noinit: zeroing the ISR stack is pointless */
+static char __attribute__((section(".noinit"), aligned(2)))
+    isr_stack[ISR_STACKSIZE];
 
 #ifdef __MSP430X__
 #  define PUSH_R14_TO_R4    "pushm.w #11, r14"  "\n\t"
@@ -100,7 +101,7 @@ void __attribute__((naked)) msp430_isr_common(void)
         : /* no outputs */
         : [lpm_bits]        "i"(CPUOFF | SCG0 | SCG1 | OSCOFF),
           [active]          "i"(&sched_active_thread),
-          [isr_stack]       "i"(&__stack),
+          [isr_stack]       "i"(&isr_stack[ISR_STACKSIZE]),
           [irq_is_in]       "i"(&__irq_is_in),
           [switch_request]  "i"(&sched_context_switch_request),
           [sched_run]       "i"(sched_run),
