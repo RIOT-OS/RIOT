@@ -65,7 +65,7 @@ int gpio_ll_irq(gpio_port_t _port, uint8_t pin, gpio_irq_trig_t trig,
         return -ENOTSUP;
     }
 
-    msp430_port_p1_p2_t *port = container_of((msp430_port_t *)_port, msp430_port_p1_p2_t, base);
+    msp430_port_irq_t *port = container_of((msp430_port_t *)_port, msp430_port_irq_t, base);
 
     unsigned idx = _idx(port_num, pin);
     uword_t mask = 1U << pin;
@@ -102,13 +102,13 @@ int gpio_ll_irq(gpio_port_t _port, uint8_t pin, gpio_irq_trig_t trig,
  */
 void gpio_ll_irq_mask(gpio_port_t _port, uint8_t pin)
 {
-    msp430_port_p1_p2_t *port = container_of((msp430_port_t *)_port, msp430_port_p1_p2_t, base);
+    msp430_port_irq_t *port = container_of((msp430_port_t *)_port, msp430_port_irq_t, base);
     port->IE &= ~(1U << pin);
 }
 
 void gpio_ll_irq_unmask_and_clear(gpio_port_t _port, uint8_t pin)
 {
-    msp430_port_p1_p2_t *port = container_of((msp430_port_t *)_port, msp430_port_p1_p2_t, base);
+    msp430_port_irq_t *port = container_of((msp430_port_t *)_port, msp430_port_irq_t, base);
     uword_t mask = 1U << pin;
     /* We clear IFG anyway despite bits in IFG not getting set without IE, a
      * call may rely on this function clearing IRQs while already unmasked. */
@@ -116,7 +116,7 @@ void gpio_ll_irq_unmask_and_clear(gpio_port_t _port, uint8_t pin)
     port->IE |= mask;
 }
 
-static void _isr_handler(msp430_port_p1_p2_t *port, int ctx)
+static void _isr_handler(msp430_port_irq_t *port, int ctx)
 {
     for (unsigned i = 0; i < PINS_PER_PORT; i++) {
         unsigned mask = 1U << i;
