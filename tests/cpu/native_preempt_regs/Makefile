@@ -9,10 +9,13 @@ USEMODULE += ztimer_msec
 _UNAME := $(shell uname -m -s)
 _OS_ARCH = $(word 2, $(_UNAME))
 
-ifneq (,$(filter i386 i486 i586 i686 x86_64 amd64,$(OS_ARCH)))
+# This is a bit of a hack because there is no mechanism (yet) to distinguish
+# on which host the `native` board is running.
+ifneq (,$(filter i386 i486 i586 i686 x86_64 amd64,$(_OS_ARCH)))
   BOARDS_SUPPORTED := native32 native64
 else
-  BOARDS_SUPPORTED :=
+  BOARDS_UNSUPPORTED := native32 native64
+  FEATURES_REQUIRED += cpu_native
 endif
 
 # the test uses SSE registers, which are not enabled by default for i386
