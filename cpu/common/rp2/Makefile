@@ -6,4 +6,7 @@ ifneq (,$(filter usb_board_reset,$(USEMODULE)))
   SRC += usb_reset.c
 endif
 
+# this module is not (yet) expected to pass static analysis
+MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 include $(RIOTMAKE)/periph.mk

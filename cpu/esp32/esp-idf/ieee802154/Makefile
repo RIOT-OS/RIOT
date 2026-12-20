@@ -29,6 +29,9 @@ INCLUDES += -I$(ESP32_SDK_DIR)/components/ieee802154/private_include
 #CFLAGS += -Wno-cast-function-type
 #CFLAGS += -Wno-implicit-fallthrough
 
+# this module is not (yet) expected to pass static analysis
+MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 include $(RIOTBASE)/Makefile.base
 
 ESP32_SDK_BIN = $(BINDIR)/$(MODULE)

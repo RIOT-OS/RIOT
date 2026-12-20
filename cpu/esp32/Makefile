@@ -47,4 +47,7 @@ else ifneq (,$(word 2,$(filter esp_ble esp_ieee802154,$(USEMODULE))))
     SRC += esp_ztimer.c
 endif
 
+# this module is not (yet) expected to pass static analysis
+MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 include $(RIOTBASE)/Makefile.base

@@ -11,6 +11,9 @@ PKG_SOURCE_DIR ?= $(PKGDIRBASE)/$(PKG_NAME)
 PKG_ZIPFILE = $(PKGDIRBASE)/$(PKG_NAME)-$(PKG_VERSION).$(PKG_EXT)
 PKG_ZIP_URL = $(PKG_URL)/$(PKG_NAME)-$(PKG_VERSION).$(PKG_EXT)
 
+# Third-party code is not (yet) expected to pass static analysis
+export MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 ifneq ($(RIOTBASE),)
 include $(RIOTBASE)/Makefile.base
 endif

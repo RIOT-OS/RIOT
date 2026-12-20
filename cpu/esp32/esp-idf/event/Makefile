@@ -10,6 +10,9 @@ ESP32_SDK_SRC = \
 INCLUDES += -I$(ESP32_SDK_DIR)/components/esp_event/private_include
 INCLUDES += -I$(ESP32_SDK_DIR)/components/esp_event/include
 
+# this module is not (yet) expected to pass static analysis
+MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 include $(RIOTBASE)/Makefile.base
 
 ESP32_SDK_BIN = $(BINDIR)/$(MODULE)

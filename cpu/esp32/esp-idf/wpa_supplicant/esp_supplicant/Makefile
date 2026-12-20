@@ -13,4 +13,7 @@ ESP32_SDK_SRC = \
   components/wpa_supplicant/esp_supplicant/src/esp_wps.c \
   #
 
+# this module is not (yet) expected to pass static analysis
+MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 include $(ESP_IDF_WPA_SUPPLICANT_PATH)/esp_idf_wpa_supplicant.mk

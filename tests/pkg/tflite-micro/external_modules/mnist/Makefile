@@ -13,4 +13,7 @@ BLOBS += model.tflite
 # Add the input digit image as blob
 BLOBS += digit
 
+# this module is not (yet) expected to pass static analysis
+MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 include $(RIOTBASE)/Makefile.base

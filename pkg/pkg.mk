@@ -36,6 +36,10 @@ ifneq (, $(PKG_MIRROR_URL))
   endif
 endif
 
+# Third-party code is not (yet) expected to pass static analysis. Export this,
+# so that it also applies to all modules built from the package's sources.
+export MODULE_SUPPORTS_STATIC_ANALYSIS ?= 0
+
 PKG_DIR ?= $(CURDIR)
 PKG_PATCH_DIR ?= $(PKG_DIR)/patches
 
