@@ -25,8 +25,11 @@
 #include "thread.h"
 #include "ztimer.h"
 
-/* timeout at one millisecond (1000 us) to make sure it does not spin. */
-#define LONG_RMUTEX_TIMEOUT 1000
+/* timeout at one millisecond (1000 us) to make sure it does not spin,
+ * configurable via the Makefile */
+#ifndef LONG_RMUTEX_TIMEOUT
+#  define LONG_RMUTEX_TIMEOUT (1000)
+#endif
 
 /* timeout set to 1us */
 #define SHORT_RMUTEX_TIMEOUT (1)
