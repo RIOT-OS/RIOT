@@ -16,26 +16,30 @@
  * @}
  */
 
+#include <float.h>
 #include <string.h>
 #include <stdio.h>
 #include "lora_serialization.h"
 
-#if defined(BOARD_NATIVE32)
-#define TEST_01_EXPECTED    { 0x1f, 0x4c, 0x0e, 0x27 }
-#define TEST_02_EXPECTED    { 0x65, 0xa6, 0xfa, 0xfd, \
+/* The package converts e.g. 99.99f * 100 to an integer by truncation. With the
+ * excess precision of the x87 FPU (e.g. native32 on x86) the product is
+ * slightly below 9999 and truncated to 9998, everywhere else it is 9999. */
+#if FLT_EVAL_METHOD == 2
+#  define TEST_01_EXPECTED  { 0x1f, 0x4c, 0x0e, 0x27 }
+#  define TEST_02_EXPECTED  { 0x65, 0xa6, 0xfa, 0xfd, \
                               0x6a, 0x24, 0x04, 0x09, \
                               0x1d, 0x4b, 0x7a, 0x57 }
 #else
-#define TEST_01_EXPECTED    { 0x1f, 0x4c, 0x0f, 0x27 }
-#if defined(__AVR__)
-#define TEST_02_EXPECTED    { 0x64, 0xa6, 0xfa, 0xfd, \
-                              0x60, 0x24, 0x04, 0x09, \
-                              0x1d, 0x4b, 0x7a, 0x57 }
-#else
-#define TEST_02_EXPECTED    { 0x64, 0xa6, 0xfa, 0xfd, \
-                              0x6a, 0x24, 0x04, 0x09, \
-                              0x1d, 0x4b, 0x7a, 0x57 }
-#endif
+#  define TEST_01_EXPECTED  { 0x1f, 0x4c, 0x0f, 0x27 }
+#  if defined(__AVR__)
+#    define TEST_02_EXPECTED    { 0x64, 0xa6, 0xfa, 0xfd, \
+                                  0x60, 0x24, 0x04, 0x09, \
+                                  0x1d, 0x4b, 0x7a, 0x57 }
+#  else
+#    define TEST_02_EXPECTED    { 0x64, 0xa6, 0xfa, 0xfd, \
+                                  0x6a, 0x24, 0x04, 0x09, \
+                                  0x1d, 0x4b, 0x7a, 0x57 }
+#  endif
 #endif
 
 uint8_t test01Expected[] = TEST_01_EXPECTED;
