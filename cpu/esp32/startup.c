@@ -54,6 +54,9 @@
 #include "esp_rom_serial_output.h"
 #include "esp_sleep.h"
 #include "esp_timer.h"
+#if SOC_RNG_CLOCK_IS_INDEPENDENT
+#  include "hal/lp_clkrst_ll.h"
+#endif
 #include "rom/cache.h"
 #include "rom/ets_sys.h"
 #include "rom/rtc.h"
@@ -296,6 +299,13 @@ static NORETURN void IRAM system_init (void)
 
     /* init watchdogs */
     system_wdt_init();
+
+#if SOC_RNG_CLOCK_IS_INDEPENDENT
+    /* The RNG clock is disabled by esp_perip_clk_init after power-on reset.
+     * ESP-IDF enables it in the system init function `init_rng`, which is
+     * not used by RIOT. */
+    _lp_clkrst_ll_enable_rng_clock(true);
+#endif
 
     /* init random number generator */
     srand(hwrand());
