@@ -45,7 +45,6 @@
 #include "xtensa/xtensa_api.h"
 #endif
 
-#include "bitarithm.h"
 #include "bitfield.h"
 #include "board.h"
 #include "esp_common.h"
@@ -571,13 +570,12 @@ void gpio_pm_sleep_enter(unsigned mode)
                 LOG_ERROR("GPIO%u is not a valid wake-up source, valid GPIOs are:",
                           wup_pins[i]);
 
-                unsigned valid_num = bitarithm_bits_set(SOC_GPIO_HP_PERIPH_PD_SLEEP_WAKEABLE_MASK);
-                uint32_t valid_mask = SOC_GPIO_HP_PERIPH_PD_SLEEP_WAKEABLE_MASK;
-                for (unsigned j = 0; j < valid_num ; j++) {
+                uint64_t valid_mask = SOC_GPIO_HP_PERIPH_PD_SLEEP_WAKEABLE_MASK;
+                for (unsigned j = 0; valid_mask; j++) {
                     if (valid_mask & 1) {
-                        printf(" GPIO%u ", j);
+                        printf(" GPIO%u", j);
                     }
-                    valid_mask = valid_mask >> 1;
+                    valid_mask >>= 1;
                 }
                 printf("\n");
                 assert(false);
