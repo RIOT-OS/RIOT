@@ -177,7 +177,9 @@ extern "C" {
 /**
  * @brief   CPU cycles per busy wait loop
  */
-#define CPU_CYCLES_PER_LOOP (4)
+#  define CPU_CYCLES_PER_LOOP (4)
+#elif defined(CPU_CORE_CORTEX_M7)
+#  define CPU_CYCLES_PER_LOOP (2)
 #endif
 
 #ifdef __cplusplus

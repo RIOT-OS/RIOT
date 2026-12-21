@@ -84,6 +84,11 @@ void _lock(void)
         DEBUG("[flash-common] locking the flash module\n");
         CNTRL_REG |= CNTRL_REG_LOCK;
     }
+
+#if defined(CPU_CORE_CORTEX_M7)
+    /* the instruction cache of the core may hold the old flash contents */
+    SCB_InvalidateICache();
+#endif
 }
 
 void _wait_for_pending_operations(void)
