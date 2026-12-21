@@ -77,9 +77,8 @@ static const coap_resource_t _resources[] = {
 #endif
 };
 
-static const char *_link_params[] = {
+static const char *_link_params[ARRAY_SIZE(_resources)] = {
     ";ct=0;rt=\"count\";obs",
-    NULL
 };
 
 static gcoap_listener_t _listener = {
@@ -96,7 +95,7 @@ static ssize_t _encode_link(const coap_resource_t *resource, char *buf,
                             size_t maxlen, coap_link_encoder_ctx_t *context) {
     ssize_t res = gcoap_encode_link(resource, buf, maxlen, context);
     if (res > 0) {
-        if (_link_params[context->link_pos]
+        if ((context->link_pos < ARRAY_SIZE(_link_params)) && _link_params[context->link_pos]
                 && (strlen(_link_params[context->link_pos]) < (maxlen - res))) {
             if (buf) {
                 memcpy(buf+res, _link_params[context->link_pos],

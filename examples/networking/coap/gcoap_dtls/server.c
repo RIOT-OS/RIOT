@@ -76,9 +76,8 @@ static const coap_resource_t _resources[] = {
 #endif
 };
 
-static const char *_link_params[] = {
+static const char *_link_params[ARRAY_SIZE(_resources)] = {
     ";ct=0;rt=\"count\";obs",
-    NULL
 };
 
 static gcoap_listener_t _listener = {
@@ -95,7 +94,7 @@ static ssize_t _encode_link(const coap_resource_t *resource, char *buf,
                             size_t maxlen, coap_link_encoder_ctx_t *context) {
     ssize_t res = gcoap_encode_link(resource, buf, maxlen, context);
     if (res > 0) {
-        if (_link_params[context->link_pos]
+        if ((context->link_pos < ARRAY_SIZE(_link_params)) && _link_params[context->link_pos]
                 && (strlen(_link_params[context->link_pos]) < (maxlen - res))) {
             if (buf) {
                 memcpy(buf+res, _link_params[context->link_pos],
@@ -119,7 +118,7 @@ static void _rtc_notify_observers(void *arg)
     }
     size_t len;
     char str_time[20] = "";
-    uint8_t buf[sizeof(coap_hdr_t) + COAP_TOKEN_LENGTH_MAX + 1 + sizeof(str_time)];
+    uint8_t buf[sizeof(coap_udp_hdr_t) + COAP_TOKEN_LENGTH_MAX + 1 + sizeof(str_time)];
     coap_pkt_t pdu;
     const coap_resource_t *rtc_resource = NULL;
     const gcoap_listener_t *listener = NULL;
