@@ -29,6 +29,12 @@
 #define TEST_NETIF_NUMOF    2
 #define TEST_NETIF_PRIO     3
 
+/* timeout in ms when waiting for an address that is added after 10 ms,
+ * configurable via the Makefile */
+#ifndef WAIT_TIMEOUT_MS
+#  define WAIT_TIMEOUT_MS   (20U)
+#endif
+
 static netdev_test_t netdev_test[TEST_NETIF_NUMOF];
 static gnrc_netif_t netif_test[TEST_NETIF_NUMOF];
 static char netif_stack[TEST_NETIF_NUMOF][THREAD_STACKSIZE_DEFAULT];
@@ -72,7 +78,7 @@ static void _assert_wait_blocks(gnrc_netif_t *add_netif,
                                 bool success)
 {
     uint32_t now = ztimer_now(ZTIMER_MSEC);
-    uint32_t timeout = 20;
+    uint32_t timeout = WAIT_TIMEOUT_MS;
 
     _add_delayed_addr(add_netif);
     TEST_ASSERT(gnrc_netif_ipv6_wait_for_global_address(wait_netif,
