@@ -204,6 +204,7 @@ static int _get_state(sx126x_t *dev, void *val)
 {
     netopt_state_t state;
     sx126x_chip_modes_t mode = sx126x_get_state(dev);
+
     switch (mode) {
     case SX126X_CHIP_MODE_FS:
         state = NETOPT_STATE_IDLE;
@@ -418,8 +419,17 @@ static int _set(netdev_t *netdev, netopt_t opt, const void *val, size_t len)
 
     case NETOPT_RX_SYMBOL_TIMEOUT:
         assert(len <= sizeof(uint16_t));
-        dev->rx_timeout = *(const uint16_t *)val;
+        uint16_t rx_symbol_timeout = *(const uint16_t *)val;
+        if (rx_symbol_timeout > UINT8_MAX) {
+            rx_symbol_timeout = UINT8_MAX;
+        }
+        sx126x_set_lora_symb_nb_timeout(dev, rx_symbol_timeout);
         return sizeof(uint16_t);
+
+    case NETOPT_RX_TIMEOUT:
+        assert(len <= sizeof(uint32_t));
+        dev->rx_timeout = *(const uint32_t *)val;
+        return sizeof(uint32_t);
 
     case NETOPT_SINGLE_RECEIVE:
         assert(len <= sizeof(netopt_enable_t));
