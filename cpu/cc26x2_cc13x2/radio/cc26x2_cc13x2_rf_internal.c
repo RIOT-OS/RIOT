@@ -116,6 +116,15 @@ static poweron_state_t _poweron_state;
  */
 #define CMD_POLL_MAX                    (1000000UL)
 
+/**
+ * @brief   Upper bound of the tries to start the power-down commands
+ *
+ * The first one was enough in every case measured on CC1312R and CC1352P1
+ * LaunchPads, whatever the radio was doing. 100 tries take about 1.7 ms at
+ * 48 MHz.
+ */
+#define POWER_DOWN_TRIES_MAX            (100U)
+
 /*
  * Waits until a radio operation command has a final status. [SDK] does the
  * same for CMD_SYNC_STOP_RAT in RF_corePowerDown(). The status field is
@@ -290,30 +299,47 @@ int cc26x2_cc13x2_rf_confirm_on(void)
 }
 
 /*
- * 1. End the receive command, if it runs.
+ * 1. End what the radio is doing: a reception, a CCA, a frame or an ACK. The
+ *    radio HAL allows to switch off in any state, but the RF Core rejects a
+ *    radio operation command with SchedulingError while another one runs
+ *    ([TRM] Table 25-2). CMD_ABORT ends the running one as soon as possible
+ *    and does nothing if there is none. As it may be Done before that one has
+ *    ended ([TRM] 25.3.3.2.1), it is sent again if step 2 is rejected.
  * 2. CMD_FS_POWERDOWN, then CMD_SYNC_STOP_RAT, see their structures. The
  *    returned `rat0` is stored for the next CMD_SYNC_START_RAT.
  * 3. Power the RF Core off, see cc26x2_cc13x2_rfc_power_off().
+ *
+ * Steps 1 and 2 are also done if the setup chain has failed or still runs.
+ * Before the boot of the CPE no command can be sent, and nothing is on yet.
  *
  * If the two commands fail the RF Core is powered off all the same, and the
  * RAT starts from the previous offset next time.
  */
 void cc26x2_cc13x2_rf_off(void)
 {
-    if (_poweron_state == STATE_FINISHED) {
+    if ((_poweron_state == STATE_RFC_SETUP) || (_poweron_state == STATE_FINISHED)) {
         uint32_t cmdsta;
-
-        cc26x2_cc13x2_rf_rx_stop();
+        unsigned tries = 0;
 
         cc26x2_cc13x2_rf_cmd_fs_powerdown.status = RFC_IDLE;
         cc26x2_cc13x2_rf_cmd_sync_stop_rat.status = RFC_IDLE;
-        cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&cc26x2_cc13x2_rf_cmd_fs_powerdown);
+        do {
+            cc26x2_cc13x2_rfc_request_execute(RFC_CMDR_DIR_CMD(RFC_CMD_ABORT));
+            cmdsta =
+                cc26x2_cc13x2_rfc_request_execute((uintptr_t)&cc26x2_cc13x2_rf_cmd_fs_powerdown);
+        } while ((RFC_CMDSTA_RESULT(cmdsta) == RFC_CMDSTA_SCHEDULINGERROR) &&
+                 (++tries < POWER_DOWN_TRIES_MAX));
+
         if ((RFC_CMDSTA_RESULT(cmdsta) == RFC_CMDSTA_DONE) &&
             (_wait_cmd(&cc26x2_cc13x2_rf_cmd_fs_powerdown.status) == 0) &&
             (cc26x2_cc13x2_rf_cmd_fs_powerdown.status == RFC_DONE_OK) &&
             (_wait_cmd(&cc26x2_cc13x2_rf_cmd_sync_stop_rat.status) == 0) &&
             (cc26x2_cc13x2_rf_cmd_sync_stop_rat.status == RFC_DONE_OK)) {
-            cc26x2_cc13x2_rf_cmd_sync_start_rat.rat0 = cc26x2_cc13x2_rf_cmd_sync_stop_rat.rat0;
+            /* the offset of a RAT whose start was cut short means nothing */
+            if (cc26x2_cc13x2_rf_cmd_sync_start_rat.status == RFC_DONE_OK) {
+                cc26x2_cc13x2_rf_cmd_sync_start_rat.rat0 =
+                    cc26x2_cc13x2_rf_cmd_sync_stop_rat.rat0;
+            }
         }
         else {
             DEBUG("[cc26x2_cc13x2_rf]: power-down commands failed, cmdsta=%08" PRIx32 " "
@@ -685,9 +711,10 @@ void cc26x2_cc13x2_rf_rx_release_all(void)
 {
     unsigned key = irq_disable();
 
-    while (_rx_kept_numof) {
-        _rx_kept[--_rx_kept_numof]->status = RFC_DATA_ENTRY_PENDING;
+    for (unsigned i = 0; i < CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF; i++) {
+        _rx_buf[i].entry.status = RFC_DATA_ENTRY_PENDING;
     }
+    _rx_kept_numof = 0;
     irq_restore(key);
 }
 

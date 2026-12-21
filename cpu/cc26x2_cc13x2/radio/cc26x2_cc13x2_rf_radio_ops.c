@@ -1046,9 +1046,11 @@ static int _off(ieee802154_dev_t *dev)
     _csma_cancel();
     _tx_state = TX_STATE_IDLE;
     _state = STATE_IDLE;
-    cc26x2_cc13x2_rf_rx_release_all();
 
     cc26x2_cc13x2_rf_off();
+    /* also a frame that has just come in: it must not show up when the radio
+     * is switched on again */
+    cc26x2_cc13x2_rf_rx_release_all();
 
     return 0;
 }

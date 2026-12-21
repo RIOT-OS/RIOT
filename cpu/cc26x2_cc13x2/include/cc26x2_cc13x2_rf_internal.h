@@ -690,9 +690,9 @@ int cc26x2_cc13x2_rf_request_cca(void);
 /**
  * @brief   Switch the radio off
  *
- * Stops reception, powers the synthesizer down, stops the radio timer and
- * powers the RF Core off. cc26x2_cc13x2_rf_request_on() brings the radio
- * back with the same mode, channel and TX power.
+ * Ends what the radio is doing, powers the synthesizer down, stops the radio
+ * timer and powers the RF Core off. cc26x2_cc13x2_rf_request_on() brings the
+ * radio back with the same mode, channel and TX power.
  */
 void cc26x2_cc13x2_rf_off(void);
 
@@ -811,8 +811,10 @@ void cc26x2_cc13x2_rf_rx_release(void);
 void cc26x2_cc13x2_rf_rx_release_last(void);
 
 /**
- * @brief   Give the entries of all the frames that wait to be read back to
- *          the RX queue
+ * @brief   Give all the entries back to the RX queue, also the ones with a
+ *          frame that nobody has looked at yet
+ *
+ * @pre     RX is off.
  */
 void cc26x2_cc13x2_rf_rx_release_all(void);
 
