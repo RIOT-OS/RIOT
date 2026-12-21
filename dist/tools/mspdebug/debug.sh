@@ -52,4 +52,4 @@ sleep 3
 exec "$GDB" \
     -ex "target remote localhost:${GDBPORT}" \
     -ex "monitor reset halt" "$ELFFILE" \
-    -ex "set substitute-path /data/riotbuild/riotbase $RIOTBASE"
+    -ex "directory $RIOTBASE"
