@@ -690,8 +690,8 @@ void cc26x2_cc13x2_rf_rx_release(void)
     if (_rx_kept_numof) {
         _rx_kept[0]->status = RFC_DATA_ENTRY_PENDING;
         _rx_kept_numof--;
-        for (unsigned i = 0; i < _rx_kept_numof; i++) {
-            _rx_kept[i] = _rx_kept[i + 1];
+        for (unsigned i = 1; i < RX_KEPT_MAX; i++) {
+            _rx_kept[i - 1] = _rx_kept[i];
         }
     }
     irq_restore(key);
