@@ -144,7 +144,7 @@ MSP430_ISR(UART0_RX_ISR, isr_uart_0_rx)
 #endif
 
 #ifdef UART1_RX_ISR
-MSP430_ISR(UART1_RX_ISR, isr_uart_0_rx)
+MSP430_ISR(UART1_RX_ISR, isr_uart_1_rx)
 {
     uart_rx_isr(UART_DEV(1));
 }
