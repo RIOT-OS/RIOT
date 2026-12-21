@@ -15,7 +15,7 @@ include $(RIOTBASE)/pkg/pkg.mk
 
 all: $(CURDIR)/mspdebug
 
-$(CURDIR)/mspdebug:
+$(CURDIR)/mspdebug: $(PKG_PREPARED)
 # Start mspdebug build in a clean environment, so variables set by RIOT's build process
 # for cross compiling a specific target platform are reset and mspdebug can
 # be built cleanly for the native platform.
