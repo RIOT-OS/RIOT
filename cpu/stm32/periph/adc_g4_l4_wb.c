@@ -221,9 +221,14 @@ int adc_init(adc_t line)
         /* clear ADRDY by writing it*/
         dev(line)->ADC_ISR_REG |= (ADC_ISR_ADRDY);
 
-        /* enable ADC and wait for it to be ready */
-        dev(line)->ADC_CR_REG |= (ADC_CR_ADEN);
-        while ((dev(line)->ADC_ISR_REG & ADC_ISR_ADRDY) == 0) {}
+        /* enable ADC and wait for it to be ready, ADEN is reset by the
+         * calibration logic if it is set less than 4 ADC clock cycles after
+         * the calibration, so it is set again until the ADC is ready */
+        while ((dev(line)->ADC_ISR_REG & ADC_ISR_ADRDY) == 0) {
+            if (!(dev(line)->ADC_CR_REG & ADC_CR_ADEN)) {
+                dev(line)->ADC_CR_REG |= ADC_CR_ADEN;
+            }
+        }
 
         /* set sequence length to 1 conversion, set ADC_SQR1_L to 0 */
         dev(line)->SQR1 &= ~ADC_SQR1_L_Msk;
