@@ -144,7 +144,8 @@ DOCKER_OVERRIDE_CMDLINE_AUTO := $(foreach varname,$(DOCKER_ENV_VARS), \
     ))
 DOCKER_OVERRIDE_CMDLINE += $(strip $(DOCKER_OVERRIDE_CMDLINE_AUTO))
 
-_docker_is_podman = $(shell $(DOCKER) --version | grep podman 2>/dev/null)
+_docker_is_podman = $(call memoized,_docker_is_podman,$(shell \
+    $(DOCKER) --version | grep podman 2>/dev/null))
 
 # Set default run flags:
 # - allocate a pseudo-tty
@@ -156,6 +157,13 @@ DOCKER_RUN_FLAGS ?= --rm --tty $(DOCKER_USER_OPT)
 
 # Explicitly set the platform to what the image is expecting
 DOCKER_RUN_FLAGS += --platform linux/amd64
+
+# With --platform, podman ignores the pull policy "missing" and queries the
+# registry on every run, even for an image pinned by digest. With Docker Hub
+# rate limiting this adds about 30 s to every build. Hence, skip the pull if
+# the image is already present.
+_docker_image_exists = $(shell $(DOCKER) image exists $(DOCKER_IMAGE) && echo 1)
+DOCKER_RUN_FLAGS += $(if $(_docker_is_podman),$(if $(_docker_image_exists),--pull=never))
 
 # allow setting make args from command line like '-j'
 DOCKER_MAKE_ARGS ?=
