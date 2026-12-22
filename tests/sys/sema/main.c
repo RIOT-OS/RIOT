@@ -23,7 +23,10 @@
 #include "sema.h"
 #include "thread.h"
 
-#define TEST_TIME_US 1000
+/* timeout of the timed waits, configurable via the Makefile */
+#ifndef TEST_TIME_US
+#  define TEST_TIME_US (1000)
+#endif
 #define TEST_ITERATIONS 4
 
 static char stack[THREAD_STACKSIZE_SMALL];

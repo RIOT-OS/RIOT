@@ -26,7 +26,10 @@
 #include "thread_flags.h"
 
 #define STATIC_TIMEOUT  (10U * US_PER_MS)       /* 10ms */
-#define TIMEOUT         (50U * US_PER_MS)       /* 50ms */
+/* timeout of the event thread in ms, configurable via the Makefile */
+#ifndef EV_TIMEOUT_MS
+#  define EV_TIMEOUT_MS    (50U)
+#endif
 #define PRIO            (THREAD_PRIORITY_MAIN - 5)
 #define STACKSIZE       (THREAD_STACKSIZE_DEFAULT)
 
@@ -55,7 +58,7 @@ static void *_cnt_thread(void *arg)
     event_queue_init(&_evtq);
 
     while (1) {
-        event_t *evt = event_wait_timeout(&_evtq, TIMEOUT);
+        event_t *evt = event_wait_timeout(&_evtq, EV_TIMEOUT_MS * US_PER_MS);
         if (evt) {
             evt->handler(evt);
         }
@@ -110,18 +113,18 @@ int main(void)
     printf("event_wait time out after %"PRIu32"us\n", diff);
 
     thread_create(_stack, sizeof(_stack), PRIO, 0, _cnt_thread, NULL, "cnt");
-    /* first, wait 155ms -> should lead to 3 timeout wakeups */
-    xtimer_msleep(155U);
+    /* first, wait 3.1 timeouts -> should lead to 3 timeout wakeups */
+    xtimer_msleep(EV_TIMEOUT_MS * 31 / 10);
     /* post event 3 times -> should lead to 3 event wakeups */
     for (unsigned i = 0; i < 3; i++) {
         event_post(&_evtq, &_evt);
-        xtimer_msleep(5U);
+        xtimer_msleep(EV_TIMEOUT_MS / 10);
     }
-    /* wait for 35ms and post another event -> +1 event wakeup */
-    xtimer_msleep(35U);
+    /* wait for 0.7 timeouts and post another event -> +1 event wakeup */
+    xtimer_msleep(EV_TIMEOUT_MS * 7 / 10);
     event_post(&_evtq, &_evt);
-    /* finally, wait 60ms and collect results -> +1 timeout wakeup */
-    xtimer_msleep(60U);
+    /* finally, wait 1.2 timeouts and collect results -> +1 timeout wakeup */
+    xtimer_msleep(EV_TIMEOUT_MS * 12 / 10);
 
     unsigned events = atomic_load(&_wakeup_evt);
     unsigned timeouts = atomic_load(&_wakeup_timeout);
