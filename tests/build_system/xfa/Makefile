@@ -5,7 +5,8 @@ include $(RIOTBASE)/Makefile.include
 # BUILD_IN_DOCKER needs special handling to keep target order
 ifeq ($(BUILD_IN_DOCKER),1)
 all: ..in-docker-container
-else
+else ifneq (Darwin,$(OS))
+# Mach-O has different symbol names and there is no objdump
 all: static-test
 endif
 
