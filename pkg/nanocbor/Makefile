@@ -1,6 +1,6 @@
 PKG_NAME    = nanocbor
 PKG_URL     = https://github.com/bergzand/nanocbor
-PKG_VERSION = 3e3700488b0cdd43b72e686260541484e7862d43
+PKG_VERSION = a9eaf98fef10a0aefccd07e027d63f00e368054f
 PKG_LICENSE = CC0-1.0
 
 include $(RIOTBASE)/pkg/pkg.mk

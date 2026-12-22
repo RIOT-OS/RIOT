@@ -23,41 +23,6 @@ extern "C" {
 #endif
 
 /**
- * @brief library providing htonll, be64toh or equivalent. Must also provide
- * the reverse operation (ntohll, htobe64 or equivalent)
- */
-#ifndef NANOCBOR_BYTEORDER_HEADER
-#define NANOCBOR_BYTEORDER_HEADER "byteorder.h"
-#endif
-
-/**
- * @brief call providing htonll or be64toh or equivalent functionality
- *
- * must take a uint64_t big endian and return it in host endianness
- */
-#ifndef NANOCBOR_BE64TOH_FUNC
-#define NANOCBOR_BE64TOH_FUNC(be)   (ntohll(be))
-#endif
-
-/**
- * @brief call providing htonll or htobe64 or equivalent functionality
- *
- * must take a uint64_t in host endianness and return the big endian value
- */
-#ifndef NANOCBOR_HTOBE64_FUNC
-#define NANOCBOR_HTOBE64_FUNC(be)   (htonll(be))
-#endif
-
-/**
- * @brief call providing htonll or htobe32 or equivalent functionality
- *
- * must take a uint32_t in host endianness and return the big endian value
- */
-#ifndef NANOCBOR_HTOBE32_FUNC
-#define NANOCBOR_HTOBE32_FUNC(he)   htonl(he)
-#endif
-
-/**
  * @brief configuration for size_t SIZE_MAX equivalent
  */
 #ifndef NANOCBOR_SIZE_SIZET
