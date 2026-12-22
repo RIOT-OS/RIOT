@@ -326,6 +326,16 @@ extern int _native_rng_mode;
  */
 ssize_t _native_read(int fd, void *buf, size_t count);
 
+#ifdef __APPLE__
+/**
+ * @brief   Wait until the terminal has passed on all output
+ *
+ * A pseudo terminal on Darwin drops the output not read yet when it is closed.
+ * Tests would miss the last lines without waiting for the reader.
+ */
+void _native_drain_stdout(void);
+#endif
+
 /**
  * @brief Writes given data into file
  */
