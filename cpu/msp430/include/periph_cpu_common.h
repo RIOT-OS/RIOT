@@ -223,19 +223,19 @@ typedef enum {
  */
 typedef enum {
     /**
-     * @brief   Divide the main clock by 1
+     * @brief   Divide the submain clock by 1
      */
     SUBMAIN_CLOCK_DIVIDE_BY_1   = DIVS_0,
     /**
-     * @brief   Divide the main clock by 2
+     * @brief   Divide the submain clock by 2
      */
     SUBMAIN_CLOCK_DIVIDE_BY_2   = DIVS_1,
     /**
-     * @brief   Divide the main clock by 4
+     * @brief   Divide the submain clock by 4
      */
     SUBMAIN_CLOCK_DIVIDE_BY_4   = DIVS_2,
     /**
-     * @brief   Divide the main clock by 8
+     * @brief   Divide the submain clock by 8
      */
     SUBMAIN_CLOCK_DIVIDE_BY_8   = DIVS_3,
 } msp430_submain_clock_divider_t;
@@ -245,19 +245,19 @@ typedef enum {
  */
 typedef enum {
     /**
-     * @brief   Divide the main clock by 1
+     * @brief   Divide the auxiliary clock by 1
      */
     AUXILIARY_CLOCK_DIVIDE_BY_1   = DIVA_0,
     /**
-     * @brief   Divide the main clock by 2
+     * @brief   Divide the auxiliary clock by 2
      */
     AUXILIARY_CLOCK_DIVIDE_BY_2   = DIVA_1,
     /**
-     * @brief   Divide the main clock by 4
+     * @brief   Divide the auxiliary clock by 4
      */
     AUXILIARY_CLOCK_DIVIDE_BY_4   = DIVA_2,
     /**
-     * @brief   Divide the main clock by 8
+     * @brief   Divide the auxiliary clock by 8
      */
     AUXILIARY_CLOCK_DIVIDE_BY_8   = DIVA_3,
 } msp430_auxiliary_clock_divider_t;
@@ -272,7 +272,7 @@ typedef enum {
  *
  * MSP430Fxzy boards are expected to declare the parameters to configure the
  * Basic Clock System in their `periph_conf.h` as
- * `static const msp430_fxzy_clock_params_t clock_params;`.
+ * `static const msp430_clock_params_t clock_params;`.
  */
 typedef struct {
     /**

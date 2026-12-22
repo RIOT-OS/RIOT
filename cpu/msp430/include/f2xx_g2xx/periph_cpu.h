@@ -161,7 +161,7 @@ typedef struct {
  * The MSP430 F2xx/G2xx has two USCI peripherals which both can be operated in
  * SPI mode. Each is connected to a fixed GPIO for COPI (MOSI), CIPO (MISO),
  * and SCK, respectively. Hence, there is not much left for the board to
- * configure anyway, so we just prepare UART configurations at CPU level for
+ * configure anyway, so we just prepare SPI configurations at CPU level for
  * the board to refer to. The unused configuration(s) will be garbage collected
  * by the linker.
  */
