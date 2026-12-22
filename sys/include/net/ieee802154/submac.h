@@ -167,7 +167,8 @@ typedef struct {
      *
      * @param[in] submac pointer to the SubMAC descriptor
      * @param[out] info TX information associated to the transmission (status,
-     *                 number of retransmissions, pending bit, etc).
+     *                 number of retransmissions, pending bit, etc). The number
+     *                 of retransmissions is -1 if it is unknown.
      */
     void (*tx_done)(ieee802154_submac_t *submac, int status,
                     ieee802154_tx_info_t *info);
