@@ -17,6 +17,8 @@
 
 #include <stdbool.h>
 
+#include "clock_bcs.h"
+#include "gpio_x1xx_f2xx_g2xx.h"
 #include "periph_cpu_common.h"
 
 #ifdef __cplusplus
