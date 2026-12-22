@@ -50,6 +50,8 @@ extern __thread struct _thread *_native_riot_thread;
  */
 void _native_smp_relax(void);
 
+/* implementation of the architecture interface documented in smp.h */
+#ifndef DOXYGEN
 static inline unsigned smp_arch_core_id(void)
 {
     return _native_core;
@@ -78,6 +80,7 @@ static inline struct _thread *smp_arch_thread_get_active(void)
     }
     return (struct _thread *)sched_active_thread[_native_core];
 }
+#endif /* DOXYGEN */
 
 #ifdef __cplusplus
 }
