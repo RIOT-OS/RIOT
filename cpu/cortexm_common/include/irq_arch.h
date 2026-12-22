@@ -33,6 +33,13 @@ extern "C" {
  * core/smp.c implements irq_disable() and friends on top of them. */
 #  define IRQ_FN(name)  irq_local_##name
 #else
+/**
+ * @brief   Name of the function implementing `irq_<name>()` of @ref core_irq
+ *
+ * Without `core_smp`, this is `irq_<name>()` itself. With `core_smp`, it is
+ * `irq_local_<name>()`, which only controls the interrupts of the calling
+ * core: core/smp.c implements `irq_<name>()` on top of it.
+ */
 #  define IRQ_FN(name)  irq_##name
 #endif
 
