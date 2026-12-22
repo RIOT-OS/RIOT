@@ -349,6 +349,15 @@ static ieee802154_submac_fsm_return_t _tx_end(ieee802154_submac_t *submac, int s
 
     ieee802154_dev_t *dev = &submac->dev;
 
+    /* The number of the radio only counts if it does the retransmissions and
+     * reports them. -1 means unknown */
+    if (!ieee802154_radio_has_frame_retrans(dev)) {
+        info->retrans = _get_retrans(submac);
+    }
+    else if (!ieee802154_radio_has_frame_retrans_info(dev)) {
+        info->retrans = -1;
+    }
+
     _set_wait_for_ack(submac, false);
 
     res = ieee802154_radio_set_idle(dev, true);
@@ -369,7 +378,8 @@ static inline void _print_state_event(ieee802154_fsm_state_cb_t state, ieee80215
     DEBUG("IEEE802154 submac: %s + %s\n", get_state_name(state), str_ev[ev]);
 }
 
-static ieee802154_submac_fsm_return_t _handle_tx_no_ack(ieee802154_submac_t *submac)
+static ieee802154_submac_fsm_return_t _handle_tx_no_ack(ieee802154_submac_t *submac,
+                                                        ieee802154_tx_info_t *info)
 {
     int res;
 
@@ -385,7 +395,7 @@ static ieee802154_submac_fsm_return_t _handle_tx_no_ack(ieee802154_submac_t *sub
         return _state_transition(&submac->fsm, _fsm_state_prepare);
     }
     ieee802154_radio_set_frame_filter_mode(&submac->dev, IEEE802154_FILTER_ACCEPT);
-    return _tx_end(submac, TX_STATUS_NO_ACK, NULL);
+    return _tx_end(submac, TX_STATUS_NO_ACK, info);
 }
 
 static ieee802154_submac_fsm_return_t _handle_fsm_ev_request_tx(ieee802154_submac_t *submac)
@@ -643,7 +653,7 @@ static ieee802154_submac_fsm_return_t _fsm_state_tx_process_tx_done(ieee802154_s
     case TX_STATUS_NO_ACK:
         assert(_does_handle_ack(dev));
         _set_csma_retries_nb(submac, 0);
-        return _handle_tx_no_ack(submac);
+        return _handle_tx_no_ack(submac, info);
     case TX_STATUS_MEDIUM_BUSY:
         /* If radio has retransmissions or CSMA-CA, this means the CSMA-CA
          * procedure failed. We finish the SubMAC operation and report
@@ -675,6 +685,8 @@ static ieee802154_submac_fsm_return_t _fsm_state_tx(ieee802154_submac_t *submac,
 
     switch (ev) {
     case IEEE802154_FSM_EV_TX_DONE:
+        /* Unknown until the radio writes it */
+        info.retrans = -1;
         if ((res = ieee802154_radio_confirm_transmit(&submac->dev, &info)) >= 0) {
             return _fsm_state_tx_process_tx_done(submac, &info);
         }
@@ -705,6 +717,7 @@ static ieee802154_submac_fsm_return_t _fsm_state_wait_for_ack(ieee802154_submac_
                                                               ieee802154_fsm_ev_t ev)
 {
     uint8_t ack[3];
+    ieee802154_tx_info_t tx_info;
 
     switch (ev) {
     case IEEE802154_FSM_EV_RX_DONE:
@@ -712,8 +725,6 @@ static ieee802154_submac_fsm_return_t _fsm_state_wait_for_ack(ieee802154_submac_
         if ((ieee802154_radio_read(&submac->dev, ack, sizeof(ack), NULL) == (int)sizeof(ack)) &&
             (ack[0] & IEEE802154_FCF_TYPE_MASK) == IEEE802154_FCF_TYPE_ACK) {
             ieee802154_submac_ack_timer_cancel(submac);
-            ieee802154_tx_info_t tx_info;
-            tx_info.retrans = _get_retrans(submac);
             bool fp = (ack[0] & IEEE802154_FCF_FRAME_PEND);
             ieee802154_radio_set_frame_filter_mode(&submac->dev, IEEE802154_FILTER_ACCEPT);
             return _tx_end(submac, fp ? TX_STATUS_FRAME_PENDING : TX_STATUS_SUCCESS,
@@ -725,7 +736,7 @@ static ieee802154_submac_fsm_return_t _fsm_state_wait_for_ack(ieee802154_submac_
         ieee802154_radio_read(&submac->dev, NULL, 0, NULL);
         return IEEE802154_SUBMAC_FSM_RETURN_HANDLED;
     case IEEE802154_FSM_EV_ACK_TIMEOUT:
-        return _handle_tx_no_ack(submac);
+        return _handle_tx_no_ack(submac, &tx_info);
     case IEEE802154_FSM_EV_REQUEST_TX:
     case IEEE802154_FSM_EV_REQUEST_SET_RX_ON:
     case IEEE802154_FSM_EV_REQUEST_SET_IDLE:
