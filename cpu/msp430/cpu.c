@@ -143,7 +143,7 @@ static void __attribute__((naked, noinline)) _yield(void)
 void thread_yield_higher(void)
 {
     if (irq_is_in()) {
-        /* msp430_isr_common() will run the scheduler when the ISR is done */
+        /* _msp430_isr_common() will run the scheduler when the ISR is done */
         sched_context_switch_request = 1;
         return;
     }
