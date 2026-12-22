@@ -65,6 +65,20 @@ typedef enum {
  */
 void msp430_gpio_set_function(gpio_t pin, msp430_gpio_func_t func);
 
+/**
+ * @brief   MSP430 FR5xx/FR6xx UART configuration
+ *
+ * Which pins are connected to which eUSCI_A instance in which pin function is
+ * device specific and can be looked up in the "Input/Output Diagrams" section
+ * of the datasheet.
+ */
+typedef struct {
+    msp430_eusci_a_t *dev;      /**< The eUSCI_A instance to use */
+    gpio_t rxd;                 /**< RXD pin */
+    gpio_t txd;                 /**< TXD pin */
+    msp430_gpio_func_t func;    /**< Function to select on the RXD and TXD pins */
+} uart_conf_t;
+
 #ifdef __cplusplus
 }
 #endif

@@ -71,6 +71,39 @@ typedef struct {
     REG8    IFG;            /**< interrupt flag */
 } msp430_fr_port_t;
 
+/**
+ * @brief   Enhanced Universal Serial Communication Interface Type A
+ *          (eUSCI_A) Registers
+ */
+typedef struct {
+    REG16   CTLW0;          /**< control word 0 */
+    REG16   CTLW1;          /**< control word 1 */
+    uint16_t _reserved0;    /**< reserved */
+    REG16   BRW;            /**< baud rate control word */
+    REG16   MCTLW;          /**< modulation control word */
+    REG16   STATW;          /**< status word */
+    REG16   RXBUF;          /**< receive buffer */
+    REG16   TXBUF;          /**< transmit buffer */
+    REG16   ABCTL;          /**< auto baud rate control */
+    REG16   IRCTL;          /**< IrDA control word */
+    uint16_t _reserved1[3]; /**< reserved */
+    REG16   IE;             /**< interrupt enable */
+    REG16   IFG;            /**< interrupt flags */
+    REG16   IV;             /**< interrupt vector */
+} msp430_eusci_a_t;
+
+/**
+ * @name    Typing of base register objects
+ *
+ * @details Provided by the linker script
+ * @{
+ */
+extern msp430_eusci_a_t EUSCI_A0;   /**< eUSCI_A0 register map */
+extern msp430_eusci_a_t EUSCI_A1;   /**< eUSCI_A1 register map */
+extern msp430_eusci_a_t EUSCI_A2;   /**< eUSCI_A2 register map */
+extern msp430_eusci_a_t EUSCI_A3;   /**< eUSCI_A3 register map */
+/** @} */
+
 #ifdef __cplusplus
 }
 #endif
