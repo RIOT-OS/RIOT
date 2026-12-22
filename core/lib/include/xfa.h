@@ -39,6 +39,7 @@ _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")
  *
  * @internal
  */
+#ifndef __APPLE__
 #define _XFA(type, name, prio) \
     NO_SANITIZE_ARRAY \
     __attribute__((used, section(".xfa." #name "." #prio))) _Alignas(type) type
@@ -51,6 +52,57 @@ _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")
 #define _XFA_CONST(type, name, prio) \
     NO_SANITIZE_ARRAY \
     __attribute__((used, section(".roxfa." #name "." #prio))) _Alignas(type) type
+
+#else /* __APPLE__ */
+/*
+ * Mach-O limits section names to 16 characters and the linker knows no linker
+ * scripts. So all XFAs share a section, and a label tells the XFA and priority
+ * of each element:
+ *
+ *     ___xfa$<xfa>$<prio>$<counter>
+ *
+ * cpu/native/dist/xfa_darwin.sh collects these labels before linking, lets the
+ * linker sort the elements and adds an alias of the first one as start of the
+ * XFA. The name of the element is not known to the macro, so there are two ways
+ * to tell which element a label belongs to:
+ *
+ * - GCC passes the section to the assembler as is, that allows to put the label
+ *   right in front of the element.
+ * - Clang checks the section. The counter is part of the section name instead,
+ *   and the linker merges these sections afterwards. Old linkers can't do that.
+ */
+#define _XFA_STR_(x)    #x
+#define _XFA_STR(x)     _XFA_STR_(x)
+#define _XFA_CAT_(a, b) a ## b
+#define _XFA_CAT(a, b)  _XFA_CAT_(a, b)
+#define _XFA_LABEL(name, prio, counter) \
+    "___xfa$" #name "$" #prio "$" _XFA_STR(counter)
+#ifdef __clang__
+#define _XFA_DARWIN(sect, type, name, prio, counter) \
+    NO_SANITIZE_ARRAY \
+    __attribute__((used, section("__TEXT,__xfa_meta"))) \
+    static const char _XFA_CAT(_xfa_label_, counter) \
+    __asm__(_XFA_LABEL(name, prio, counter)) = 0; \
+    NO_SANITIZE_ARRAY \
+    __attribute__((used, section("__DATA," sect "_" _XFA_STR(counter)))) _Alignas(type) type
+#else
+#define _XFA_DARWIN(sect, type, name, prio, counter) \
+    NO_SANITIZE_ARRAY \
+    __attribute__((used, section("__DATA," sect "\n\"" _XFA_LABEL(name, prio, counter) "\":"))) \
+    _Alignas(type) type
+#endif
+#define _XFA(type, name, prio)          _XFA_DARWIN("__xfa", type, name, prio, __COUNTER__)
+#define _XFA_CONST(type, name, prio)    _XFA_DARWIN("__roxfa", type, name, prio, __COUNTER__)
+/* the end marker takes the space of an element, as there are no empty symbols */
+#define _XFA_INIT_DARWIN(xfa_macro, type, name) \
+    _Pragma("GCC diagnostic push") \
+    _Pragma("GCC diagnostic ignored \"-Wpedantic\"") \
+    extern type name []; \
+    extern type name ## _end []; \
+    xfa_macro(type, name, 9_) name ## _end [1] = {}; \
+    _Pragma("GCC diagnostic pop") \
+    extern const unsigned __xfa_dummy
+#endif /* __APPLE__ */
 
 /**
  * @brief Define a read-only cross-file array
@@ -66,6 +118,7 @@ _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")
  * @param[in]   type    type of the cross-file array
  * @param[in]   name    name of the cross-file array
  */
+#ifndef __APPLE__
 #define XFA_INIT_CONST(type, name) \
     _Pragma("GCC diagnostic push") \
     _Pragma("GCC diagnostic ignored \"-Wpedantic\"") \
@@ -73,6 +126,9 @@ _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")
     _XFA_CONST(type, name, 9_) name ## _end [0] = {}; \
     _Pragma("GCC diagnostic pop") \
     extern const unsigned __xfa_dummy
+#else
+#define XFA_INIT_CONST(type, name) _XFA_INIT_DARWIN(_XFA_CONST, type, name)
+#endif
 
 /**
  * @brief Define a writable cross-file array
@@ -88,6 +144,7 @@ _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")
  * @param[in]   type    type of the cross-file array
  * @param[in]   name    name of the cross-file array
  */
+#ifndef __APPLE__
 #define XFA_INIT(type, name) \
     _Pragma("GCC diagnostic push") \
     _Pragma("GCC diagnostic ignored \"-Wpedantic\"") \
@@ -95,6 +152,9 @@ _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")
     _XFA(type, name, 9_) name ## _end [0] = {}; \
     _Pragma("GCC diagnostic pop") \
     extern const unsigned __xfa_dummy
+#else
+#define XFA_INIT(type, name) _XFA_INIT_DARWIN(_XFA, type, name)
+#endif
 
 /**
  * @brief Declare an external read-only cross-file array
