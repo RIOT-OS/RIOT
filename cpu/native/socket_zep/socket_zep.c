@@ -149,8 +149,8 @@ static inline bool _dst_not_me(socket_zep_t *dev, const void *buf)
 
     dst_len = ieee802154_get_dst(buf, dst_addr, &dst_pan);
 
-    if (dst_pan.u16 != dev->pan_id && dst_pan.u16 != 0xffff) {
-        DEBUG("socket_zep::dst_not_me: PAN ID %x != %x\n", dst_pan.u16, dev->pan_id);
+    if (byteorder_ltohs(dst_pan) != dev->pan_id && dst_pan.u16 != 0xffff) {
+        DEBUG("socket_zep::dst_not_me: PAN ID %x != %x\n", byteorder_ltohs(dst_pan), dev->pan_id);
         return true;
     }
 
@@ -597,7 +597,7 @@ static int _read(ieee802154_dev_t *dev, void *buf, size_t max_size,
     const void *payload = zep + 1;
     memcpy(buf, payload, res);
 
-    uint16_t crc = unaligned_get_u16((uint8_t *)payload + res);
+    uint16_t crc = byteorder_lebuftohs((const uint8_t *)payload + res);
     if (crc16_ccitt_kermit_calc(payload, res) != crc) {
         DEBUG("socket_zep::read: crc mismatch!\n");
         return -EINVAL;
