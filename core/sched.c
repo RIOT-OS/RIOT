@@ -243,7 +243,19 @@ static thread_t *_smp_pick(unsigned core)
  * Prefers the core running the lowest priority thread and, among equals, the
  * calling core. The calling core is left to the caller (see sched_switch()),
  * other cores are notified. Must be called with the big kernel lock held. */
-static void _smp_dispatch(thread_t *thread)
+/* Thread most recently made runnable by each core that was handed to another
+ * core, see sched_switch() */
+static thread_t *_dispatched_away[SMP_CORE_NUMOF];
+
+/* Highest priority (lowest value) plus one of the threads handed to each core
+ * since it last ran the scheduler, 0 if none. Until that core reschedules, it
+ * counts as running a thread of that priority: otherwise, threads made runnable
+ * in quick succession would all be handed to the same idle core. */
+static uint8_t _dispatched_prio[SMP_CORE_NUMOF];
+
+/* Interrupt the core that should run @p thread, if any. Returns that core, -1
+ * if no core runs a thread of lower priority. */
+static int _smp_dispatch(thread_t *thread)
 {
     unsigned self = sched_cpu_id();
     uint8_t mask = thread->core_mask & sched_cores_online;
@@ -258,6 +270,10 @@ static void _smp_dispatch(thread_t *thread)
         thread_t *active = (thread_t *)_ACTIVE(core);
         unsigned prio = active ? active->priority : SCHED_PRIO_LEVELS;
 
+        if (_dispatched_prio[core] && (_dispatched_prio[core] - 1U < prio)) {
+            prio = _dispatched_prio[core] - 1U;
+        }
+
         if (prio <= thread->priority) {
             continue;
         }
@@ -268,10 +284,17 @@ static void _smp_dispatch(thread_t *thread)
         }
     }
 
-    if ((target >= 0) && ((unsigned)target != self)) {
-        _SWITCH_REQ(target) = 1;
-        smp_arch_core_notify(target);
+    if (target >= 0) {
+        if (!_dispatched_prio[target]
+            || (thread->priority < _dispatched_prio[target] - 1U)) {
+            _dispatched_prio[target] = thread->priority + 1U;
+        }
+        if ((unsigned)target != self) {
+            _SWITCH_REQ(target) = 1;
+            smp_arch_core_notify(target);
+        }
     }
+    return target;
 }
 #endif
 
@@ -329,6 +352,8 @@ thread_t *__attribute__((used)) sched_run(void)
 
 #if IS_USED(MODULE_CORE_SMP)
     assert(smp_bkl_is_held());
+    _dispatched_away[core] = NULL;
+    _dispatched_prio[core] = 0;
     thread_t *next_thread = _smp_pick(core);
     assert(next_thread);
 #else
@@ -464,7 +489,11 @@ void sched_set_status(thread_t *process, thread_status_t status)
             _runqueue_push(process, process->priority);
 #if IS_USED(MODULE_CORE_SMP)
             process->status = status;
-            _smp_dispatch(process);
+            int target = _smp_dispatch(process);
+            /* remember it for sched_switch(), which is usually called next */
+            _dispatched_away[sched_cpu_id()] =
+                ((target >= 0) && ((unsigned)target != sched_cpu_id()))
+                ? process : NULL;
 #endif
         }
     }
@@ -487,6 +516,21 @@ void sched_switch(uint16_t other_prio)
           ", other_prio=%" PRIu16 "\n",
           active_thread->pid, current_prio, on_runqueue,
           other_prio);
+
+#if IS_USED(MODULE_CORE_SMP)
+    unsigned self = sched_cpu_id();
+    thread_t *away = _dispatched_away[self];
+
+    _dispatched_away[self] = NULL;
+    /* The thread just made runnable was handed to another core, which runs a
+     * thread of even lower priority (e.g. its idle thread). Preempting the
+     * active thread here as well would only make this core take it away from
+     * there, while the active thread (e.g. pinned to this core) waits. */
+    if (on_runqueue && away && (away->priority == other_prio)) {
+        DEBUG("sched_switch: handed to another core, continuing.\n");
+        return;
+    }
+#endif
 
     if (!on_runqueue || (current_prio > other_prio)) {
         if (irq_is_in()) {
