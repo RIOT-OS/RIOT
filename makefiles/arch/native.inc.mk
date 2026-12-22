@@ -80,6 +80,10 @@ endif
 # unwanted (CXXUWFLAGS) and extra (CXXEXFLAGS) flags for c++
 CXXUWFLAGS +=
 CXXEXFLAGS +=
+ifeq ($(OS) $(OS_ARCH),Darwin Power)
+  # GCC can't evaluate the default 128 bit type at compile time, breaks std::chrono
+  CXXEXFLAGS += -mlong-double-64
+endif
 
 ifeq ($(OS),FreeBSD)
   LINKFLAGS += -L $(BINDIR)
