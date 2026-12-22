@@ -210,11 +210,7 @@ static void _continue_reading(netdev_tap_t *dev)
     _native_pending_syscalls_up(); /* no switching here */
 
     if (real_select(dev->tap_fd + 1, &rfds, NULL, NULL, &t) == 1) {
-        int sig = SIGIO;
-        extern int _signal_pipe_fd[2];
-        extern ssize_t (*real_write)(int fd, const void * buf, size_t count);
-        real_write(_signal_pipe_fd[1], &sig, sizeof(int));
-        _native_pending_signals++;
+        native_irq_pend(SIGIO);
         DEBUG("netdev_tap: sigpend++\n");
     }
     else {

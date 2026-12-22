@@ -70,14 +70,8 @@ void _native_syscall_leave(void)
     }
 
     _native_pending_syscalls_down();
-    if (
-            (_native_pending_signals > 0)
-            && (_native_in_isr == 0)
-            && (_native_pending_syscalls == 0)
-            && (_native_interrupts_enabled)
-            && _native_is_cpu_owner()
-       )
-    {
+    if (native_irq_is_pending() && (_native_in_isr == 0) && (_native_pending_syscalls == 0) &&
+        _native_interrupts_enabled && _native_is_cpu_owner()) {
         _native_isr_run(false);
     }
 }

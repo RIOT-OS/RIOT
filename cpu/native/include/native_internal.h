@@ -33,7 +33,6 @@
  */
 
 #include <signal.h>
-#include <stdatomic.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <poll.h>
@@ -94,18 +93,26 @@ extern volatile bool _native_interrupts_enabled;
 extern sigset_t _native_sig_set;
 
 /**
- * @brief Pipe yielding signals
+ * @brief Checks whether interrupts are pending
  * @private
  *
- * The internal signal handler writes into the write end of this pipe
+ * @retval  true    at least one interrupt is waiting to be handled
+ * @retval  false   no interrupt is pending
  */
-extern int _signal_pipe_fd[2];
+bool native_irq_is_pending(void);
 
 /**
- * @brief Number of currently pending signals
+ * @brief Marks the interrupt for signal @p sig as pending
  * @private
+ *
+ * The interrupt is handled the next time pending interrupts are processed,
+ * i.e. on the next signal, on @ref irq_enable() or when the pending system call
+ * returns. May be called from thread context, ISR context and the native
+ * signal handler.
+ *
+ * @param[in] sig   Signal number of the interrupt
  */
-extern atomic_int _native_pending_signals;
+void native_irq_pend(int sig);
 
 /**
  * @brief Registers signal handlers for the native CPU

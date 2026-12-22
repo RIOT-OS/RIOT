@@ -14,6 +14,7 @@
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ucontext.h>
@@ -38,8 +39,8 @@ __thread volatile int _native_pending_syscalls;
 sigset_t _native_sig_set;
 static sigset_t _native_sig_set_dint;
 static sigset_t _native_sig_set_all;
-atomic_int _native_pending_signals;
-int _signal_pipe_fd[2];
+static atomic_int _native_pending_signals; /* atomic to avoid RMW races */
+static int _signal_pipe_fd[2];
 
 static _native_callback_t _native_irq_handlers[255];
 
@@ -201,6 +202,21 @@ static int _native_pop_sig(void)
     return sig;
 }
 
+bool native_irq_is_pending(void)
+{
+    return _native_pending_signals > 0;
+}
+
+void native_irq_pend(int sig)
+{
+    if (real_write(_signal_pipe_fd[1], &sig, sizeof(sig)) == -1) {
+        err(EXIT_FAILURE, "native_irq_pend: real_write()");
+    }
+    /* only count the signal once it is in the pipe, the counter is used to
+     * decide whether reading from the pipe will block */
+    _native_pending_signals++;
+}
+
 static void _native_call_sig_handlers(void)
 {
     DEBUG_IRQ("\n\n\t\tcall sig handlers\n\n");
@@ -258,10 +274,7 @@ void native_signal_action(int sig, siginfo_t *info, void *context)
     int saved_errno = errno;
 
     /* save the signal */
-    if (real_write(_signal_pipe_fd[1], &sig, sizeof(int)) == -1) {
-        err(EXIT_FAILURE, "native_signal_action: real_write()");
-    }
-    _native_pending_signals++;
+    native_irq_pend(sig);
 
     /* Only handle the interrupt right away if it is allowed to interrupt
      * the current thread, otherwise it will be handled on irq_enable() or
