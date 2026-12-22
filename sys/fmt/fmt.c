@@ -179,19 +179,29 @@ size_t fmt_hex_bytes(uint8_t *out, const char *hex)
     return final_len;
 }
 
+/* format an unsigned integer of n bytes in host byte order, MSB first */
+static size_t _fmt_uint_hex(char *out, const void *val, size_t n)
+{
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    return fmt_bytes_hex(out, val, n);
+#else
+    return fmt_bytes_hex_reverse(out, val, n);
+#endif
+}
+
 size_t fmt_u16_hex(char *out, uint16_t val)
 {
-    return fmt_bytes_hex_reverse(out, (uint8_t *)&val, 2);
+    return _fmt_uint_hex(out, &val, sizeof(val));
 }
 
 size_t fmt_u32_hex(char *out, uint32_t val)
 {
-    return fmt_bytes_hex_reverse(out, (uint8_t *)&val, 4);
+    return _fmt_uint_hex(out, &val, sizeof(val));
 }
 
 size_t fmt_u64_hex(char *out, uint64_t val)
 {
-    return fmt_bytes_hex_reverse(out, (uint8_t *)&val, 8);
+    return _fmt_uint_hex(out, &val, sizeof(val));
 }
 
 size_t fmt_u64_dec(char *out, uint64_t val)
