@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Technische Universität Hamburg
+# SPDX-License-Identifier: LGPL-2.1-only
+
+config BOARD
+    default "msp-exp430fr5994" if BOARD_MSP_EXP430FR5994
+
+config BOARD_MSP_EXP430FR5994
+    bool
+    default y
+    select CPU_MODEL_MSP430FR5994

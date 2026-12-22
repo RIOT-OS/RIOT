@@ -1,0 +1,11 @@
+# The eZ-FET debugger provides two CDC ACM interfaces: The first one (interface
+# 0) is used for debugging, the second one (interface 2) is the backchannel
+# UART connected to eUSCI_A0 of the MCU.
+PORT_LINUX ?= /dev/ttyACM1
+TTY_BOARD_FILTER := --vendor 'Texas Instruments' --model 'MSP Tools Driver' --iface-num 2
+
+# The on-board eZ-FET debugger only supports Spy-Bi-Wire
+MSPDEBUG_PROGRAMMER ?= ezfet
+MSPDEBUG_PROTOCOL ?= Spy-Bi-Wire
+
+include $(RIOTBOARD)/common/msp430/Makefile.include
