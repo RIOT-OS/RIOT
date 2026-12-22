@@ -96,10 +96,7 @@ void msp430_isr_stack_init(void);
     }                                                                   \
     static void handler(void)
 
-/**
- * @brief   The current ISR state (inside or not)
- */
-extern volatile int __irq_is_in;
+extern volatile int __irq_is_in; /**< The current ISR state (inside or not) */
 
 /**
  * @brief   Returns the last instruction's address
