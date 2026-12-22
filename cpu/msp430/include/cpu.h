@@ -60,8 +60,8 @@ void msp430_isr_stack_init(void);
 /**
  * @brief   Define an interrupt service routine
  *
- * @param   vector      Interrupt vector number, e.g. `TIMER0_A0_VECTOR`
- * @param   handler     Name of the handler function to define
+ * @param[in]   vector      Interrupt vector number, e.g. `TIMER0_A0_VECTOR`
+ * @param[in]   handler     Name of the handler function to define
  *
  * Usage:
  *
