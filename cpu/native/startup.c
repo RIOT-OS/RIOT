@@ -17,7 +17,9 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
-#include <features.h>
+#ifndef __APPLE__
+#  include <features.h>
+#endif
 #include <getopt.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -110,7 +112,7 @@ static const char short_opts[] = ":hi:s:deEoc:"
 #endif
     "";
 
-#if __GLIBC__
+#if defined(__GLIBC__) || defined(__APPLE__)
 /* glibc and Apple's libSystem pass argc, argv, and envp to init_fini handlers */
 # define _HAVE_INIT_FINIT_PROGRAM_ARGUMENTS 1
 #else
@@ -442,7 +444,20 @@ static void _zep_params_setup(char *zep_str, int zep)
 
 /** @brief Initialization function pointer type */
 typedef void (*init_func_t)(int argc, char **argv, char **envp);
-#ifdef __APPLE__
+#if defined(__APPLE__) && defined(__ppc__)
+/* The linker for PowerPC doesn't provide section boundary symbols. The main
+ * executable is never relocated there, so no slide has to be added. */
+#include <mach-o/getsect.h>
+#include <mach-o/ldsyms.h>
+static init_func_t *__init_array_get(bool end)
+{
+    uint32_t size = 0;
+    char *start = getsectdatafromheader(&_mh_execute_header, "__DATA", "__mod_init_func", &size);
+    return (init_func_t *)(uintptr_t)(start + (end ? size : 0));
+}
+#define __init_array_start  (*__init_array_get(false))
+#define __init_array_end    (*__init_array_get(true))
+#elif defined(__APPLE__)
 /* Taken from the sources of Apple's dyld launcher
  * https://github.com/opensource-apple/dyld/blob/3f928f32597888c5eac6003b9199d972d49857b5/src/dyldInitialization.cpp#L85-L104
  */
