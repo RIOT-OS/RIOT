@@ -638,14 +638,22 @@ _BASELIBS_VALUE_BEFORE_USAGE := $(BASELIBS)
 
 # Linker rule
 # Only use --start-group when archives are defined
-ARCHIVES_GROUP = $(if $(ARCHIVES),$(LINKFLAGPREFIX)--start-group $(ARCHIVES) -lm $(LINKFLAGPREFIX)--end-group, -lm)
+ifeq ($(BUILDOSXNATIVE),1)
+  # the linker of Darwin always searches archives repeatedly
+  ARCHIVES_GROUP = $(ARCHIVES) -lm
+else
+  ARCHIVES_GROUP = $(if $(ARCHIVES),$(LINKFLAGPREFIX)--start-group $(ARCHIVES) -lm $(LINKFLAGPREFIX)--end-group, -lm)
+endif
 
 $(ELFFILE): FORCE
 ifeq ($(BUILDOSXNATIVE),1)
   _LINK_OBJS = $$(find $(BASELIBS:%.module=$(BINDIR)/%/) -name "*.o" 2> /dev/null | sort)
   # sort the cross file arrays, there are no linker scripts
   _LINK  = NM="$(NM)" $(RIOTCPU)/native/dist/xfa_darwin.sh $(BINDIR)/xfa.order $(BINDIR)/xfa.flags $(_LINK_OBJS) $(ARCHIVES) &&
-  _LINK += $(if $(CPPMIX),$(LINKXX),$(LINK)) $(_LINK_OBJS) $(ARCHIVES_GROUP) @$(BINDIR)/xfa.flags $(LINKFLAGS) $(LINKFLAGPREFIX)-no_pie
+  _LINK += $(if $(CPPMIX),$(LINKXX),$(LINK)) $(_LINK_OBJS) $(ARCHIVES_GROUP) @$(BINDIR)/xfa.flags $(LINKFLAGS)
+  ifneq ($(OS_ARCH),Power)
+    _LINK += $(LINKFLAGPREFIX)-no_pie
+  endif
 else
   _LINK = $(if $(CPPMIX),$(LINKXX),$(LINK)) $$(find $(BASELIBS:%.module=$(BINDIR)/%/) -name "*.o" 2> /dev/null | sort) $(ARCHIVES_GROUP) $(LINKFLAGS) $(LINKFLAGPREFIX)-Map=$(BINDIR)/$(APPLICATION).map
 endif # BUILDOSXNATIVE

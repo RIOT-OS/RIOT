@@ -63,10 +63,16 @@ ifeq ($(OS),FreeBSD)
 endif
 ifeq ($(OS),Darwin)
   CFLAGS += -Wno-deprecated-declarations
+  # compressed debug sections are specific to ELF
+  OPTIONAL_CFLAGS_BLACKLIST += -gz
 endif
 
-ifneq ($(filter $(OS),Darwin FreeBSD),)
+ifeq ($(OS),FreeBSD)
   CFLAGS += -D_XOPEN_SOURCE
+else ifeq ($(OS),Darwin)
+  # same value as used by packages, _DARWIN_C_SOURCE is needed to not hide
+  # everything that is not part of POSIX
+  CFLAGS += -D_XOPEN_SOURCE=600 -D_DARWIN_C_SOURCE
 else
   CFLAGS += -D_GNU_SOURCE
 endif
@@ -81,10 +87,9 @@ else
   LINKFLAGS += -ldl
 endif
 
-# XFA (cross file array) support
-ifneq ($(OS),Darwin) # see cpu/native/dist/xfa_darwin.sh there
-  LINKFLAGS += -T$(RIOTBASE)/cpu/native/ldscripts/xfa.ld
-endif
+ifneq ($(OS),Darwin)
+# XFA (cross file array) support, see cpu/native/dist/xfa_darwin.sh for Darwin
+LINKFLAGS += -T$(RIOTBASE)/cpu/native/ldscripts/xfa.ld
 
 # fix this warning:
 # ```
@@ -92,6 +97,7 @@ endif
 # /usr/bin/ld: warning: creating DT_TEXTREL in a PIE
 # ```
 LINKFLAGS += -no-pie
+endif
 
 # clean up unused functions
 CFLAGS += -ffunction-sections -fdata-sections
