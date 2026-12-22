@@ -12,10 +12,15 @@
  */
 
 #include <err.h>
+#include <errno.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef __APPLE__
+#  include <sys/wait.h>
+#endif
 
+#include "irq.h"
 #include "periph/pm.h"
 #include "native_internal.h"
 #include "async_read.h"
@@ -109,6 +114,21 @@ void pm_reboot(void)
 #ifdef MODULE_VFS_DEFAULT
     extern void auto_unmount_vfs(void);
     auto_unmount_vfs();
+#endif
+
+#ifdef __APPLE__
+    /* Darwin refuses execve() in processes with multiple threads. Do it in a
+     * child, which only has one, and stay around as its parent process. */
+    irq_disable();
+    pid_t child = real_fork();
+    if (child == -1) {
+        err(EXIT_FAILURE, "reboot: fork");
+    }
+    if (child != 0) {
+        int status;
+        while ((waitpid(child, &status, 0) == -1) && (errno == EINTR)) {}
+        real_exit(WIFEXITED(status) ? WEXITSTATUS(status) : EXIT_FAILURE);
+    }
 #endif
 
     if (real_execve(_native_argv[0], _native_argv, NULL) == -1) {
