@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+Date: Mon, 21 Dec 2026 14:15:10 +0100
+Subject: [PATCH] ui/gdb.c: look up symbols using GDB
+
+GDB offers to look up symbols using the qSymbol packet. Use this to add
+the symbols needed to find the threads of RIOT to the symbol table. This
+is needed, as typically only GDB has the ELF file loaded.
+
+Assisted-by: Claude Code:claude-opus-5-5
+---
+ ui/gdb.c | 54 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 54 insertions(+)
+
+diff --git a/ui/gdb.c b/ui/gdb.c
+index d9ba9eb..679aa31 100644
+--- a/ui/gdb.c
++++ b/ui/gdb.c
+@@ -33,6 +33,7 @@
+ #include "reader.h"
+ #include "expr.h"
+ #include "gdb_proto.h"
++#include "stab.h"
+ #include "ctrlc.h"
+ 
+ static int register_bytes;
+@@ -418,6 +419,57 @@ static int kill_program(void)
+ 	return 0;
+ }
+ 
++/* Symbols to ask GDB for. The addresses are added to the symbol table. */
++static const char *const lookup_symbols[] = {
++	/* RIOT, see core/sched.c */
++	"sched_active_pid",
++	"sched_num_threads",
++	"sched_threads",
++	"_tcb_name_offset"	/* optional, only with DEVELHELP */
++};
++
++/* Handle "[address]:[name]", with the name being hex encoded. Both are empty
++ * when GDB offers to look up symbols. The address is empty if GDB does not
++ * know the symbol. Reply with the next symbol to look up, or "OK" when done.
++ */
++static int process_symbol(struct gdb_data *data, char *buf)
++{
++	char *hex = strchr(buf, ':');
++	char name[MAX_SYMBOL_LENGTH];
++	int len = 0;
++	int next = 0;
++	int i;
++
++	if (!hex)
++		return gdb_send(data, "E00");
++	*(hex++) = 0;
++
++	while (len + 1 < sizeof(name) && hex[0] && hex[1]) {
++		name[len++] = (hexval(hex[0]) << 4) | hexval(hex[1]);
++		hex += 2;
++	}
++	name[len] = 0;
++
++	for (i = 0; i < ARRAY_LEN(lookup_symbols); i++)
++		if (!strcmp(name, lookup_symbols[i])) {
++			if (*buf)
++				stab_set(name, strtoul(buf, NULL, 16));
++			else
++				stab_del(name);
++			next = i + 1;
++		}
++
++	if (next == ARRAY_LEN(lookup_symbols))
++		return gdb_send(data, "OK");
++
++	gdb_packet_start(data);
++	gdb_printf(data, "qSymbol:");
++	for (i = 0; lookup_symbols[next][i]; i++)
++		gdb_printf(data, "%02x", lookup_symbols[next][i]);
++	gdb_packet_end(data);
++	return gdb_flush_ack(data);
++}
++
+ static int gdb_send_empty_threadlist(struct gdb_data *data)
+ {
+ 	return gdb_send(data, "<?xml version=\"1.0\"?><threads></threads>");
+@@ -478,6 +530,8 @@ static int process_gdb_command(struct gdb_data *data, char *buf)
+ 		}
+ 		if (!strncmp(buf, "qfThreadInfo", 12))
+ 			return gdb_send_empty_threadlist(data);
++		if (!strncmp(buf, "qSymbol:", 8))
++			return process_symbol(data, buf + 8);
+ 		break;
+ 
+ 	case 'm': /* Read memory */

@@ -1,0 +1,390 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+Date: Mon, 21 Dec 2026 14:18:35 +0100
+Subject: [PATCH] ui/gdb.c: report the threads of RIOT
+
+The reply to the qfThreadInfo query was an XML document, which GDB does
+not expect here. It therefore always assumed a single thread. If RIOT is
+running, report its threads including name (if available) and status.
+
+The RAM may contain anything until RIOT has started, so the threads are
+only reported if the data is consistent. Otherwise the list is empty, and
+GDB still assumes a single thread.
+
+Assisted-by: Claude Code:claude-opus-5-5
+---
+ Makefile  |   1 +
+ ui/gdb.c  |  93 +++++++++++++++++++++++++++++++++--
+ ui/riot.c | 143 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ ui/riot.h |  44 +++++++++++++++++
+ 4 files changed, 278 insertions(+), 3 deletions(-)
+ create mode 100644 ui/riot.c
+ create mode 100644 ui/riot.h
+
+diff --git a/Makefile b/Makefile
+index a5a62bb..3ccf602 100644
+--- a/Makefile
++++ b/Makefile
+@@ -221,6 +221,7 @@ OBJ=\
+     simio/simio_gpio.o \
+     simio/simio_console.o \
+     ui/gdb.o \
++    ui/riot.o \
+     ui/rtools.o \
+     ui/sym.o \
+     ui/devcmd.o \
+diff --git a/ui/gdb.c b/ui/gdb.c
+index 679aa31..6618530 100644
+--- a/ui/gdb.c
++++ b/ui/gdb.c
+@@ -33,16 +33,34 @@
+ #include "reader.h"
+ #include "expr.h"
+ #include "gdb_proto.h"
++#include "riot.h"
+ #include "stab.h"
+ #include "ctrlc.h"
+ 
+ static int register_bytes;
+ static int extended_mode;
+ 
++/* Threads as of the last halt, the first entry is the active thread. Empty if
++ * no supported OS is running, in which case GDB assumes a single thread.
++ */
++static struct riot_thread threads[RIOT_MAX_THREADS];
++static int num_threads;
++
+ /************************************************************************
+  * GDB server
+  */
+ 
++static const struct riot_thread *find_thread(int pid)
++{
++	int i;
++
++	for (i = 0; i < num_threads; i++)
++		if (threads[i].pid == pid)
++			return &threads[i];
++
++	return NULL;
++}
++
+ static int read_registers(struct gdb_data *data)
+ {
+ 	address_t regs[DEVICE_NUM_REGS];
+@@ -244,6 +262,21 @@ static int run_set_pc(char *buf)
+ 	return device_setregs(regs);
+ }
+ 
++static void update_threads(void)
++{
++	const int last_pid = threads[0].pid;
++
++	num_threads = riot_get_threads(threads);
++	if (!num_threads) {
++		/* GDB is stuck if its current thread vanishes, e.g. due to a
++		 * reset. So keep the last active thread.
++		 */
++		memset(threads, 0, sizeof(threads));
++		threads[0].pid = last_pid;
++		num_threads = last_pid ? 1 : 0;
++	}
++}
++
+ static int run_final_status(struct gdb_data *data)
+ {
+ 	address_t regs[DEVICE_NUM_REGS];
+@@ -252,8 +285,12 @@ static int run_final_status(struct gdb_data *data)
+ 	if (device_getregs(regs) < 0)
+ 		return gdb_send(data, "E00");
+ 
++	update_threads();
++
+ 	gdb_packet_start(data);
+ 	gdb_printf(data, "T05");
++	if (num_threads)
++		gdb_printf(data, "thread:%x;", threads[0].pid);
+ 	for (i = 0; i < 16; i++) {
+ 		address_t value = regs[i];
+ 		int j;
+@@ -470,9 +507,48 @@ static int process_symbol(struct gdb_data *data, char *buf)
+ 	return gdb_flush_ack(data);
+ }
+ 
+-static int gdb_send_empty_threadlist(struct gdb_data *data)
++static int send_thread_list(struct gdb_data *data)
+ {
+-	return gdb_send(data, "<?xml version=\"1.0\"?><threads></threads>");
++	int i;
++
++	/* GDB may have looked up the symbols after the last halt */
++	update_threads();
++	if (!num_threads)
++		return gdb_send(data, "l");
++
++	gdb_packet_start(data);
++	for (i = 0; i < num_threads; i++)
++		gdb_printf(data, "%c%x", i ? ',' : 'm', threads[i].pid);
++	gdb_packet_end(data);
++	return gdb_flush_ack(data);
++}
++
++static int send_thread_info(struct gdb_data *data, const char *id)
++{
++	const struct riot_thread *t = find_thread(strtol(id, NULL, 16));
++	char text[64] = "unknown";
++	int i;
++
++	/* An empty reply would make GDB never ask again */
++	if (t && t->tcb)
++		riot_describe_thread(t, text, sizeof(text));
++
++	gdb_packet_start(data);
++	for (i = 0; text[i]; i++)
++		gdb_printf(data, "%02x", text[i] & 0xff);
++	gdb_packet_end(data);
++	return gdb_flush_ack(data);
++}
++
++static int send_current_thread(struct gdb_data *data)
++{
++	if (!num_threads)
++		return gdb_send(data, "");
++
++	gdb_packet_start(data);
++	gdb_printf(data, "QC%x", threads[0].pid);
++	gdb_packet_end(data);
++	return gdb_flush_ack(data);
+ }
+ 
+ static int gdb_send_supported(struct gdb_data *data)
+@@ -529,11 +605,20 @@ static int process_gdb_command(struct gdb_data *data, char *buf)
+ 			return gdb_send_supported(data);
+ 		}
+ 		if (!strncmp(buf, "qfThreadInfo", 12))
+-			return gdb_send_empty_threadlist(data);
++			return send_thread_list(data);
++		if (!strncmp(buf, "qsThreadInfo", 12))
++			return gdb_send(data, "l"); /* end of list */
++		if (!strncmp(buf, "qThreadExtraInfo,", 17))
++			return send_thread_info(data, buf + 17);
++		if (!strcmp(buf, "qC"))
++			return send_current_thread(data);
+ 		if (!strncmp(buf, "qSymbol:", 8))
+ 			return process_symbol(data, buf + 8);
+ 		break;
+ 
++	case 'T': /* Is thread alive? */
++		return gdb_send(data, find_thread(strtol(buf + 1, NULL, 16)) ? "OK" : "E01");
++
+ 	case 'm': /* Read memory */
+ 		return read_memory(data, buf + 1);
+ 
+@@ -624,6 +709,8 @@ static int gdb_server(int port)
+ 
+ 	register_bytes = 2;
+ 	extended_mode = 0;
++	num_threads = 0;
++	memset(threads, 0, sizeof(threads));
+ 	gdb_init(&data, client);
+ 
+ 	/* Put the hardware breakpoint setting into a known state. */
+diff --git a/ui/riot.c b/ui/riot.c
+new file mode 100644
+index 0000000..87ff137
+--- /dev/null
++++ b/ui/riot.c
+@@ -0,0 +1,143 @@
++/* MSPDebug - debugging tool for MSP430 MCUs
++ * Copyright (C) 2026 Marian Buschsieweke
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation; either version 2 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
++ */
++
++#include <stdio.h>
++#include <string.h>
++
++#include "riot.h"
++#include "bytes.h"
++#include "device.h"
++#include "stab.h"
++
++/* Layout of thread_t, see core/include/thread.h in RIOT. RIOT uses the small
++ * data model, so pointers are 16 bit even on the MSP430X.
++ */
++#define TCB_SP		0
++#define TCB_STATUS	2
++#define TCB_PID		6
++#define TCB_SIZE	8
++
++/* thread_status_t, see core/include/sched.h in RIOT */
++static const char *const status_text[] = {
++	"stopped",
++	"zombie",
++	"sleeping",
++	"blocked on mutex",
++	"blocked on receive",
++	"blocked on send",
++	"blocked on reply",
++	"blocked on any flag",
++	"blocked on all flags",
++	"blocked on mbox",
++	"blocked on condition",
++	"running",
++	"pending"
++};
++
++static int read_word(address_t addr)
++{
++	uint8_t data[2];
++
++	if (device_readmem(addr, data, sizeof(data)) < 0)
++		return -1;
++
++	return r16le(data);
++}
++
++/* Right after a reset, the RAM still contains the threads from before */
++static int is_reset(void)
++{
++	address_t regs[DEVICE_NUM_REGS];
++
++	return device_getregs(regs) < 0 || regs[0] == read_word(0xfffe);
++}
++
++static int read_thread(struct riot_thread *t, int pid, address_t tcb)
++{
++	uint8_t data[TCB_SIZE];
++
++	if ((tcb & 1) || device_readmem(tcb, data, sizeof(data)) < 0)
++		return -1;
++
++	t->pid = pid;
++	t->tcb = tcb;
++	t->sp = r16le(data + TCB_SP);
++	t->status = r16le(data + TCB_STATUS);
++
++	if (r16le(data + TCB_PID) != pid || t->status >= ARRAY_LEN(status_text))
++		return -1;
++
++	return 0;
++}
++
++int riot_get_threads(struct riot_thread *threads)
++{
++	address_t active_addr, num_addr, threads_addr;
++	uint8_t table[(RIOT_MAX_THREADS + 1) * 2];
++	int active, num;
++	int count = 0;
++	int pid;
++
++	if (stab_get("sched_active_pid", &active_addr) < 0 ||
++	    stab_get("sched_num_threads", &num_addr) < 0 ||
++	    stab_get("sched_threads", &threads_addr) < 0 ||
++	    is_reset())
++		return 0;
++
++	/* The RAM may contain anything until RIOT has started, so be strict */
++	active = read_word(active_addr);
++	num = read_word(num_addr);
++	if (active < 1 || active > RIOT_MAX_THREADS ||
++	    num < 1 || num > RIOT_MAX_THREADS ||
++	    device_readmem(threads_addr, table, sizeof(table)) < 0 ||
++	    read_thread(&threads[count++], active,
++			r16le(table + active * 2)) < 0)
++		return 0;
++
++	for (pid = 1; pid <= RIOT_MAX_THREADS && count < num; pid++) {
++		const address_t tcb = r16le(table + pid * 2);
++
++		if (!tcb || pid == active)
++			continue;
++		if (read_thread(&threads[count++], pid, tcb) < 0)
++			return 0;
++	}
++
++	return count == num ? count : 0;
++}
++
++void riot_describe_thread(const struct riot_thread *t, char *buf, int max_len)
++{
++	address_t offset_addr;
++	uint8_t offset;
++	char name[32] = "";
++	int name_addr;
++
++	/* Thread names are optional in RIOT */
++	if (!stab_get("_tcb_name_offset", &offset_addr) &&
++	    !device_readmem(offset_addr, &offset, 1)) {
++		name_addr = read_word(t->tcb + offset);
++		if (name_addr > 0 &&
++		    device_readmem(name_addr, (uint8_t *)name,
++				   sizeof(name) - 1) < 0)
++			name[0] = 0;
++	}
++
++	snprintf(buf, max_len, "%s%s%s", name, name[0] ? ": " : "",
++		 status_text[t->status]);
++}
+diff --git a/ui/riot.h b/ui/riot.h
+new file mode 100644
+index 0000000..b450d11
+--- /dev/null
++++ b/ui/riot.h
+@@ -0,0 +1,44 @@
++/* MSPDebug - debugging tool for MSP430 MCUs
++ * Copyright (C) 2026 Marian Buschsieweke
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation; either version 2 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
++ */
++
++#ifndef RIOT_H_
++#define RIOT_H_
++
++#include "util.h"
++
++/* Default value of MAXTHREADS in RIOT */
++#define RIOT_MAX_THREADS	32
++
++struct riot_thread {
++	int		pid;
++	int		status;
++	address_t	tcb;
++	address_t	sp;
++};
++
++/* Read the list of threads, with the active thread being the first entry.
++ * threads needs to have space for RIOT_MAX_THREADS entries.
++ *
++ * Returns the number of threads, or 0 if RIOT is not running.
++ */
++int riot_get_threads(struct riot_thread *threads);
++
++/* Get a description of the thread (name and status) */
++void riot_describe_thread(const struct riot_thread *t, char *buf, int max_len);
++
++#endif

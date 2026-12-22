@@ -1,0 +1,162 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+Date: Mon, 21 Dec 2026 14:18:35 +0100
+Subject: [PATCH] ui/gdb.c: report the registers of inactive RIOT threads
+
+GDB got the registers of the active thread regardless of the thread
+selected. Hence, the backtrace of every thread was that of the active
+thread.
+
+RIOT saves the registers of inactive threads on their stacks, so read
+them from there. Writing them is not supported and results in an error.
+
+Assisted-by: Claude Code:claude-opus-5-5
+---
+ ui/gdb.c  | 40 +++++++++++++++++++++++++++++++++++++++-
+ ui/riot.c | 22 ++++++++++++++++++++++
+ ui/riot.h |  5 +++++
+ 3 files changed, 66 insertions(+), 1 deletion(-)
+
+diff --git a/ui/gdb.c b/ui/gdb.c
+index 6618530..c16f164 100644
+--- a/ui/gdb.c
++++ b/ui/gdb.c
+@@ -46,6 +46,9 @@ static int extended_mode;
+ static struct riot_thread threads[RIOT_MAX_THREADS];
+ static int num_threads;
+ 
++/* Thread selected for register access, or 0 for the active thread */
++static int reg_pid;
++
+ /************************************************************************
+  * GDB server
+  */
+@@ -61,13 +64,24 @@ static const struct riot_thread *find_thread(int pid)
+ 	return NULL;
+ }
+ 
++static int get_thread_regs(address_t *regs)
++{
++	const struct riot_thread *t;
++
++	if (!reg_pid || reg_pid == threads[0].pid)
++		return device_getregs(regs);
++
++	t = find_thread(reg_pid);
++	return t ? riot_get_regs(t, regs) : -1;
++}
++
+ static int read_registers(struct gdb_data *data)
+ {
+ 	address_t regs[DEVICE_NUM_REGS];
+ 	int i;
+ 
+ 	printc("Reading registers\n");
+-	if (device_getregs(regs) < 0)
++	if (get_thread_regs(regs) < 0)
+ 		return gdb_send(data, "E00");
+ 
+ 	gdb_packet_start(data);
+@@ -152,6 +166,11 @@ static int write_registers(struct gdb_data *data, char *buf)
+ 	int nibbles = 4;
+ 	size_t len = strlen(buf);
+ 
++	if (reg_pid && reg_pid != threads[0].pid) {
++		printc_err("gdb: can only write registers of active thread\n");
++		return gdb_send(data, "E00");
++	}
++
+ 	if (len >= DEVICE_NUM_REGS * 8)
+ 		nibbles = 8;
+ 
+@@ -286,6 +305,7 @@ static int run_final_status(struct gdb_data *data)
+ 		return gdb_send(data, "E00");
+ 
+ 	update_threads();
++	reg_pid = 0;
+ 
+ 	gdb_packet_start(data);
+ 	gdb_printf(data, "T05");
+@@ -540,6 +560,18 @@ static int send_thread_info(struct gdb_data *data, const char *id)
+ 	return gdb_flush_ack(data);
+ }
+ 
++static int select_reg_thread(struct gdb_data *data, const char *id)
++{
++	const int pid = strtol(id, NULL, 16);
++
++	/* IDs 0 and -1 refer to any and all threads */
++	if (pid > 0 && !find_thread(pid))
++		return gdb_send(data, "E01");
++
++	reg_pid = pid > 0 ? pid : 0;
++	return gdb_send(data, "OK");
++}
++
+ static int send_current_thread(struct gdb_data *data)
+ {
+ 	if (!num_threads)
+@@ -616,6 +648,11 @@ static int process_gdb_command(struct gdb_data *data, char *buf)
+ 			return process_symbol(data, buf + 8);
+ 		break;
+ 
++	case 'H': /* Select thread */
++		if (buf[1] == 'g')
++			return select_reg_thread(data, buf + 2);
++		break;
++
+ 	case 'T': /* Is thread alive? */
+ 		return gdb_send(data, find_thread(strtol(buf + 1, NULL, 16)) ? "OK" : "E01");
+ 
+@@ -710,6 +747,7 @@ static int gdb_server(int port)
+ 	register_bytes = 2;
+ 	extended_mode = 0;
+ 	num_threads = 0;
++	reg_pid = 0;
+ 	memset(threads, 0, sizeof(threads));
+ 	gdb_init(&data, client);
+ 
+diff --git a/ui/riot.c b/ui/riot.c
+index 87ff137..8040a92 100644
+--- a/ui/riot.c
++++ b/ui/riot.c
+@@ -141,3 +141,25 @@ void riot_describe_thread(const struct riot_thread *t, char *buf, int max_len)
+ 	snprintf(buf, max_len, "%s%s%s", name, name[0] ? ": " : "",
+ 		 status_text[t->status]);
+ }
++
++int riot_get_regs(const struct riot_thread *t, address_t *regs)
++{
++	/* R4 to R15, SR, and PC, see __save_context() in RIOT */
++	uint8_t frame[28];
++	int i;
++
++	if (device_readmem(t->sp, frame, sizeof(frame)) < 0)
++		return -1;
++
++	for (i = 4; i < 16; i++)
++		regs[i] = r16le(frame + (i - 4) * 2);
++
++	/* The upper 4 bits are those of the PC on the MSP430X, else zero */
++	regs[2] = r16le(frame + 24);
++	regs[0] = r16le(frame + 26) | ((regs[2] & 0xf000) << 4);
++	regs[2] &= 0x0fff;
++	regs[1] = t->sp + sizeof(frame);
++	regs[3] = 0;
++
++	return 0;
++}
+diff --git a/ui/riot.h b/ui/riot.h
+index b450d11..5d1bb0b 100644
+--- a/ui/riot.h
++++ b/ui/riot.h
+@@ -41,4 +41,9 @@ int riot_get_threads(struct riot_thread *threads);
+ /* Get a description of the thread (name and status) */
+ void riot_describe_thread(const struct riot_thread *t, char *buf, int max_len);
+ 
++/* Get the registers of a thread that is not active from its stack.
++ * Returns 0 on success or -1 on error.
++ */
++int riot_get_regs(const struct riot_thread *t, address_t *regs);
++
+ #endif
