@@ -192,7 +192,7 @@ native_tls_t *_native_tls(void);
 #define NATIVE_SIG_NOTIFY SIGUSR2
 
 /**
- * @brief Let the CPU owner handle the pending signals, if called by the main
+ * @brief Let the CPU owner handle the pending signals, if called by another
  *        host thread
  */
 void _native_notify_cpu_owner(void);

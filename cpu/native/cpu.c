@@ -175,15 +175,26 @@ bool _native_forward_shutdown(int sig)
 
 void _native_notify_cpu_owner(void)
 {
-    if (_receiving && (_self == NULL)) {
-        real_pthread_kill(_cpu_owner, NATIVE_SIG_NOTIFY);
+    /* pairs with the fence after changing the CPU owner: Either it is the
+     * new one here, or the new one sees the pending signal */
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+
+    /* There is no owner before the first thread runs. Don't wait for the main
+     * host thread to accept signals: other host threads may do so earlier. */
+    pthread_t owner = _cpu_owner;
+    if ((owner != NULL) && !_native_is_cpu_owner()) {
+        real_pthread_kill(owner, NATIVE_SIG_NOTIFY);
     }
 }
 
 /* If all host threads block a signal, Darwin doesn't keep it pending for the
  * process. It assigns it to one of the threads instead and it is lost if that
  * thread never unblocks it. Therefore, the main host thread accepts all signals
- * at any time and notifies the CPU owner. */
+ * at any time and notifies the CPU owner.
+ *
+ * This is not sufficient if signals arrive in quick succession, as Darwin skips
+ * a thread which is just waking up due to a signal. So threads waiting for the
+ * CPU accept interrupts as well, see _accept_interrupts(). */
 __attribute__((noreturn)) static void _receive_signals(void)
 {
     sigset_t none;
@@ -316,6 +327,23 @@ static void _schedule(native_thread_t *next)
     }
 }
 
+#ifdef __APPLE__
+/* Let the calling host thread accept interrupts while it is not the CPU owner */
+static void _accept_interrupts(void)
+{
+    static const int others[] = { SIGINT, SIGTERM, SIGHUP, NATIVE_SIG_NOTIFY };
+    sigset_t mask = _native_sig_set;
+
+    /* leave these to the main host thread or the CPU owner */
+    for (unsigned i = 0; i < ARRAY_SIZE(others); i++) {
+        sigaddset(&mask, others[i]);
+    }
+    if (pthread_sigmask(SIG_SETMASK, &mask, NULL) != 0) {
+        errx(EXIT_FAILURE, "native: pthread_sigmask() failed");
+    }
+}
+#endif
+
 /* Block until the calling host thread is the CPU owner again. Must be called
  * with all signals masked. */
 static void _wait_for_cpu(native_thread_t *self)
@@ -323,9 +351,15 @@ static void _wait_for_cpu(native_thread_t *self)
     char token;
     ssize_t res;
 
+#ifdef __APPLE__
+    _accept_interrupts();
+#endif
     do {
         res = real_read(self->pipe_fd[0], &token, 1);
     } while ((res == -1) && (errno == EINTR));
+#ifdef __APPLE__
+    _block_all_signals(NULL);
+#endif
 
     if (res != 1) {
         err(EXIT_FAILURE, "native: failed to wait for CPU");
