@@ -9,8 +9,8 @@ ifneq (,$(filter native native32 native64,$(BOARD)))
     KCONFIG_ADD_CONFIG += $(APPDIR)/app.config.test.native
   endif
 else
-  # on non-native boards, we need to bump the event thread's stack
-  CFLAGS += -DEVENT_THREAD_MEDIUM_STACKSIZE=1024
+  # on non-native boards, we need to bump the stack of the event threads
+  CFLAGS += -DEVENT_THREAD_STACKSIZE_DEFAULT=1024
 endif
 
 USEMODULE += od
