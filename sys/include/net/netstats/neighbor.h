@@ -149,7 +149,8 @@ void netstats_nb_record(netif_t *netif, const uint8_t *l2_addr, uint8_t len);
  *
  * @param[in] netif    network interface descriptor
  * @param[in] result   Result of the transmission
- * @param[in] transmissions  Number of times the packet was sent over the air
+ * @param[in] transmissions  Number of times the packet was sent over the air,
+ *                           0 if unknown
  *
  * @return pointer to the record
  */

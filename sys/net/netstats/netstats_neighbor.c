@@ -255,9 +255,9 @@ static uint32_t _ewma(bool fresh, uint32_t old_val, uint32_t new_val)
 static void netstats_nb_update_etx(netstats_nb_t *stats, netstats_nb_result_t result,
                                    uint8_t transmissions, bool fresh)
 {
-    /* don't do anything if driver does not report ETX */
+    /* assume the initial value if the driver does not report the number */
     if (transmissions == 0) {
-        return;
+        transmissions = NETSTATS_NB_ETX_INIT;
     }
 
     if (result != NETSTATS_NB_SUCCESS) {
