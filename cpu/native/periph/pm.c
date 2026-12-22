@@ -52,14 +52,14 @@ static void _native_sleep(void)
      * blocked, and let sigsuspend() unblock and wait atomically, so no
      * signal can be recorded between the check and the wait. */
     sigfillset(&all);
-    if (sigprocmask(SIG_SETMASK, &all, &prev) == -1) {
-        err(EXIT_FAILURE, "_native_sleep: sigprocmask");
+    if (pthread_sigmask(SIG_SETMASK, &all, &prev) != 0) {
+        errx(EXIT_FAILURE, "_native_sleep: pthread_sigmask");
     }
     if (!native_irq_is_pending()) {
         sigsuspend(&prev);
     }
-    if (sigprocmask(SIG_SETMASK, &prev, NULL) == -1) {
-        err(EXIT_FAILURE, "_native_sleep: sigprocmask");
+    if (pthread_sigmask(SIG_SETMASK, &prev, NULL) != 0) {
+        errx(EXIT_FAILURE, "_native_sleep: pthread_sigmask");
     }
 
     _native_pending_syscalls_down();
