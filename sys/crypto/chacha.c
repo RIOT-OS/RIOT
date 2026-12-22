@@ -24,7 +24,6 @@
 /*
  * Please notice:
  *  - This implementation of the ChaCha stream cipher is very stripped down.
- *  - It assumes a little-endian system.
  *  - It is implemented for little code and data size, but will likely be
  *    slower than the reference implementation. Optimized implementation will
  *    out-perform the code even more.
@@ -32,11 +31,6 @@
 
 #include "crypto/chacha.h"
 #include "byteorder.h"
-
-#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
-#   error \
-    "This code is implementented in a way that it will only work for little-endian systems!"
-#endif
 
 #include <string.h>
 
@@ -70,7 +64,8 @@ static void _doubleround(void *output_, const uint32_t input[16],
     }
 
     for (unsigned i = 0; i < 16; ++i) {
-        output[i] += input[i];
+        /* the key stream is defined as little endian words */
+        output[i] = htole32(output[i] + input[i]);
     }
 }
 
@@ -101,6 +96,11 @@ int chacha_init(chacha_ctx *ctx,
 
     memset(ctx->state + 12, 0, 8);
     memcpy(ctx->state + 14, nonce, 8);
+
+    /* the constant, key and nonce are little endian words */
+    for (unsigned i = 0; i < 16; ++i) {
+        ctx->state[i] = le32toh(ctx->state[i]);
+    }
 
     return 0;
 }
