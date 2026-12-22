@@ -475,9 +475,11 @@ void uart_poweron(uart_t uart)
 
 #ifdef MODULE_PERIPH_UART_NONBLOCKING
     /* uart_poweroff() clears TCIE, re-enable it to send any queued bytes */
+    unsigned irqstate = irq_disable();
     if (!tsrb_empty(&uart_tx_rb[uart])) {
         dev(uart)->CR1 |= (USART_CR1_TCIE);
     }
+    irq_restore(irqstate);
 #endif
 
 #ifdef MODULE_PERIPH_UART_HW_FC
@@ -503,9 +505,11 @@ void uart_poweroff(uart_t uart)
     /* CR1 is also modified by irq_handler_tx(), so the read-modify-write
      * must not be interrupted. TCIE is cleared so that no TX interrupt is
      * enabled while the clock is off, uart_poweron() re-enables it. */
-    unsigned irqstate = irq_disable();
+    /* Avoid IRQ diagnostics writing through the UART after disabling it. */
+    unsigned irqstate = __get_PRIMASK();
+    __disable_irq();
     dev(uart)->CR1 &= ~(USART_CR1_UE | USART_CR1_TCIE);
-    irq_restore(irqstate);
+    __set_PRIMASK(irqstate);
 
     uart_disable_clock(uart);
 }
