@@ -29,6 +29,11 @@ extern "C" {
 #define HAVE_STRINGS_H
 #define WOLFSSL_IPV6
 
+/* wolfSSL doesn't detect the byte order itself */
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#  define WORDS_BIGENDIAN
+#endif
+
 /* Single precision math */
 #define WOLFSSL_SP_MATH
 #define WOLFSSL_SP_SMALL
