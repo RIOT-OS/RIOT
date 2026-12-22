@@ -473,6 +473,13 @@ void uart_poweron(uart_t uart)
 
     dev(uart)->CR1 |= (USART_CR1_UE);
 
+#ifdef MODULE_PERIPH_UART_NONBLOCKING
+    /* uart_poweroff() clears TCIE, re-enable it to send any queued bytes */
+    if (!tsrb_empty(&uart_tx_rb[uart])) {
+        dev(uart)->CR1 |= (USART_CR1_TCIE);
+    }
+#endif
+
 #ifdef MODULE_PERIPH_UART_HW_FC
     /* STM32F4 errata 2.10.9: nRTS is active while RE or UE = 0
      * we should only configure nRTS pin after setting UE */
@@ -493,7 +500,12 @@ void uart_poweroff(uart_t uart)
     }
 #endif
 
-    dev(uart)->CR1 &= ~(USART_CR1_UE);
+    /* CR1 is also modified by irq_handler_tx(), so the read-modify-write
+     * must not be interrupted. TCIE is cleared so that no TX interrupt is
+     * enabled while the clock is off, uart_poweron() re-enables it. */
+    unsigned irqstate = irq_disable();
+    dev(uart)->CR1 &= ~(USART_CR1_UE | USART_CR1_TCIE);
+    irq_restore(irqstate);
 
     uart_disable_clock(uart);
 }
