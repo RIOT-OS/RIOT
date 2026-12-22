@@ -38,6 +38,7 @@ extern "C" {
 
 /**
  * @brief   Common entry and exit code of all interrupt service routines
+ * @internal
  *
  * @warning Do not call this function directly, use @ref MSP430_ISR instead.
  *
