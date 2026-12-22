@@ -373,8 +373,10 @@ include $(RIOTBASE)/boards/Makefile.include
 include $(RIOTCPU)/Makefile.include
 include $(RIOTCPU)/$(CPU)/Makefile.include
 
-# Include common programmer logic if available
--include $(RIOTMAKE)/tools/$(PROGRAMMER).inc.mk
+# Include common programmer logic if available, the emulator replaces it
+ifneq (1,$(EMULATE))
+  -include $(RIOTMAKE)/tools/$(PROGRAMMER).inc.mk
+endif
 
 # Include common serial logic to define TERMPROG, TERMFLAGS variables based on
 # the content of RIOT_TERMINAL
