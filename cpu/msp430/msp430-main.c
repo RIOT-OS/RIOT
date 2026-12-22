@@ -103,6 +103,14 @@ init_ports(void)
 
     P1IE = 0;
     P2IE = 0;
+
+#ifdef LOCKLPM5
+    /* On MCUs supporting LPMx.5 the GPIO configuration is locked after reset
+     * until LOCKLPM5 is cleared, so that the previous state can be restored
+     * when waking up from LPMx.5. We don't support LPMx.5, so unlock the
+     * GPIOs right away to apply the configuration. */
+    PM5CTL0 &= ~LOCKLPM5;
+#endif
 }
 
 void msp430_cpu_init(void)
