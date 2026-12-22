@@ -1833,7 +1833,7 @@ static void _tx_done(gnrc_netif_t *netif, gnrc_pktsnip_t *pkt,
         netstats_nb_result_t result = _res_to_nb_result(res);
         if (result != NETSTATS_NB_BUSY) {
             netdev_t *dev = netif->dev;
-            retries = dev->driver->get(dev, NETOPT_TX_RETRIES_NEEDED, &retries, sizeof(retries));
+            dev->driver->get(dev, NETOPT_TX_RETRIES_NEEDED, &retries, sizeof(retries));
         }
 
         netstats_nb_update_tx(&netif->netif, result, retries + 1);
