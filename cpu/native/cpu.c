@@ -40,6 +40,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/select.h>
 #include <unistd.h>
 
 #include "cpu.h"
@@ -115,6 +116,7 @@ static int (*real_pthread_attr_destroy)(pthread_attr_t *attr);
 static int (*real_pthread_key_create)(pthread_key_t *key, void (*destructor)(void *));
 static int (*real_pthread_setspecific)(pthread_key_t key, const void *value);
 static void *(*real_pthread_getspecific)(pthread_key_t key);
+static int (*real_pthread_kill)(pthread_t thread, int sig);
 #endif
 /** @} */
 
@@ -145,6 +147,60 @@ static __thread native_thread_t *_self;
  */
 static pthread_t _zombie;
 static bool _have_zombie; /**< True if _zombie currently points to a zombie thread */
+
+#ifdef __APPLE__
+/**
+ * @brief   Host thread of the CPU owner
+ */
+static volatile pthread_t _cpu_owner;
+
+/**
+ * @brief   Shutdown signal received by the main host thread
+ */
+static volatile sig_atomic_t _shutdown_signal;
+
+/**
+ * @brief   The main host thread is only receiving signals
+ */
+static bool _receiving;
+
+bool _native_forward_shutdown(int sig)
+{
+    if (!_receiving || (_self != NULL)) {
+        return false;
+    }
+    _shutdown_signal = sig;
+    return true;
+}
+
+void _native_notify_cpu_owner(void)
+{
+    if (_receiving && (_self == NULL)) {
+        real_pthread_kill(_cpu_owner, NATIVE_SIG_NOTIFY);
+    }
+}
+
+/* If all host threads block a signal, Darwin doesn't keep it pending for the
+ * process. It assigns it to one of the threads instead and it is lost if that
+ * thread never unblocks it. Therefore, the main host thread accepts all signals
+ * at any time and notifies the CPU owner. */
+__attribute__((noreturn)) static void _receive_signals(void)
+{
+    sigset_t none;
+
+    sigemptyset(&none);
+    _receiving = true;
+    while (1) {
+        sigsuspend(&none);
+        while (_shutdown_signal) {
+            /* repeat this, the CPU owner might have changed meanwhile */
+            struct timeval interval = { .tv_usec = 10000 };
+            real_pthread_kill(_cpu_owner, _shutdown_signal);
+            real_select(0, NULL, NULL, NULL, &interval);
+        }
+    }
+}
+#endif
 
 /**
  * @brief   Number of host thread management calls in progress on the calling
@@ -275,6 +331,11 @@ static void _wait_for_cpu(native_thread_t *self)
         err(EXIT_FAILURE, "native: failed to wait for CPU");
     }
 
+#ifdef __APPLE__
+    _cpu_owner = self->pthread;
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+#endif
+
     _reap_zombie();
 }
 
@@ -348,6 +409,14 @@ void cpu_switch_context_exit(void)
          * RIOT thread and let the main host thread sleep forever */
         DEBUG_CPU("cpu_switch_context_exit: starting first thread\n");
         _schedule(next);
+#ifdef __APPLE__
+        while (_cpu_owner == NULL) {
+            /* the first thread is just starting */
+            struct timeval interval = { .tv_usec = 1000 };
+            real_select(0, NULL, NULL, NULL, &interval);
+        }
+        _receive_signals();
+#endif
         while (1) {
             pause();
         }
@@ -394,6 +463,7 @@ void native_cpu_init(void)
         { (void **)&real_pthread_key_create, "pthread_key_create" },
         { (void **)&real_pthread_setspecific, "pthread_setspecific" },
         { (void **)&real_pthread_getspecific, "pthread_getspecific" },
+        { (void **)&real_pthread_kill, "pthread_kill" },
 #endif
     };
 
@@ -462,6 +532,10 @@ static void *_thread_entry(void *arg)
     /* the host thread starts out as CPU owner */
     self->pthread = real_pthread_self();
     _self = self;
+#ifdef __APPLE__
+    _cpu_owner = self->pthread;
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+#endif
 
     _reap_zombie();
 

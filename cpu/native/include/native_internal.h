@@ -185,6 +185,24 @@ typedef struct {
  * @brief Get the state of the calling host thread
  */
 native_tls_t *_native_tls(void);
+
+/**
+ * @brief Signal telling the CPU owner to look for pending signals
+ */
+#define NATIVE_SIG_NOTIFY SIGUSR2
+
+/**
+ * @brief Let the CPU owner handle the pending signals, if called by the main
+ *        host thread
+ */
+void _native_notify_cpu_owner(void);
+
+/**
+ * @brief Let the CPU owner shut down, if called by the main host thread
+ *
+ * @return `true` if the CPU owner is going to handle @p sig
+ */
+bool _native_forward_shutdown(int sig);
 #endif
 
 /**
