@@ -39,6 +39,8 @@ extern "C" {
 #  define RP2040_SMP_HW_SPINLOCK    (31)
 #endif
 
+/* implementation of the architecture interface documented in smp.h */
+#ifndef DOXYGEN
 static inline unsigned smp_arch_core_id(void)
 {
     return SIO->CPUID;
@@ -78,6 +80,7 @@ static inline void smp_arch_raw_spin_unlock(unsigned char *locked)
 void smp_arch_core_start(unsigned core);
 
 void smp_arch_core_notify(unsigned core);
+#endif /* DOXYGEN */
 
 #ifdef __cplusplus
 }
