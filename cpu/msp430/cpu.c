@@ -61,6 +61,8 @@ static void __attribute__((naked, used)) msp430_context_restore(void)
     __asm__ volatile(
         "mov &%c[active], r12"                  "\n\t"
         "mov @r12, r1"                          "\n\t"
+        ".global msp430_context_pop"            "\n\t"
+        "msp430_context_pop:"                   "\n\t"
         POP_R4_TO_R15
         "reti"                                  "\n\t"
         : /* no outputs */
@@ -84,14 +86,22 @@ void __attribute__((naked)) _msp430_isr_common(void)
         "bic %[lpm_bits], 2(r1)"                "\n\t"
         /* save the remaining registers of the interrupted thread */
         PUSH_R14_TO_R4
-        /* store the stack pointer in the thread_t of the active thread */
-        "mov &%c[active], r14"                  "\n\t"
-        "mov r1, 0(r14)"                        "\n\t"
+        /* store the stack pointer in the thread_t of the active thread,
+         * unless the IRQ hit during boot before any thread was started.
+         * r10 is callee-saved, so it survives the call of the handler */
+        "mov &%c[active], r10"                  "\n\t"
+        "tst r10"                               "\n\t"
+        "jz 2f"                                 "\n\t"
+        "mov r1, 0(r10)"                        "\n\t"
         /* switch to the ISR stack and run the handler */
         "mov %[isr_stack], r1"                  "\n\t"
+        "2:"                                    "\n\t"
         "mov #1, &%c[irq_is_in]"                "\n\t"
         "call r15"                              "\n\t"
         "clr &%c[irq_is_in]"                    "\n\t"
+        /* during boot: return to the interrupted code on the boot stack */
+        "tst r10"                               "\n\t"
+        "jz msp430_context_pop"                 "\n\t"
         /* run the scheduler, if requested */
         "tst &%c[switch_request]"               "\n\t"
         "jz 1f"                                 "\n\t"

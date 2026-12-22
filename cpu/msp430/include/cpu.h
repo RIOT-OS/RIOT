@@ -44,7 +44,8 @@ extern "C" {
  * This expects `r15` to be pushed on the stack and to contain the address of
  * the handler to call. It saves the context of the interrupted thread, runs
  * the handler on the ISR stack, invokes the scheduler if requested, and
- * restores the context of the (possibly different) thread to resume.
+ * restores the context of the (possibly different) thread to resume. If no
+ * thread was started yet, the handler runs on the boot stack instead.
  */
 void __attribute__((naked)) _msp430_isr_common(void);
 
