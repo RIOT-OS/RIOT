@@ -40,14 +40,12 @@
 #endif
 
 #include "event/thread.h"
-extern void auto_init_event_thread(void);
 
 #ifdef MODULE_AT86RF2XX
 #  include "at86rf2xx.h"
 #  include "at86rf2xx_params.h"
 #  include "event/thread.h"
 #  define AT86RF2XX_NUM   ARRAY_SIZE(at86rf2xx_params)
-extern void auto_init_event_thread(void);
 static at86rf2xx_bhp_ev_t at86rf2xx_bhp[AT86RF2XX_NUM];
 #endif
 
@@ -73,10 +71,6 @@ static bhp_event_t mrf24j40_bhp[MRF24J40_NUM];
 
 void ieee802154_hal_test_init_devs(ieee802154_dev_cb_t cb, void *opaque)
 {
-    if (IS_USED(MODULE_EVENT_THREAD)) {
-        auto_init_event_thread();
-    }
-
     /* Call the init function of the device (this should be handled by
      * `auto_init`) */
     ieee802154_dev_t *radio = NULL;
