@@ -13,58 +13,68 @@
 # - the start symbol of each XFA is an alias of its first element
 # - merge the numbered sections used with clang
 
-order=$1
-flags=$2
+order_file=$1
+flags_file=$2
 shift 2
 
-# Get "<xfa>$<prio> <symbol> <section>" of each element. The label of an element is
-# ___xfa$<xfa>$<prio>$<counter>. It is either followed by the element (GCC) or the
-# counter is also part of the section name of the element (clang).
-elements=$(${NM:-nm} -o -n -m "$@" | awk '
-    function add(label, elem, sect) { split(label, l, "$"); print l[2] "$" l[3], elem, sect }
-    !match($0, /\(__[A-Z]+,__(ro)?xfa[_0-9a-z]*\)/) { next }
-    {
-        # <object>: <address> (<segment>,<section>) ... <symbol>
-        sect = substr($0, RSTART + 1, RLENGTH - 2)
-        sub(/.*,/, "", sect)
-        num = sect
-        is_numbered = sub(/.*xfa_/, "", num)
-        prefix = substr($0, 1, RSTART - 2)
-        addr = prefix
-        sub(/.* /, "", addr)
-        object = substr(prefix, 1, length(prefix) - length(addr))
-        if (object != last_object) { label = ""; last = ""; last_object = object }
-        id = object num
-    }
-    $NF ~ /^___xfa\$/ && num == "meta" {
-        split($NF, l, "$")
-        labels[object l[4]] = $NF
-        next
-    }
-    $NF ~ /^___xfa\$/ {
-        # nm sorts symbols of the same address by name
-        if (last != "" && addr == last_addr) { add($NF, last, sect); last = "" }
-        else { label = $NF }
-        next
-    }
-    / non-external / { next }
-    is_numbered { elems[id] = $NF; sects[id] = sect; next }
-    label != "" { add(label, $NF, sect); label = ""; last = ""; next }
-    { last = $NF; last_addr = addr }
-    END { for (id in elems) { if (id in labels) { add(labels[id], elems[id], sects[id]) } } }' |
-    LC_ALL=C sort -u)
+# Print a line for each label and each element in the output of nm:
+#
+#     <object> <position> label <label>
+#     <object> <position> symbol <symbol> <section>
+#
+# The position is the number at the end of the section name for clang and the
+# address for GCC. So a label always comes right before its element once sorted.
+list_labels_and_symbols() {
+    # input: <object>: <address> (<segment>,<section>) [non-]external [<flags>] <symbol>
+    # shellcheck disable=SC2016 # the dollar signs are part of the labels
+    sed -n -E \
+        -e 's/^(.*): [0-9a-f]+ \(__TEXT,__xfa_meta\) .*(___xfa\$.*\$([0-9]+))$/\1 \3 label \2/p' \
+        -e 's/^(.*): ([0-9a-f]+) \(__DATA,__(ro)?xfa\) .*(___xfa\$.*)$/\1 \2 label \4/p' \
+        -e 's/^(.*): [0-9a-f]+ \(__DATA,(__(ro)?xfa_([0-9]+))\) external (.* )?([^ ]+)$/\1 \4 symbol \6 \2/p' \
+        -e 's/^(.*): ([0-9a-f]+) \(__DATA,(__(ro)?xfa)\) external (.* )?([^ ]+)$/\1 \2 symbol \6 \3/p'
+}
 
-echo "$elements" | awk '{ print $2 }' > "$order"
+# Combine each label with the element following it: <xfa>$<prio> <symbol> <section>
+join_labels_and_symbols() {
+    while read -r _object _position type name section; do
+        if [ "$type" = label ]; then
+            # ___xfa$<xfa>$<prio>$<counter>
+            label=${name#___xfa\$}
+            label=${label%\$*}
+        else
+            echo "$label $name $section"
+        fi
+    done
+}
+
+# The start of each XFA is an alias of its first element
+print_alias_flags() {
+    last_xfa=
+    while read -r label symbol _section; do
+        xfa=${label%\$*}
+        if [ "$xfa" != "$last_xfa" ]; then
+            echo "-Wl,-alias,$symbol,_$xfa"
+        fi
+        last_xfa=$xfa
+    done
+}
+
+# Merge __xfa_<number> into __xfa and __roxfa_<number> into __roxfa
+print_rename_flags() {
+    cut -d ' ' -f 3 | grep '_[0-9]' | sort -u | while read -r section; do
+        echo "-Wl,-rename_section,__DATA,$section,__DATA,${section%_*}"
+    done
+}
+
+# use the same order on all hosts
+export LC_ALL=C
+
+elements=$("${NM:-nm}" -o -n -m "$@" |
+           list_labels_and_symbols | sort | join_labels_and_symbols | sort)
+
+echo "$elements" | cut -d ' ' -f 2 > "$order_file"
 {
-    echo "\"-Wl,-order_file,$order\""
-    echo "$elements" | awk '
-        NF != 3 { next }
-        { split($1, l, "$") }
-        !(l[1] in started) { started[l[1]] = 1; print "-Wl,-alias," $2 ",_" l[1] }
-        $3 ~ /_[0-9]+$/ && !($3 in merged) {
-            merged[$3] = 1
-            to = $3
-            sub(/_[0-9]+$/, "", to)
-            print "-Wl,-rename_section,__DATA," $3 ",__DATA," to
-        }'
-} > "$flags"
+    echo "\"-Wl,-order_file,$order_file\""
+    echo "$elements" | print_alias_flags
+    echo "$elements" | print_rename_flags
+} > "$flags_file"

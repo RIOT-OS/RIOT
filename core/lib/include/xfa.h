@@ -40,18 +40,18 @@ _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")
  * @internal
  */
 #ifndef __APPLE__
-#define _XFA(type, name, prio) \
-    NO_SANITIZE_ARRAY \
-    __attribute__((used, section(".xfa." #name "." #prio))) _Alignas(type) type
+#  define _XFA(type, name, prio) \
+      NO_SANITIZE_ARRAY \
+      __attribute__((used, section(".xfa." #name "." #prio))) _Alignas(type) type
 
 /**
  * @brief helper macro for other XFA_* macros
  *
  * @internal
  */
-#define _XFA_CONST(type, name, prio) \
-    NO_SANITIZE_ARRAY \
-    __attribute__((used, section(".roxfa." #name "." #prio))) _Alignas(type) type
+#  define _XFA_CONST(type, name, prio) \
+      NO_SANITIZE_ARRAY \
+      __attribute__((used, section(".roxfa." #name "." #prio))) _Alignas(type) type
 
 #else /* __APPLE__ */
 /*
@@ -71,37 +71,37 @@ _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")
  * - Clang checks the section. The counter is part of the section name instead,
  *   and the linker merges these sections afterwards. Old linkers can't do that.
  */
-#define _XFA_STR_(x)    #x
-#define _XFA_STR(x)     _XFA_STR_(x)
-#define _XFA_CAT_(a, b) a ## b
-#define _XFA_CAT(a, b)  _XFA_CAT_(a, b)
-#define _XFA_LABEL(name, prio, counter) \
-    "___xfa$" #name "$" #prio "$" _XFA_STR(counter)
-#ifdef __clang__
-#define _XFA_DARWIN(sect, type, name, prio, counter) \
-    NO_SANITIZE_ARRAY \
-    __attribute__((used, section("__TEXT,__xfa_meta"))) \
-    static const char _XFA_CAT(_xfa_label_, counter) \
-    __asm__(_XFA_LABEL(name, prio, counter)) = 0; \
-    NO_SANITIZE_ARRAY \
-    __attribute__((used, section("__DATA," sect "_" _XFA_STR(counter)))) _Alignas(type) type
-#else
-#define _XFA_DARWIN(sect, type, name, prio, counter) \
-    NO_SANITIZE_ARRAY \
-    __attribute__((used, section("__DATA," sect "\n\"" _XFA_LABEL(name, prio, counter) "\":"))) \
-    _Alignas(type) type
-#endif
-#define _XFA(type, name, prio)          _XFA_DARWIN("__xfa", type, name, prio, __COUNTER__)
-#define _XFA_CONST(type, name, prio)    _XFA_DARWIN("__roxfa", type, name, prio, __COUNTER__)
+#  define _XFA_STR_(x)    #x
+#  define _XFA_STR(x)     _XFA_STR_(x)
+#  define _XFA_CAT_(a, b) a ## b
+#  define _XFA_CAT(a, b)  _XFA_CAT_(a, b)
+#  define _XFA_LABEL(name, prio, counter) \
+      "___xfa$" #name "$" #prio "$" _XFA_STR(counter)
+#  ifdef __clang__
+#    define _XFA_DARWIN(sect, type, name, prio, counter) \
+        NO_SANITIZE_ARRAY \
+        __attribute__((used, section("__TEXT,__xfa_meta"))) \
+        static const char _XFA_CAT(_xfa_label_, counter) \
+        __asm__(_XFA_LABEL(name, prio, counter)) = 0; \
+        NO_SANITIZE_ARRAY \
+        __attribute__((used, section("__DATA," sect "_" _XFA_STR(counter)))) _Alignas(type) type
+#  else
+#    define _XFA_DARWIN(sect, type, name, prio, counter) \
+        NO_SANITIZE_ARRAY \
+        __attribute__((used, section("__DATA," sect "\n\"" _XFA_LABEL(name, prio, counter) "\":"))) \
+        _Alignas(type) type
+#  endif
+#  define _XFA(type, name, prio)          _XFA_DARWIN("__xfa", type, name, prio, __COUNTER__)
+#  define _XFA_CONST(type, name, prio)    _XFA_DARWIN("__roxfa", type, name, prio, __COUNTER__)
 /* the end marker takes the space of an element, as there are no empty symbols */
-#define _XFA_INIT_DARWIN(xfa_macro, type, name) \
-    _Pragma("GCC diagnostic push") \
-    _Pragma("GCC diagnostic ignored \"-Wpedantic\"") \
-    extern type name []; \
-    extern type name ## _end []; \
-    xfa_macro(type, name, 9_) name ## _end [1] = {}; \
-    _Pragma("GCC diagnostic pop") \
-    extern const unsigned __xfa_dummy
+#  define _XFA_INIT_DARWIN(xfa_macro, type, name) \
+      _Pragma("GCC diagnostic push") \
+      _Pragma("GCC diagnostic ignored \"-Wpedantic\"") \
+      extern type name []; \
+      extern type name ## _end []; \
+      xfa_macro(type, name, 9_) name ## _end [1] = {}; \
+      _Pragma("GCC diagnostic pop") \
+      extern const unsigned __xfa_dummy
 #endif /* __APPLE__ */
 
 /**
@@ -119,15 +119,15 @@ _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")
  * @param[in]   name    name of the cross-file array
  */
 #ifndef __APPLE__
-#define XFA_INIT_CONST(type, name) \
-    _Pragma("GCC diagnostic push") \
-    _Pragma("GCC diagnostic ignored \"-Wpedantic\"") \
-    _XFA_CONST(type, name, 0_) name [0] = {}; \
-    _XFA_CONST(type, name, 9_) name ## _end [0] = {}; \
-    _Pragma("GCC diagnostic pop") \
-    extern const unsigned __xfa_dummy
+#  define XFA_INIT_CONST(type, name) \
+      _Pragma("GCC diagnostic push") \
+      _Pragma("GCC diagnostic ignored \"-Wpedantic\"") \
+      _XFA_CONST(type, name, 0_) name [0] = {}; \
+      _XFA_CONST(type, name, 9_) name ## _end [0] = {}; \
+      _Pragma("GCC diagnostic pop") \
+      extern const unsigned __xfa_dummy
 #else
-#define XFA_INIT_CONST(type, name) _XFA_INIT_DARWIN(_XFA_CONST, type, name)
+#  define XFA_INIT_CONST(type, name) _XFA_INIT_DARWIN(_XFA_CONST, type, name)
 #endif
 
 /**
@@ -145,15 +145,15 @@ _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")
  * @param[in]   name    name of the cross-file array
  */
 #ifndef __APPLE__
-#define XFA_INIT(type, name) \
-    _Pragma("GCC diagnostic push") \
-    _Pragma("GCC diagnostic ignored \"-Wpedantic\"") \
-    _XFA(type, name, 0_) name [0] = {}; \
-    _XFA(type, name, 9_) name ## _end [0] = {}; \
-    _Pragma("GCC diagnostic pop") \
-    extern const unsigned __xfa_dummy
+#  define XFA_INIT(type, name) \
+      _Pragma("GCC diagnostic push") \
+      _Pragma("GCC diagnostic ignored \"-Wpedantic\"") \
+      _XFA(type, name, 0_) name [0] = {}; \
+      _XFA(type, name, 9_) name ## _end [0] = {}; \
+      _Pragma("GCC diagnostic pop") \
+      extern const unsigned __xfa_dummy
 #else
-#define XFA_INIT(type, name) _XFA_INIT_DARWIN(_XFA, type, name)
+#  define XFA_INIT(type, name) _XFA_INIT_DARWIN(_XFA, type, name)
 #endif
 
 /**
