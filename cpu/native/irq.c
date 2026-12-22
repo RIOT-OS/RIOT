@@ -34,7 +34,9 @@
 
 volatile bool _native_interrupts_enabled = false;
 volatile int _native_in_isr;
+#ifndef __APPLE__
 __thread volatile int _native_pending_syscalls;
+#endif
 
 sigset_t _native_sig_set;
 static sigset_t _native_sig_set_dint;

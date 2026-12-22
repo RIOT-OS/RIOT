@@ -90,6 +90,9 @@ typedef struct {
     void *stack;                    /**< stack for the host thread */
     size_t stack_size;              /**< size of @ref stack */
     bool started;                   /**< host thread has been created */
+#ifdef __APPLE__
+    native_tls_t tls;               /**< replacement for thread local variables */
+#endif
 } native_thread_t;
 
 /**
@@ -108,12 +111,34 @@ static int (*real_pthread_attr_init)(pthread_attr_t *attr);
 static int (*real_pthread_attr_setstack)(pthread_attr_t *attr, void *stackaddr,
                                          size_t stacksize);
 static int (*real_pthread_attr_destroy)(pthread_attr_t *attr);
+#ifdef __APPLE__
+static int (*real_pthread_key_create)(pthread_key_t *key, void (*destructor)(void *));
+static int (*real_pthread_setspecific)(pthread_key_t key, const void *value);
+static void *(*real_pthread_getspecific)(pthread_key_t key);
+#endif
 /** @} */
+
+#ifdef __APPLE__
+static pthread_key_t _tls_key;
+static bool _tls_ready;
+static native_tls_t _tls_main;
+
+native_tls_t *_native_tls(void)
+{
+    /* malloc() already gets here before native_cpu_init() */
+    native_tls_t *tls = _tls_ready ? real_pthread_getspecific(_tls_key) : NULL;
+    return tls ? tls : &_tls_main;
+}
+#endif
 
 /**
  * @brief   Host thread of the calling host thread, NULL for the main host thread
  */
+#ifndef __APPLE__
 static __thread native_thread_t *_self;
+#else
+#  define _self (*(native_thread_t **)&_native_tls()->self)
+#endif
 
 /**
  * @brief   Host thread of the last RIOT thread that exited, still to be joined
@@ -130,13 +155,21 @@ static bool _have_zombie; /**< True if _zombie currently points to a zombie thre
  * modified concurrently, and allocations of the new CPU owner would wrongly be
  * treated as host internal.
  */
+#ifndef __APPLE__
 static __thread unsigned _host_calls;
+#else
+#  define _host_calls (_native_tls()->host_calls)
+#endif
 
 /**
  * @brief   The calling host thread has left its RIOT thread and is only
  *          running host libc exit code
  */
+#ifndef __APPLE__
 static __thread bool _exited;
+#else
+#  define _exited (_native_tls()->exited)
+#endif
 
 static inline native_thread_t *_native_thread(thread_t *thread)
 {
@@ -357,6 +390,11 @@ void native_cpu_init(void)
         { (void **)&real_pthread_attr_init, "pthread_attr_init" },
         { (void **)&real_pthread_attr_setstack, "pthread_attr_setstack" },
         { (void **)&real_pthread_attr_destroy, "pthread_attr_destroy" },
+#ifdef __APPLE__
+        { (void **)&real_pthread_key_create, "pthread_key_create" },
+        { (void **)&real_pthread_setspecific, "pthread_setspecific" },
+        { (void **)&real_pthread_getspecific, "pthread_getspecific" },
+#endif
     };
 
     for (unsigned i = 0; i < ARRAY_SIZE(lookups); i++) {
@@ -379,6 +417,13 @@ void native_cpu_init(void)
 
         *lookups[i].fn = fn;
     }
+
+#ifdef __APPLE__
+    if (real_pthread_key_create(&_tls_key, NULL) != 0) {
+        errx(EXIT_FAILURE, "native_cpu_init: pthread_key_create() failed");
+    }
+    _tls_ready = true;
+#endif
 
     DEBUG_CPU("RIOT native cpu initialized.\n");
 }
@@ -407,6 +452,12 @@ static void _set_host_thread_name(native_thread_t *self, const char *name)
 static void *_thread_entry(void *arg)
 {
     native_thread_t *self = arg;
+
+#ifdef __APPLE__
+    if (real_pthread_setspecific(_tls_key, &self->tls) != 0) {
+        errx(EXIT_FAILURE, "native: pthread_setspecific() failed");
+    }
+#endif
 
     /* the host thread starts out as CPU owner */
     self->pthread = real_pthread_self();
@@ -444,8 +495,14 @@ char *thread_stack_init(thread_task_func_t task_func, void *arg, void *stack_sta
     ctx->task_func = task_func;
     ctx->arg = arg;
 
-    uintptr_t bottom = ((uintptr_t)stack_start + _Alignof(max_align_t) - 1)
-                       & ~(uintptr_t)(_Alignof(max_align_t) - 1);
+#ifdef __APPLE__
+    /* pthread_attr_setstack() rejects stacks which are not page aligned */
+    const uintptr_t align = getpagesize();
+    top &= ~(align - 1);
+#else
+    const uintptr_t align = _Alignof(max_align_t);
+#endif
+    uintptr_t bottom = ((uintptr_t)stack_start + align - 1) & ~(align - 1);
     ctx->stack = (void *)bottom;
     ctx->stack_size = top - bottom;
 
