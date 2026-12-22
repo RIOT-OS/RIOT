@@ -144,7 +144,8 @@ DOCKER_OVERRIDE_CMDLINE_AUTO := $(foreach varname,$(DOCKER_ENV_VARS), \
     ))
 DOCKER_OVERRIDE_CMDLINE += $(strip $(DOCKER_OVERRIDE_CMDLINE_AUTO))
 
-_docker_is_podman = $(shell $(DOCKER) --version | grep podman 2>/dev/null)
+_docker_is_podman = $(call memoized,_docker_is_podman,$(shell \
+    $(DOCKER) --version | grep podman 2>/dev/null))
 
 # Set default run flags:
 # - allocate a pseudo-tty
