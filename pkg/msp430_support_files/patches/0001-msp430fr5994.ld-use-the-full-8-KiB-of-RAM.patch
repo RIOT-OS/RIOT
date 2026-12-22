@@ -1,0 +1,39 @@
+From 7c0379a06370692014c74adb18a1f23c1c49600f8ab53d63c0725f92df548368 Mon Sep 17 00:00:00 2001
+From: crasbe <crasbe@gmail.com>
+Date: Tue, 22 Dec 2026 02:08:12 +0100
+Subject: [PATCH] msp430fr5994.ld: use the full 8 KiB of RAM
+
+The vendor linker script reserves the upper 4 KiB of the SRAM for the
+Low Energy Accelerator (LEA) in the LEARAM and LEASTACK regions. RIOT
+does not use the LEA, so extend the RAM region to the full 8 KiB and
+remove the LEA specific regions and the .leaRAM section.
+---
+ include/msp430fr5994.ld | 5 +----
+ 1 file changed, 1 insertion(+), 4 deletions(-)
+
+diff --git a/include/msp430fr5994.ld b/include/msp430fr5994.ld
+index 00b44866..6906be87 100644
+--- a/include/msp430fr5994.ld
++++ b/include/msp430fr5994.ld
+@@ -40,9 +40,7 @@ ENTRY(_start)
+ MEMORY {
+   TINYRAM          : ORIGIN = 0x000A, LENGTH = 0x0016 /* END=0x001F, size 22 */
+   BSL              : ORIGIN = 0x1000, LENGTH = 0x0800 /* END=0x17FF, size 2048 */
+-  RAM              : ORIGIN = 0x1C00, LENGTH = 0x1000 /* END=0x2BFF, size 4096 */
+-  LEARAM           : ORIGIN = 0x2C00, LENGTH = 0x0EC8 /* END=0x3AC7, size 3784 */
+-  LEASTACK         : ORIGIN = 0x3AC8, LENGTH = 0x0138 /* END=0x3BFF, size 312 */
++  RAM              : ORIGIN = 0x1C00, LENGTH = 0x2000 /* END=0x3BFF, size 8192 */
+   INFOMEM          : ORIGIN = 0x1800, LENGTH = 0x0200 /* END=0x19FF, size 512 as 4 128-byte segments */
+   INFOA            : ORIGIN = 0x1980, LENGTH = 0x0080 /* END=0x19FF, size 128 */
+   INFOB            : ORIGIN = 0x1900, LENGTH = 0x0080 /* END=0x197F, size 128 */
+@@ -113,7 +111,6 @@ MEMORY {
+ 
+ SECTIONS
+ {
+-  .leaRAM             : {} > LEARAM
+   .jtagsignature      : {} > JTAGSIGNATURE
+   .bslsignature       : {} > BSLSIGNATURE
+   .ipe :
+-- 
+2.34.1
+
