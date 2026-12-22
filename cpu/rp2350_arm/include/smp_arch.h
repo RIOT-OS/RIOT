@@ -30,6 +30,8 @@
 extern "C" {
 #endif
 
+/* implementation of the architecture interface documented in smp.h */
+#ifndef DOXYGEN
 static inline unsigned smp_arch_core_id(void)
 {
     return SIO->CPUID;
@@ -43,6 +45,7 @@ static inline void smp_arch_relax(void)
 void smp_arch_core_start(unsigned core);
 
 void smp_arch_core_notify(unsigned core);
+#endif /* DOXYGEN */
 
 #ifdef __cplusplus
 }
