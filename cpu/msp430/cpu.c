@@ -68,7 +68,7 @@ static void __attribute__((naked, used)) msp430_context_restore(void)
     );
 }
 
-void __attribute__((naked)) msp430_isr_common(void)
+void __attribute__((naked)) _msp430_isr_common(void)
 {
     /* Stack layout at this point:
      *

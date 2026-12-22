@@ -47,7 +47,7 @@ extern "C" {
  * the handler on the ISR stack, invokes the scheduler if requested, and
  * restores the context of the (possibly different) thread to resume.
  */
-void __attribute__((naked)) msp430_isr_common(void);
+void __attribute__((naked)) _msp430_isr_common(void);
 
 /**
  * @brief   Initialize the ISR stack
@@ -78,7 +78,7 @@ void msp430_isr_stack_init(void);
  *
  * The macro also defines a tiny stub named `<handler>_stub` and places it in
  * the interrupt vector table. The stub only passes the address of the handler
- * to @ref msp430_isr_common, which contains the entry and exit code shared by
+ * to @ref _msp430_isr_common, which contains the entry and exit code shared by
  * all interrupt service routines.
  */
 #define MSP430_ISR(vector, handler)                                     \
@@ -91,7 +91,7 @@ void msp430_isr_stack_init(void);
             "br %[common]"      "\n\t"                                  \
             : /* no outputs */                                          \
             : [func]    "i"(handler),                                   \
-              [common]  "i"(msp430_isr_common)                          \
+              [common]  "i"(_msp430_isr_common)                         \
         );                                                              \
     }                                                                   \
     static void handler(void)
