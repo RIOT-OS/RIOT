@@ -14,9 +14,10 @@ def testfunc(child):
     if ret == 1:
         return
     child.sendline('malloc 100')
-    child.expect('allocated (0x)?')
-    addr = child.readline()
-    addr = addr[:-2]
+    # match the whole address at once: with an optional prefix alone, the
+    # match can end before the 0x when the output arrives in several chunks
+    child.expect(r'allocated (0x)?([0-9a-fA-F]+)\r\n')
+    addr = child.match.group(2)
     child.expect_exact('> ')
     child.sendline('heap')
     child.expect(r'heap: \d+ \(used \d+, free \d+\) \[bytes\]')
