@@ -75,7 +75,8 @@ add_tool dist/tools/zep_dispatch \
     core/lib/include/kernel_defines.h
 
 run_all=0
-should_run tools_buildtest_ci && run_all=1
+# TEMP: disabled so this test commit only triggers a single tool build
+# should_run tools_buildtest_ci && run_all=1
 
 JSON_ENTRIES=()
 for dir in "${TOOLS[@]}"; do
