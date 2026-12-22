@@ -390,6 +390,8 @@ groups:
         help: The MCU is member of the MSP430 x1xx family.
       - name: cpu_msp430_f2xx_g2xx
         help: The MCU is member of the MSP430 F2xx/G2xx family.
+      - name: cpu_msp430_fr5xx_fr6xx
+        help: The MCU is member of the MSP430 FR5xx/FR6xx family.
 
 - title: Arduino Features
   help: These features indicate that an Arduino style I/O mapping is available,

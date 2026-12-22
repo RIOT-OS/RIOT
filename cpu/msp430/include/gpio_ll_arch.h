@@ -23,7 +23,10 @@
 extern "C" {
 #endif
 
-#ifndef DOXYGEN /* hide implementation specific details from Doxygen */
+#if defined(CPU_FAM_MSP430_FR5XX_FR6XX)
+/* The FR5xx/FR6xx family has an incompatible GPIO register layout */
+#  include "fr5xx_fr6xx/gpio_ll_arch_fr.h"
+#elif !defined(DOXYGEN) /* hide implementation specific details from Doxygen */
 
 /* the memory layout of all GPIO peripherals is compatible, but the location
  * in the address space is pretty much random */

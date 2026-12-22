@@ -26,7 +26,10 @@ ifeq (1,$(NEEDS_NEW_LINKER_SCRIPT))
   LINKFLAGS += -T riot-$(CPU_MODEL).ld
 else
   LINKFLAGS += -T $(MSP430_SUPPORT_FILES)/include/$(CPU_MODEL).ld
-  LINKFLAGS += -T $(RIOTCPU)/msp430/ldscripts/msp430_common.ld
+  # the FR5xx/FR6xx family has an incompatible register naming
+  ifneq (msp430_fr5xx_fr6xx,$(CPU_FAM))
+    LINKFLAGS += -T $(RIOTCPU)/msp430/ldscripts/msp430_common.ld
+  endif
   LINKFLAGS += -T $(RIOTCPU)/msp430/ldscripts/$(CPU_FAM).ld
   LINKFLAGS += $(RIOTCPU)/msp430/ldscripts/xfa.ld
 endif

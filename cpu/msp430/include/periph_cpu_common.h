@@ -63,7 +63,9 @@ typedef uint16_t gpio_t;
 /**
  * @brief   Lowest address of the RAM, peripherals are below
  */
-#define RAMSTART    0x200
+#ifndef RAMSTART
+#  define RAMSTART  0x200
+#endif
 
 /**
  * @name    Override flank selection values

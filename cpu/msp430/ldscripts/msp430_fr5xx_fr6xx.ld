@@ -1,0 +1,16 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Technische Universität Hamburg
+ * SPDX-License-Identifier: LGPL-2.1-only
+ */
+
+/* The FR5xx/FR6xx family uses FRAM instead of flash, which the vendor linker
+ * scripts call FRAM instead of ROM. Provide an alias, so that common linker
+ * scripts (e.g. xfa.ld) can be used unmodified. */
+REGION_ALIAS("ROM", FRAM);
+
+/* provide address for register maps by taking the address of the first
+ * register (as provided by the vendor files) */
+PROVIDE(TIMER_A             = TA0CTL);
+PROVIDE(TIMER_B             = TB0CTL);
+PROVIDE(TIMER_A_IRQFLAGS    = TA0IV);
+PROVIDE(TIMER_B_IRQFLAGS    = TB0IV);
