@@ -55,14 +55,13 @@
 
 #ifdef __MSP430__
 /* the msp430 linker scripts define the end of all memory as __stack, which in
- * turn is used as the initial stack during boot. Once the first thread is
- * started, the boot stack is no longer used (the ISR stack is allocated
- * separately), so the heap can extend up to __stack.
+ * turn is used as the initial stack. RIOT also uses __stack as SP on isr
+ * entry.  This logic makes __stack - ISR_STACKSIZE the heap end.
  */
 extern char __stack;
 extern char __heap_start__;
 #define _sheap __heap_start__
-#define __eheap &__stack
+#define __eheap (char *)((uintptr_t)&__stack - ISR_STACKSIZE)
 
 #else /* __MSP430__ */
 
