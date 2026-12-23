@@ -32,7 +32,8 @@ static async_read_t pollers[ASYNC_READ_NUMOF];
 static void _sigio_child(int fd);
 
 #ifdef __APPLE__
-/* poll() of old Darwin versions doesn't support terminals and other devices */
+/* poll() of macOS doesn't support devices like terminals. This also applies to
+ * current versions, see the section BUGS of its man page. */
 static int _poll(struct pollfd *fds, int numof, int timeout)
 {
     fd_set readable;
