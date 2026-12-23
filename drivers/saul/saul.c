@@ -26,7 +26,7 @@ int saul_write_notsup(const void *dev, const phydat_t *dat)
     return -ENOTSUP;
 }
 
-#ifdef __APPLE__
+#if defined(__APPLE__) && defined(__MACH__)
 /* Mach-O doesn't support aliases */
 int saul_read_notsup(const void *dev, phydat_t *dat)
 {
