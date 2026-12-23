@@ -89,12 +89,12 @@ typedef struct {
 } msp430_port_t;
 
 /**
- * @brief   GPIO Port 3..6 (without interrupt functionality)
+ * @brief   GPIO port without interrupt functionality (e.g. ports 3 to 6)
  */
 typedef struct {
     msp430_port_t base; /**< common GPIO port registers */
     REG8    SEL;        /**< alternative function select */
-} msp430_port_p3_p6_t;
+} msp430_port_noirq_t;
 
 /**
  * @brief   Timer peripheral registers

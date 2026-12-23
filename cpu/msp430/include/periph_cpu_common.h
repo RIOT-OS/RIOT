@@ -384,27 +384,27 @@ typedef struct {
 /**
  * @brief   Register map of GPIO PORT 1
  */
-extern msp430_port_p1_p2_t PORT_1;
+extern msp430_port_irq_t PORT_1;
 /**
  * @brief   Register map of GPIO PORT 2
  */
-extern msp430_port_p1_p2_t PORT_2;
+extern msp430_port_irq_t PORT_2;
 /**
  * @brief   Register map of GPIO PORT 3
  */
-extern msp430_port_p3_p6_t PORT_3;
+extern msp430_port_noirq_t PORT_3;
 /**
  * @brief   Register map of GPIO PORT 4
  */
-extern msp430_port_p3_p6_t PORT_4;
+extern msp430_port_noirq_t PORT_4;
 /**
  * @brief   Register map of GPIO PORT 5
  */
-extern msp430_port_p3_p6_t PORT_5;
+extern msp430_port_noirq_t PORT_5;
 /**
  * @brief   Register map of GPIO PORT 6
  */
-extern msp430_port_p3_p6_t PORT_6;
+extern msp430_port_noirq_t PORT_6;
 
 /**
  * @brief   Register map of the timer A control registers

@@ -28,7 +28,7 @@ extern "C" {
 #endif
 
 /**
- * @brief   GPIO Port 1/2 (with interrupt functionality)
+ * @brief   GPIO port with interrupt functionality (e.g. ports 1 and 2)
  */
 typedef struct {
     msp430_port_t base; /**< common GPIO port registers */
@@ -36,7 +36,7 @@ typedef struct {
     REG8    IES;        /**< interrupt edge select */
     REG8    IE;         /**< interrupt enable */
     REG8    SEL;        /**< alternative function select */
-} msp430_port_p1_p2_t;
+} msp430_port_irq_t;
 
 /**
  * @brief   USART (UART, SPI and I2C) Registers

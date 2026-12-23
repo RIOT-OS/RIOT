@@ -53,11 +53,11 @@ static uint8_t _pin_num(gpio_t pin)
     return bitarithm_lsb(_pin_mask(pin));
 }
 
-static inline msp430_port_p1_p2_t *_isr_port(gpio_t pin)
+static inline msp430_port_irq_t *_isr_port(gpio_t pin)
 {
     /* checking for (pin >> 8) <= 2 requires 6 byte of .text more than
      * checking the resulting address */
-    msp430_port_p1_p2_t *port = container_of(_port(pin), msp430_port_p1_p2_t, base);
+    msp430_port_irq_t *port = container_of(_port(pin), msp430_port_irq_t, base);
     if ((port == &PORT_1) || (port == &PORT_2)) {
         return port;
     }
@@ -88,12 +88,12 @@ int gpio_init(gpio_t pin, gpio_mode_t mode)
 void gpio_periph_mode(gpio_t pin, bool enable)
 {
     REG8 *sel;
-    msp430_port_p1_p2_t *isrport = _isr_port(pin);
+    msp430_port_irq_t *isrport = _isr_port(pin);
     if (isrport) {
         sel = &(isrport->SEL);
     }
     else {
-        msp430_port_p3_p6_t *port = container_of(_port(pin), msp430_port_p3_p6_t, base);
+        msp430_port_noirq_t *port = container_of(_port(pin), msp430_port_noirq_t, base);
         if (port) {
             sel = &(port->SEL);
         }
@@ -160,7 +160,7 @@ static int _ctx(gpio_t pin)
 int gpio_init_int(gpio_t pin, gpio_mode_t mode, gpio_flank_t flank,
                     gpio_cb_t cb, void *arg)
 {
-    msp430_port_p1_p2_t *port = _isr_port(pin);
+    msp430_port_irq_t *port = _isr_port(pin);
 
     /* check if port, pull resistor and flank configuration are valid */
     if ((port == NULL) || (flank == GPIO_BOTH)) {
@@ -195,7 +195,7 @@ int gpio_init_int(gpio_t pin, gpio_mode_t mode, gpio_flank_t flank,
 
 void gpio_irq_enable(gpio_t pin)
 {
-    msp430_port_p1_p2_t *port = _isr_port(pin);
+    msp430_port_irq_t *port = _isr_port(pin);
     if (port) {
         port->IE |= _pin_mask(pin);
     }
@@ -203,14 +203,14 @@ void gpio_irq_enable(gpio_t pin)
 
 void gpio_irq_disable(gpio_t pin)
 {
-    msp430_port_p1_p2_t *port = _isr_port(pin);
+    msp430_port_irq_t *port = _isr_port(pin);
     if (port) {
         port->IE &= ~(_pin_mask(pin));
     }
 }
 
 #  ifndef MODULE_GPIO_LL_IRQ
-static inline void isr_handler(msp430_port_p1_p2_t *port, int ctx)
+static inline void isr_handler(msp430_port_irq_t *port, int ctx)
 {
     for (unsigned i = 0; i < PINS_PER_PORT; i++) {
         if ((port->IE & (1 << i)) && (port->IFG & (1 << i))) {
