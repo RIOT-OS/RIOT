@@ -68,7 +68,7 @@ sh_reset  = $(COLOR_ECHO) -n "$(COLOR_RESET)" 1>&2
 # We can't use the `c_green`, ... functions here, because the `sed` command would
 # become very complex if it has to potentially ignore the escape sequences before
 # and after the parenthesis it should remove.
-sh_echoinfo    = $(COLOR_ECHO) "$(1)" | sed -e 's/^(\|)$$//g' 1>&2
+sh_echoinfo    = $(COLOR_ECHO) "$(1)" | sed -e 's/^(//' -e 's/)$$//' 1>&2
 sh_echogreen   = $(sh_green); $(sh_echoinfo); $(sh_reset)
 sh_echored     = $(sh_red); $(sh_echoinfo); $(sh_reset)
 sh_echoyellow  = $(sh_yellow); $(sh_echoinfo); $(sh_reset)

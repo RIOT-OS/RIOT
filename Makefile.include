@@ -71,6 +71,12 @@ PKGDIRBASE                      ?= $(BUILD_DIR)/pkg
 DLCACHE                         ?= $(RIOTTOOLS)/dlcache/dlcache.sh
 DLCACHE_DIR                     ?= $(RIOTBASE)/.dlcache
 
+# UNAME is always needed so use simple variable expansion so only evaluated once.
+# Must be set before the first inclusion of color.inc.mk (by board_alias.inc.mk).
+UNAME := $(shell uname -m -s)
+OS = $(word 1, $(UNAME))
+OS_ARCH = $(word 2, $(UNAME))
+
 # Resolve potential BOARD alias to canonical name before defining BINDIR
 include $(RIOTMAKE)/board_alias.inc.mk
 
@@ -122,11 +128,6 @@ include $(RIOTMAKE)/utils/strings.mk
 
 # include nimble makefile tools
 include $(RIOTMAKE)/pkg/nimble.adv.mk
-
-# UNAME is always needed so use simple variable expansion so only evaluated once
-UNAME := $(shell uname -m -s)
-OS = $(word 1, $(UNAME))
-OS_ARCH = $(word 2, $(UNAME))
 
 # set python path, e.g. for tests
 PYTHONPATH := $(RIOTBASE)/dist/pythonlibs/:$(PYTHONPATH)
@@ -1003,7 +1004,7 @@ endif
 # hyphens, or underscores; explicitly include generate-Makefile.ci
 # inspired by: https://stackoverflow.com/a/26339924
 help:
-	@LC_ALL=C $(MAKE) -pRrq -f $(firstword $(MAKEFILE_LIST)) : 2>/dev/null | sed -ne 's/\(^[a-z][a-z_-]*\|generate-Makefile.ci\):.*/\1/p' | sort -u
+	@LC_ALL=C $(MAKE) -pRrq -f $(firstword $(MAKEFILE_LIST)) : 2>/dev/null | sed -nE 's/^([a-z][a-z_-]*|generate-Makefile\.ci):.*/\1/p' | sort -u
 
 ifneq (,$(filter iotlab-%,$(MAKECMDGOALS)))
   include $(RIOTBASE)/dist/testbed-support/makefile.iotlab.archi.inc.mk
