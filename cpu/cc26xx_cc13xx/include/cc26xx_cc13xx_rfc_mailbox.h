@@ -209,7 +209,8 @@ typedef enum {
                                              received */
     RFC_ERROR_PENDING       = 0x080D,   /**< Command submitted in the future
                                              with another command at different
-                                             level pending */
+                                             level pending (only in TI's
+                                             driverlib) */
 } rfc_op_status_error_t;
 /** @} */
 

@@ -15,7 +15,8 @@
  *
  * The names are those of the TRM (SWCU185G, chapter 25) in lowercase with
  * underscores and without the type prefix of the fields, e.g. `pktConf`
- * is `pkt_conf` and `maxPktLen` is `max_pkt_len`.
+ * is `pkt_conf` and `maxPktLen` is `max_pkt_len`, with a few exceptions such as
+ * `conf` for `csConf`.
  *
  * @author          Jean Pierre Dudey <jeandudey@hotmail.com>
  * @author          Luis A. Ruiz <luisan00@hotmail.com>
@@ -565,7 +566,7 @@ typedef struct {
                                 threshold needed before the channel is declared
                                 Busy */
     uint16_t corr_period; /**< Number of RAT ticks for a correlation
-                               observation periods */
+                               observation period */
     struct {
         uint8_t num_corr_inv:4; /**< Number of subsequent correlation tops with
                                      maximum `corr_period` RAT ticks between

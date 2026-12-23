@@ -52,10 +52,10 @@ typedef enum {
                                                  because of busy channel */
     RFC_PROP_DONE_IDLETIMEOUT   = 0x3409,   /**< Carrier sense operation ended
                                                  because of timeout with
-                                                 cs_conf.timeout_res = 1 */
+                                                 conf.timeout_res = 1 */
     RFC_PROP_DONE_BUSYTIMEOUT   = 0x340A,   /**< Carrier sense operation ended
                                                  because of timeout with
-                                                 cs_conf.timeout_res = 0 */
+                                                 conf.timeout_res = 0 */
 } rfc_prop_op_status_done_t;
 
 /**

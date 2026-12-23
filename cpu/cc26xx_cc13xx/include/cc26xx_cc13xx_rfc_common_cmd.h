@@ -15,7 +15,8 @@
  *
  * The names are those of the TRM (SWCU185G, chapter 25) in lowercase with
  * underscores and without the type prefix of the fields, e.g. `startTrigger`
- * is `start_trigger` and `pNextOp` is `next_op`.
+ * is `start_trigger` and `pNextOp` is `next_op`, with a few exceptions such as
+ * `skip_no` for `nSkip`.
  *
  * @author          Jean Pierre Dudey <jeandudey@hotmail.com>
  * @author          Luis A. Ruiz <luisan00@hotmail.com>
