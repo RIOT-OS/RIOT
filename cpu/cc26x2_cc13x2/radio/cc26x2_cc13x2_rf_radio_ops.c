@@ -479,16 +479,19 @@ static inline void _last_cmd_irq_release(void)
 }
 
 /*
- * Restart RX if it is not running and it is wanted: the upper layer asked
- * for it, or a transmission is in the backoff of CSMA-CA, during which the
- * radio listens. Only one radio operation command runs at a time: not while
- * a transmission, an ACK or a CCA is under way, RX is restored when they
- * end.
+ * Puts RX back to what it has to be: on while it is wanted, because the upper
+ * layer asked for it or because a transmission is in the backoff of CSMA-CA,
+ * during which the radio listens, and off otherwise. Only one radio operation
+ * command runs at a time: RX is not started while a transmission, an ACK or a
+ * CCA is under way, it is restored when they end.
  */
 static void _restore_rx(void)
 {
-    if ((_rx_enabled || _csma_active) && (_tx_state == TX_STATE_IDLE) &&
-        !_cca_pending && (cc26x2_cc13x2_rf_rx_start() == 0) && _rx_enabled) {
+    if (!_rx_enabled && !_csma_active) {
+        _rx_abort();
+    }
+    else if ((_tx_state == TX_STATE_IDLE) && !_cca_pending &&
+             (cc26x2_cc13x2_rf_rx_start() == 0) && _rx_enabled) {
         _state = STATE_RX;
     }
 }
@@ -670,13 +673,28 @@ static void _csma_backoff(void)
     ztimer_set(ZTIMER_USEC, &_csma_timer, periods * CC26X2_CC13X2_RF_BACKOFF_PERIOD_US);
 }
 
+/*
+ * CSMA-CA is over and the frame was not sent, with `res` as the result.
+ *
+ * RX was on for the backoff and ends here, unless the upper layer asked for
+ * it: after a transmission the MAC sublayer "shall request that the PHY
+ * enables or disables its receiver" (IEEE Std 802.15.4-2024, 6.6.2), in RIOT
+ * with SET_RX and SET_IDLE. A frame that comes in during the last CCA may be
+ * discarded (6.3.2.1).
+ */
+static void _csma_failed(ieee802154_dev_t *dev, int res)
+{
+    _csma_active = false;
+    _restore_rx();
+    _tx_result = res;
+    dev->cb(dev, IEEE802154_RADIO_CONFIRM_TX_DONE);
+}
+
 /* The CCA found a busy channel, or a frame was coming in when it was due */
 static void _csma_busy(ieee802154_dev_t *dev)
 {
     if (++_csma_nb > _csma_conf.retries) {
-        _csma_active = false;
-        _tx_result = -EBUSY;
-        dev->cb(dev, IEEE802154_RADIO_CONFIRM_TX_DONE);
+        _csma_failed(dev, -EBUSY);
         return;
     }
     if (_csma_be < _csma_conf.max_be) {
@@ -705,9 +723,7 @@ static void _csma_attempt(ieee802154_dev_t *dev)
         _csma_busy(dev);
     }
     else if (res < 0) {
-        _csma_active = false;
-        _tx_result = (res == -EAGAIN) ? -EIO : res;
-        dev->cb(dev, IEEE802154_RADIO_CONFIRM_TX_DONE);
+        _csma_failed(dev, (res == -EAGAIN) ? -EIO : res);
     }
 }
 
