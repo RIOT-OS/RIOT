@@ -7,6 +7,7 @@ on:
       - 'flake.nix'
       - 'flake.lock'
       - 'dist/nix/**'
+      - 'makefiles/nix*.inc.mk'
       - '.github/workflows/nix-build-test.yml'
   push:
     branches:
@@ -15,6 +16,7 @@ on:
       - 'flake.nix'
       - 'flake.lock'
       - 'dist/nix/**'
+      - 'makefiles/nix*.inc.mk'
       - '.github/workflows/nix-build-test.yml'
   workflow_dispatch:
 
@@ -43,3 +45,6 @@ jobs:
 
       - name: Build hello-world in LLVM for native64
         run: BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=native64 TOOLCHAIN=llvm -j"$(nproc)" all
+
+      - name: Build hello-world in LLVM for rpi-pico-2-arm
+        run: BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=rpi-pico-2-arm TOOLCHAIN=llvm -j"$(nproc)" all
