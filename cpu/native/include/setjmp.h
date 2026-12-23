@@ -12,14 +12,16 @@
 /* no include guard: the host's header has its own */
 #include_next <setjmp.h>
 
-#ifdef __APPLE__
-#  ifdef __cplusplus
+#ifdef __cplusplus
 extern "C" {
-#  endif
+#endif
+
+#ifdef __APPLE__
 /* not declared as noreturn by old Darwin versions */
 __attribute__((noreturn)) void longjmp(jmp_buf env, int val);
 __attribute__((noreturn)) void _longjmp(jmp_buf env, int val);
-#  ifdef __cplusplus
+#endif
+
+#ifdef __cplusplus
 }
-#  endif
 #endif
