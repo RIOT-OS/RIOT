@@ -1,13 +1,9 @@
-
+// imported from https://monocypher.org/manual/eddsa
 #include "XEdDSA.h"
 #include "monocypher-ed25519.h"
 #include "monocypher.h"
 
-// imported from https://monocypher.org/manual/eddsa
-void XEdDSA::curveToEdPublic(const uint8_t curve_pubkey[32], uint8_t ed_pubkey[32])
-{
-    crypto_x25519_to_eddsa(ed_pubkey, curve_pubkey);
-}
+
 void XEdDSA::priv_curve_to_ed_keys(uint8_t *curve_privkey, uint8_t *ed_privkey, uint8_t *ed_pubkey)
 {
     const uint8_t zero[32] = { 0 };

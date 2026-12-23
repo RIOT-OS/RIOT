@@ -3,8 +3,6 @@
 
 class XEdDSA : public Ed25519 {
 public:
-    static void curveToEdPublic(const uint8_t curve_pubkey[32], uint8_t ed_pubkey[32]);
-
     /**
      * @brief generated ed25519 keypairs from curve25519 private key
      *

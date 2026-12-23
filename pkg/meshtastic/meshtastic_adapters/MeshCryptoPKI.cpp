@@ -15,6 +15,8 @@
 #include <XEdDSA.h>
 #include <string.h>
 
+#include "monocypher.h"
+
 namespace libmeshtastic_leaf
 {
 
@@ -156,11 +158,12 @@ bool MeshCryptoPKI::signPayload(NodeNum fromNode, PacketId packetId, uint32_t po
     XEdDSA::sign(signature, signPrivateKey_, signPublicKey_, buf, 12 + payloadLen);
     return true;
 }
-
+//EDITED CODE
 static void curveToEdPublic(const uint8_t curvePub[32], uint8_t edPub[32])
 {
-    XEdDSA::curveToEdPublic(curvePub, edPub);
+    crypto_x25519_to_eddsa(edPub, curvePub);
 }
+//EDITED CODE
 
 bool MeshCryptoPKI::verifyPayload(const uint8_t pubKey[32], NodeNum fromNode, PacketId packetId,
                                   uint32_t portnum, const uint8_t *payload, size_t payloadLen,
