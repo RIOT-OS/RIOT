@@ -15,6 +15,7 @@
  * @}
  */
 
+#include "compiler_hints.h"
 #include "irq.h"
 #include "periph/pm.h"
 
@@ -25,7 +26,7 @@
 void pm_off(void)
 {
     irq_disable();
-    while(1) {};
+    loop_forever();
 }
 #endif
 

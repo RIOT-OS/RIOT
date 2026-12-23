@@ -32,6 +32,7 @@
 #include <unistd.h>
 
 #include "assert.h"
+#include "compiler_hints.h"
 #include "log.h"
 #include "modules.h"
 #include "periph/pm.h"
@@ -173,7 +174,7 @@ __attribute__((used)) void _exit(int n)
 #ifdef MODULE_PERIPH_PM
     pm_off();
 #endif
-    while (1) {}
+    loop_forever();
 }
 
 /**
