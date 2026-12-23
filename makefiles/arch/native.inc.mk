@@ -91,16 +91,18 @@ else
   LINKFLAGS += -ldl
 endif
 
-ifneq ($(OS),Darwin)
-# XFA (cross file array) support, see cpu/native/dist/xfa_darwin.sh for Darwin
-LINKFLAGS += -T$(RIOTBASE)/cpu/native/ldscripts/xfa.ld
+# XFA (cross file array) support
+ifneq ($(OS),Darwin) # see cpu/native/dist/xfa_darwin.sh there
+  LINKFLAGS += -T$(RIOTBASE)/cpu/native/ldscripts/xfa.ld
+endif
 
 # fix this warning:
 # ```
 # /usr/bin/ld: examples/basic/hello-world/bin/native/cpu/tramp.o: warning: relocation against `_native_saved_eip' in read-only section `.text'
 # /usr/bin/ld: warning: creating DT_TEXTREL in a PIE
 # ```
-LINKFLAGS += -no-pie
+ifneq ($(OS),Darwin) # done when linking there, if required
+  LINKFLAGS += -no-pie
 endif
 
 # clean up unused functions
