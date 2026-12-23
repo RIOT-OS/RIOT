@@ -119,7 +119,12 @@ int gpio_ll_init(gpio_port_t port, uint8_t pin, gpio_conf_t conf)
 
     switch (conf.state) {
     case GPIO_INPUT:
+        break;
     case GPIO_OUTPUT_PUSH_PULL:
+        /* the pull resistors are only available on inputs */
+        if (conf.pull != GPIO_FLOATING) {
+            return -ENOTSUP;
+        }
         break;
     default:
         return -ENOTSUP;
