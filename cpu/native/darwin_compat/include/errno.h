@@ -17,13 +17,11 @@ extern "C" {
 #endif
 
 /* missing before Mac OS X 10.7, same values as there */
-#ifdef __APPLE__
-#  ifndef ENOTRECOVERABLE
-#    define ENOTRECOVERABLE 104     /**< State not recoverable */
-#  endif
-#  ifndef EOWNERDEAD
-#    define EOWNERDEAD      105     /**< Previous owner died */
-#  endif
+#ifndef ENOTRECOVERABLE
+#  define ENOTRECOVERABLE 104   /**< State not recoverable */
+#endif
+#ifndef EOWNERDEAD
+#  define EOWNERDEAD      105   /**< Previous owner died */
 #endif
 
 #ifdef __cplusplus
