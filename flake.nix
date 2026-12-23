@@ -184,6 +184,28 @@
 
       # Cross-LLVM uses the unwrapped Clang. The Nix Clang wrapper is
       # host-specific and must not be used for cross builds (only native).
+      #
+      # nixpkgs moves Clang's builtin headers (stdbool.h, ...) to a separate
+      # output, where the unwrapped Clang does not find them. RIOT looks them up
+      # with `clang -print-resource-dir`, so point Clang to the right directory.
+      crossClangFor =
+        system:
+        let
+          pkgs = pkgsFor system;
+          clang = pkgs.llvmPackages_20.clang-unwrapped;
+          resourceDir = "${lib.getLib clang}/lib/clang/${lib.versions.major clang.version}";
+        in
+        pkgs.symlinkJoin {
+          name = "riot-cross-clang";
+          paths = [ clang ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            for tool in clang clang++; do
+              wrapProgram $out/bin/$tool --add-flags "-resource-dir=${resourceDir}"
+            done
+          '';
+        };
+
       crossLlvmToolsFor =
         system:
         let
@@ -191,7 +213,7 @@
         in
         with pkgs;
         [
-          llvmPackages_20.clang-unwrapped
+          (crossClangFor system)
           llvmPackages_20.bintools
           llvmPackages_20.llvm
           llvmPackages_20.lld
@@ -434,7 +456,7 @@
         let
           pkgs = pkgsFor system;
           native = pkgs.llvmPackages_20.clang;
-          cross = pkgs.llvmPackages_20.clang-unwrapped;
+          cross = crossClangFor system;
           dispatch = pkgs.writeShellScript "riot-clang-dispatch" ''
             case "$0" in
               *clang++) tool=clang++ ;;
