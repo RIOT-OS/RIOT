@@ -6,23 +6,29 @@
 /**
  * @file
  * @ingroup cpu_native
- * @brief   libc functions missing on Darwin, most only before Mac OS X 10.7
+ * @brief   libc functions missing on macOS, most only before Mac OS X 10.7
  */
 
+/* needed for memset_s() */
+#define __STDC_WANT_LIB_EXT1__ 1
+
+#include <AvailabilityMacros.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef __APPLE__
 void explicit_bzero(void *buf, size_t len)
 {
+#if MAC_OS_X_VERSION_MIN_REQUIRED >= 1090
+    memset_s(buf, len, 0, len);
+#else
     memset(buf, 0, len);
     /* the compiler must assume that the zeros are read here */
     __asm__ volatile ("" : : "r" (buf) : "memory");
-}
 #endif
+}
 
-#ifdef NATIVE_STRING_DARWIN
+#if MAC_OS_X_VERSION_MIN_REQUIRED < 1070
 size_t strnlen(const char *s, size_t maxlen)
 {
     const char *end = memchr(s, '\0', maxlen);
@@ -40,9 +46,7 @@ char *strndup(const char *s, size_t n)
     }
     return res;
 }
-#endif
 
-#ifdef NATIVE_STDLIB_DARWIN
 void arc4random_buf(void *buf, size_t nbytes)
 {
     uint8_t *pos = buf;
@@ -56,5 +60,3 @@ void arc4random_buf(void *buf, size_t nbytes)
     }
 }
 #endif
-
-typedef int dont_be_pedantic;

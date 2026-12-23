@@ -12,19 +12,15 @@
 /* no include guard: stdlib.h may be included repeatedly on purpose */
 #include_next <stdlib.h>
 
-#ifdef __APPLE__
-#  include <AvailabilityMacros.h>
-#endif
+#include <AvailabilityMacros.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#ifdef __APPLE__
-#  if !defined(MAC_OS_X_VERSION_10_7) && !defined(NATIVE_STDLIB_DARWIN)
-#    define NATIVE_STDLIB_DARWIN 1  /**< implemented in string_darwin.c */
+/* missing before Mac OS X 10.7 */
+#if (MAC_OS_X_VERSION_MIN_REQUIRED < 1070) && !defined(DOXYGEN)
 void arc4random_buf(void *buf, size_t nbytes);
-#  endif
 #endif
 
 #ifdef __cplusplus
