@@ -1322,7 +1322,6 @@ static int _confirm_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
             res = 0;
             if (info != NULL) {
                 info->status = TX_STATUS_MEDIUM_BUSY;
-                info->retrans = 0;
             }
         }
         else if (res == -ETIMEDOUT) {
@@ -1330,13 +1329,11 @@ static int _confirm_op(ieee802154_dev_t *dev, ieee802154_hal_op_t op, void *ctx)
             res = 0;
             if (info != NULL) {
                 info->status = TX_STATUS_NO_ACK;
-                info->retrans = 0;
             }
         }
         else if (res == 0 && info != NULL) {
             info->status = _tx_frame_pending ? TX_STATUS_FRAME_PENDING
                                              : TX_STATUS_SUCCESS;
-            info->retrans = 0;
         }
         return res;
     case IEEE802154_HAL_OP_SET_RX:
