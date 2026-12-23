@@ -124,8 +124,8 @@ static struct {
     .max_be = CONFIG_IEEE802154_DEFAULT_CSMA_CA_MAX_BE,
 };
 
-/** A transmission with CSMA-CA is under way and its frame is not on the air
- *  yet: a backoff runs or is over, see _csma_backoff() */
+/** A transmission with CSMA-CA is under way, from the request until its result
+ *  is known, see _csma_backoff() */
 static volatile bool _csma_active;
 
 /** The backoff is over, but the CCA has to wait for an ACK that is being
@@ -329,10 +329,11 @@ static bool _is_tx_ack(const rfc_data_entry_general_t *entry)
  * Takes or drops a frame the RF Core has received.
  *
  * A frame that is taken is kept until the upper layer reads it. It is
- * indicated at once if the upper layer has the radio in RX, after its ACK if
- * it requests one, and otherwise when the radio is set to RX again: a frame
- * can come in while the ACK of a frame of ours is awaited, when the upper
- * layer is in the middle of that transmission and cannot take it.
+ * indicated at once, or after its ACK if it requests one, when the upper
+ * layer has the radio in RX and no other frame to read. Otherwise it is
+ * indicated when the radio is set to RX again: a frame can come in while the
+ * ACK of a frame of ours is awaited, when the upper layer is in the middle of
+ * that transmission and cannot take it.
  */
 static void _rx_entry(ieee802154_dev_t *dev, rfc_data_entry_general_t *entry)
 {
@@ -371,7 +372,8 @@ static void _rx_entry(ieee802154_dev_t *dev, rfc_data_entry_general_t *entry)
     }
 
     /* Without room to keep it, or with the ACK of another frame still due,
-     * the frame is dropped without ACK: its sender sends it again. */
+     * the frame is dropped without ACK: its sender sends it again if it
+     * asked for one. */
     if ((send_ack && _ack_pending()) || !cc26x2_cc13x2_rf_rx_keep(entry)) {
         entry->status = RFC_DATA_ENTRY_PENDING;
         return;
@@ -384,9 +386,9 @@ static void _rx_entry(ieee802154_dev_t *dev, rfc_data_entry_general_t *entry)
         /* RX has to end before the ACK can be sent */
         _rx_abort();
 
-        /* The RF Core starts the ACK AIFS after the frame. Until it is out
-         * every request that needs the radio is refused, see _ack_pending().
-         * The frame is indicated after its ACK. */
+        /* The RF Core starts the ACK AIFS after the frame. Until it has been
+         * sent nothing else is started on the radio, see _ack_pending(). The
+         * frame is indicated after its ACK. */
         uint16_t frame_len = _entry_phr(entry) & CC26X2_CC13X2_RF_PHR_FRAME_LEN_MASK;
         uint32_t rx_time = _entry_rx_time(entry, psdu_len);
 
@@ -442,8 +444,8 @@ static bool _tx_running(void)
 
 /*
  * Whether a received frame still has to be acknowledged. The ACK belongs to
- * the reception of the frame: from the end of the frame until the ACK is on
- * the air the radio is as busy as while the frame was coming in, although
+ * the reception of the frame: from the end of the frame until the ACK has
+ * been sent the radio is as busy as while the frame was coming in, although
  * RX is off, and nothing else may be started. The frame is indicated after
  * its ACK.
  */
@@ -706,8 +708,8 @@ static void _csma_busy(ieee802154_dev_t *dev)
 /*
  * The backoff is over: CCA and, on a clear channel, the frame, see
  * cc26x2_cc13x2_rf_request_transmit(). While the ACK of a received frame is
- * due or on the air, and during the IFS after it, this waits: _ack_done()
- * and the IFS timer call it again.
+ * due or on the air, and during an IFS, this waits: _ack_done() and the IFS
+ * timer call it again.
  */
 static void _csma_attempt(ieee802154_dev_t *dev)
 {
@@ -848,8 +850,8 @@ static void _tx_done(ieee802154_dev_t *dev)
 }
 
 /* CMD_PROP_CS has ended: PROP_DONE_IDLE (0x3407) for a clear channel,
- * PROP_DONE_BUSY (0x3408) for a busy one ([TRM] Table 25-188). An error
- * status is reported as a busy channel. */
+ * PROP_DONE_BUSY (0x3408) or PROP_DONE_BUSYTIMEOUT (0x340A) for a busy one
+ * ([TRM] Table 25-188). An error status is reported as a busy channel. */
 static void _cca_done(ieee802154_dev_t *dev)
 {
     _cca_result = (cc26x2_cc13x2_rf_cmd_prop_cs.status == RFC_PROP_DONE_IDLE) ? CCA_RESULT_IDLE
@@ -944,8 +946,8 @@ void cc26x2_cc13x2_rfc_isr(void)
         }
         else if (_rx_stopping && !_op_pending() &&
                  cc26x2_cc13x2_rf_rx_has_ended()) {
-            /* the frame that kept RX on is over, and it was indicated above
-             * if it was a good one */
+            /* the frame that kept RX on is over, a good one was taken care of
+             * above, see _rx_entry() */
             _rx_stopping = false;
             RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
             _restore_rx();
@@ -977,7 +979,8 @@ static int _write(ieee802154_dev_t *dev, const iolist_t *iolist)
 }
 
 /* Reads the oldest of the frames that wait and closes its reception: the
- * entry goes back to the RX queue whatever the result is. */
+ * entry goes back to the RX queue whatever the result is, except with
+ * -ENOBUFS. */
 static int _read(ieee802154_dev_t *dev, void *buf, size_t max_size,
                  ieee802154_rx_info_t *info)
 {
@@ -1117,10 +1120,10 @@ static void _cca_abort(void)
  * CCA mode 1 (IEEE Std 802.15.4-2024, 11.2.8), in the order of
  * at86rf215_cca(): a reception or a due ACK makes the channel busy without a
  * measurement. While the receiver runs, the CCA is its own, see
- * cc26x2_cc13x2_rf_rx_cca(), and RX goes on; otherwise the RF Core senses
- * the carrier with CMD_PROP_CS. The result is decided with the interrupts
- * off: a frame may come in or end during the measurement, and its ACK be
- * scheduled.
+ * cc26x2_cc13x2_rf_rx_cca(), and RX goes on, but for a short stop after it on
+ * a clear channel. Otherwise the RF Core senses the carrier with CMD_PROP_CS.
+ * The result is decided with the interrupts off: a frame may come in or end
+ * during the measurement, and its ACK be scheduled.
  */
 static int _request_cca(void)
 {
@@ -1259,8 +1262,9 @@ static int _request_set_rx(void)
         return 0;
     }
 
-    /* -ENOBUFS: every RX entry holds a frame that waits to be read.
-     * RX is started when the upper layer has read one and asks again. */
+    /* -ENOBUFS: every RX entry holds a frame, and not all of them have been
+     * looked at yet. RX is started when the upper layer has read one and asks
+     * again. */
     res = cc26x2_cc13x2_rf_rx_start();
     if ((res != 0) && (res != -ENOBUFS)) {
         _rx_enabled = false;
@@ -1462,7 +1466,7 @@ static int _config_phy(ieee802154_dev_t *dev, const ieee802154_phy_conf_t *conf)
     }
 
     if ((ret = cc26x2_cc13x2_rf_set_tx_pwr(conf->pow)) != 0) {
-        DEBUG("[cc26x2_cc13x2_rf]: couldn't set transmit power to %d dBm",
+        DEBUG("[cc26x2_cc13x2_rf]: couldn't set transmit power to %d dBm\n",
               conf->pow);
         return ret;
     }

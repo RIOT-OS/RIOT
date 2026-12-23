@@ -214,9 +214,8 @@ void cc26x2_cc13x2_rf_request_on(void)
 
 /*
  * Result of a command of the setup chain. A setup command ends with
- * ERROR_SYNTH_PROG when the synthesizer does not start ([TRM] 25.3.3.1.2 and
- * 25.10.5.2), a fault of the hardware. Any other error is a bug of the
- * driver.
+ * ERROR_SYNTH_PROG when the synthesizer does not start ([TRM] 25.3.3.1.2), a
+ * fault of the hardware. Any other error is a bug of the driver.
  */
 static int _setup_result(uint16_t status, uint16_t done_ok)
 {
@@ -357,9 +356,10 @@ void cc26x2_cc13x2_rf_off(void)
 /*
  * Starts CMD_PROP_CS. The result is not available when this function
  * returns: the command ends later with LAST_COMMAND_DONE and
- * PROP_DONE_IDLE (0x3407) or PROP_DONE_BUSY (0x3408) in its status field
- * ([TRM] Table 25-188). The caller must have stopped RX before, as only one
- * radio operation command can run at a time ([TRM] 25.3.2.5).
+ * PROP_DONE_IDLE (0x3407), PROP_DONE_BUSY (0x3408) or PROP_DONE_BUSYTIMEOUT
+ * (0x340A) in its status field ([TRM] Table 25-188). The caller must have
+ * stopped RX before, as only one radio operation command can run at a time
+ * ([TRM] 25.3.2.5).
  */
 int cc26x2_cc13x2_rf_request_cca(void)
 {
@@ -370,7 +370,7 @@ int cc26x2_cc13x2_rf_request_cca(void)
     cc26x2_cc13x2_rf_cmd_prop_cs.condition.rule = RFC_COND_NEVER;
     cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&cc26x2_cc13x2_rf_cmd_prop_cs);
     if (RFC_CMDSTA_RESULT(cmdsta) != RFC_CMDSTA_DONE) {
-        DEBUG("[cc26x2_cc13x2_rf]: CMD_PROP_CS failed with cmdsta=%08" PRIx32,
+        DEBUG("[cc26x2_cc13x2_rf]: CMD_PROP_CS failed with cmdsta=%08" PRIx32 "\n",
               cmdsta);
         return -EIO;
     }
@@ -519,7 +519,7 @@ void cc26x2_cc13x2_rf_rx_stop(void)
 /*
  * Whether the RF Core is storing a frame: its current RX entry is Busy
  * ([TRM] 25.3.2.7.2) from shortly after the sync word until the end of the
- * frame. With every entry in use there is no current entry.
+ * frame. With every entry in use the current one is Finished.
  */
 static bool _rx_entry_busy(void)
 {
@@ -912,11 +912,11 @@ int cc26x2_cc13x2_rf_request_transmit_ack(uint32_t start_time)
 
 /*
  * CMD_STOP ends a command that waits for its start trigger with
- * DONE_STOPPED, before anything is sent (measured; [TRM] Table 25-14 for
- * the protocol-independent commands), and lets a frame that is on the air
- * finish: PROP_DONE_STOPPED (Table 25-184). CMDSTA is Done in all cases, and
- * nothing happens if the ACK has ended already ([TRM] 25.3.3.2.2). The end
- * is not awaited here: on the air it can take milliseconds.
+ * DONE_STOPPED, before anything is sent ([TRM] 25.10.5.1, measured), and
+ * lets a frame that is on the air finish: PROP_DONE_STOPPED (Table 25-184).
+ * CMDSTA is Done in all cases, and nothing happens if the ACK has ended
+ * already ([TRM] 25.3.3.2.2). The end is not awaited here: on the air it can
+ * take milliseconds.
  */
 void cc26x2_cc13x2_rf_stop_transmit_ack(void)
 {

@@ -116,9 +116,8 @@ static const cc26x2_cc13x2_rf_pa20_t _pa20_table[] =
 /**
  * @name    PHY parameters shared by every MR-FSK mode
  *
- * All the IEEE 802.15.4 settings of [RFCFG] use the same sync word and
- * whitening, only the modulation and the receiver change between modes, see
- * @ref _modes.
+ * The [RFCFG] settings of the eight modes use the same sync word and
+ * whitening. What changes between modes is in @ref _modes.
  * @{
  */
 /**
@@ -129,8 +128,9 @@ static const cc26x2_cc13x2_rf_pa20_t _pa20_table[] =
 /**
  * @brief   Sync word, 0x0055904E
  *
- * The 16-bit SFD of an uncoded MR-FSK frame (phyMRFSKSFD = 0), preceded by
- * one byte of preamble pattern. The radio sends the 24 bits MSB first.
+ * The 16-bit SFD of an uncoded MR-FSK frame (IEEE Std 802.15.4-2024, Table
+ * 20-2, phySunFskSfd = 0), preceded by one byte of preamble pattern. The radio
+ * sends the 24 bits MSB first.
  */
 #define SYNC_WORD           (0x00550000UL | IEEE802154_PHY_MR_FSK_2FSK_UNCODED_SFD_0)
 /** @} */
@@ -163,12 +163,12 @@ static const cc26x2_cc13x2_rf_pa20_t _pa20_table[] =
  * CC1312R, in the same order, with the comments of [RFCFG], corrected where
  * they do not match the value. The CC1352P settings have the same entries,
  * except that the three common ones come in another order, that they move
- * the "PA ramp off wait time" entry to `pRegOverrideTxStd` (they use the
- * `_PA` variant of the setup command; `setting_tc152_154g.json` keeps it in
- * its list) and that, for 200 kbit/s with modulation index 0.5, they use
- * another PA ramp time, see #CC26X2_CC13X2_RF_PA_RAMP_200K_H05.
+ * #OVERRIDE_RAMP_OFF_WAIT_TIME to `pRegOverrideTxStd` (they use the `_PA`
+ * variant of the setup command; `setting_tc152_154g.json` keeps it in its
+ * list) and that, for 200 kbit/s with modulation index 0.5, they use another
+ * PA ramp time, see #CC26X2_CC13X2_RF_PA_RAMP_200K_H05.
  *
- * Every list starts with the same three entries and ends with
+ * Each of those lists starts with the same three entries and ends with
  * #OVERRIDE_PACTL. _load_mode() builds the list given to the RF Core.
  * @{
  */
@@ -236,16 +236,21 @@ static const cc26x2_cc13x2_rf_pa20_t _pa20_table[] =
  * From the `pRegOverrideTxStd` and `pRegOverrideTx20` lists of the CC1352P
  * settings of [RFCFG], for example `setting_tc706_154g.json`. [SDK] attaches
  * the second list to the override list of the setup command when the 20 dBm
- * PA is used. They are only part of the list when the 20 dBm PA is available,
- * so that changing the PA in either direction sets every value again.
+ * PA is used. They are only part of the list when the 20 dBm PA is available.
  *
- * Without the 20 dBm PA the first list is not needed, although TI has it in
- * every CC1352P setting but `setting_tc152_154g.json`. Its TXRX pin entry
- * writes the value the register has after the setup command anyway: read
- * back on a CC1352P1 in a build without these entries, 0x0401 at
- * 0x400460A8; with them, 0x0001 once the 20 dBm PA is selected and 0x0401
- * again with the standard PA. Its ANADIV entry for the standard PA was not
- * read back.
+ * Of the first list, which TI has for every mode but the one of
+ * `setting_tc152_154g.json`, the driver only uses the TXRX pin entry:
+ *
+ * - The wait time before turning off the ramp is in the lists of the modes,
+ *   and the PA trim is #OVERRIDE_PACTL.
+ * - The setup command works out the ANADIV parameter of the standard PA by
+ *   itself. Read back in the RAM of the radio CPU of a CC1352P1, it is
+ *   0x1131 before the 20 dBm PA is selected and again after it, the value
+ *   that `calcAnaDiv()` gives for the standard PA, and 0x11C1 meanwhile.
+ * - Without the 20 dBm PA the TXRX pin entry is not needed: the register,
+ *   0x400460A8, has its value, 0x0401, after the setup command. With these
+ *   entries it reads 0x0001 once the 20 dBm PA is selected and 0x0401 again
+ *   with the standard PA.
  * @{
  */
 /* Set TXRX pin to 0 in RX and high impedance in idle/TX. */
@@ -461,7 +466,8 @@ static const uint32_t _overrides_300k_h05[] = {
 
 /**
  * @brief   Override list given to the RF Core: common entries, entries of the
- *          current mode, #OVERRIDE_PACTL and the end marker
+ *          current mode, #OVERRIDE_PACTL and the entries of the PA if the
+ *          build has them, and the end marker
  */
 static uint32_t _overrides[OVERRIDES_COMMON_NUMOF + OVERRIDES_MODE_MAX +
                            OVERRIDE_PACTL_NUMOF + OVERRIDES_PA_NUMOF + 1];
@@ -493,7 +499,7 @@ typedef struct {
  * @brief   MR-FSK modes, from the 2-GFSK IEEE 802.15.4 and Wi-SUN settings of
  *          [RFCFG] that exist for both the CC1312R and the CC1352P
  *
- * - The deviation is `mod_idx * symbol rate / 2`. The symbol rate is
+ * - The deviation is `(mod_idx / 64) * symbol rate / 2`. The symbol rate is
  *   `rate_word * 48 MHz / (15 * 2^21)` ([TRM] equation 15).
  * - The RX bandwidths in the comments are those of [TRM] Table 25-183 at
  *   868 MHz; the bandwidth is proportional to the RF frequency times the LO
@@ -584,8 +590,7 @@ static const fsk_mode_t *_mode = &_modes[MODE_DEFAULT];
 /**
  * CMD_SYNC_START_RAT
  *
- * Starts the radio timer (RAT), which the RF Core needs for everything that
- * is timed and to chain commands.
+ * Starts the radio timer (RAT).
  *
  * [TRM] 25.3.3.1.10 and 25.2.4:
  *
@@ -628,7 +633,8 @@ rfc_cmd_sync_start_rat_t cc26x2_cc13x2_rf_cmd_sync_start_rat =
  * common: modulation, symbol rate, receiver bandwidth, preamble, sync word,
  * whitening and CRC, intermediate frequency and frequency band.
  *
- * The fields are described in [TRM] Table 25-175 and section 25.10.5.2:
+ * The fields are described in [TRM] Table 25-175 and section 25.10.5.2, and
+ * the bits of `config` in Table 25-15:
  *
  * - The deviation, the symbol rate, the receiver bandwidth, the intermediate
  *   frequency, the preamble length and the override list depend on the
@@ -1163,8 +1169,9 @@ static rfc_cmd_set_tx20_power_t _cmd_set_tx20_power =
  *
  * - The synchronization header counts with the symbol period of the mode.
  *   Its length is the one of the at86rf215, the longest of the radios RIOT
- *   has for this PHY: eight times ieee802154_mr_fsk_plen() preamble octets,
- *   which is 64, the maximum of phyFskPreambleLength, from 150 ksym/s on.
+ *   has for this PHY, and one octet: eight times ieee802154_mr_fsk_plen()
+ *   preamble octets, which is 64, the maximum of phyFskPreambleLength, from
+ *   150 ksym/s on, and the 3 octets of the sync word.
  * - The PHR and the PSDU of the ACK are left out: the wait ends at the sync
  *   word, and a frame that has started is received to its end, see
  *   cc26x2_cc13x2_rf_cmd_prop_rx_ack.
@@ -1231,8 +1238,7 @@ static void _load_mode(const fsk_mode_t *mode)
 
 /*
  * Loads what the radio starts with: the default mode, the standard PA and
- * the first entry of the PA table. Nothing is sent to the RF
- * Core here.
+ * the first entry of its table. Nothing is sent to the RF Core here.
  */
 void cc26x2_cc13x2_rf_settings_init(void)
 {
@@ -1304,7 +1310,7 @@ uint32_t cc26x2_cc13x2_rf_ack_start_time(uint32_t rx_time, uint16_t frame_len)
  *
  * `analog_cfg_mode` stays 0, which rewrites the analog configuration, as
  * required after a change of frequency band or front end
- * ([TRM] Table 25-175, driverlib rf_prop_cmd.h). The TX power of the setup
+ * ([TRM] Table 25-15, driverlib rf_prop_cmd.h). The TX power of the setup
  * command is the last one set by cc26x2_cc13x2_rf_set_tx_pwr().
  */
 int cc26x2_cc13x2_rf_set_fsk_mode(ieee802154_mr_fsk_srate_t srate, uint8_t mod_idx)
@@ -1425,7 +1431,7 @@ int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow)
     /* execute the command, it is immediate */
     cmdsta = cc26x2_cc13x2_rfc_request_execute((uintptr_t)&_cmd_set_tx_power);
     if (RFC_CMDSTA_RESULT(cmdsta) != RFC_CMDSTA_DONE) {
-        DEBUG("[cc26x2_cc13x2_rf]: couldn't set TX power to %d dBm",
+        DEBUG("[cc26x2_cc13x2_rf]: couldn't set TX power to %d dBm\n",
               match->dbm);
         return -EIO;
     }

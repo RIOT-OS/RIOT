@@ -57,9 +57,10 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
  * The driver implements the 2-FSK modes of the MR-FSK PHY listed in
  * cc26x2_cc13x2_rf_set_fsk_mode(), with the radio settings that TI gives for
  * the 770 to 930 MHz RF front end of the CC1312R1, CC1352R1 and CC1352P1
- * LaunchPads. These bands have channel plans inside that range. Each plan is
- * given as the frequency of channel 0 and the channel numbers of the band,
- * for a channel spacing (IEEE Std 802.15.4-2024, Table 11-14):
+ * LaunchPads. These bands have channel plans for those modes inside that
+ * range. Each plan is given as the frequency of channel 0 and the channel
+ * numbers of the band, for a channel spacing (IEEE Std 802.15.4-2024, Table
+ * 11-14):
  *
  * | Band  | 100 kHz          | 200 kHz                 | 400 kHz                | 600 kHz         |
  * |:----- |:---------------- |:----------------------- |:---------------------- |:--------------- |
@@ -82,16 +83,17 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
  *
  * The 867 MHz band uses the channel numbers of the 863 MHz band, and the
  * 915 MHz-a to 915 MHz-e, 919 MHz, 920 MHz-a and 920 MHz-b bands those of the
- * 915 MHz band, so their first channel is not channel 0. The channel spacing
- * is selected with #CONFIG_CC26X2_CC13X2_RF_CHAN_SPACING_KHZ.
+ * 915 MHz band. Except for 915 MHz-a and 915 MHz-b, their first channel is
+ * not channel 0. The channel spacing is selected with
+ * #CONFIG_CC26X2_CC13X2_RF_CHAN_SPACING_KHZ.
  *
- * For the 863 MHz band there is also a plan that is not in the standard, for
+ * For the 863 MHz band there is also the plan of IEEE Std 802.15.4g-2012, for
  * compatibility with other radios: #CONFIG_CC26X2_CC13X2_RF_BAND_863_COMPAT.
  *
- * The other bands are not available. The 169 MHz, 450 MHz and 470 MHz bands
- * are outside the 770 to 930 MHz of the RF front end of the LaunchPads, the
- * modes of the 896 MHz, 901 MHz and 928 MHz bands are not implemented, and
- * the 2450 MHz band is not supported yet.
+ * The other bands are not available. The 169 MHz, 450 MHz, 470 MHz and
+ * 1427 MHz bands are outside the 770 to 930 MHz of the RF front end of the
+ * LaunchPads, the modes of the 896 MHz, 901 MHz and 928 MHz bands are not
+ * implemented, and the 2450 MHz band is not supported yet.
  *
  * Pick the band that is allowed where the device is used: the driver does not
  * check any regulation, neither the band nor duty cycle or channel limits.
@@ -124,14 +126,15 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
  * @brief   The 863 MHz band with the channel plan of TI's 15.4-Stack and of
  *          RIOT's AT86RF215 driver, the default
  *
- * The plan is there for compatibility with those radios and it is not the
- * one the standard gives to the SUN FSK PHY in the 863 MHz band:
+ * The plan is there for compatibility with those radios. It is the one that
+ * IEEE Std 802.15.4g-2012, Table 68d, has for the MR-FSK PHY in the 863 MHz
+ * band. IEEE Std 802.15.4-2024, Table 11-14, has another one:
  *
- * | Channel spacing | `IEEE802154_SUN_PHY_FREQ_863_MHZ` | This plan         |
- * |:--------------- |:--------------------------------- |:----------------- |
- * | 100 kHz         | 863.1 MHz, 0-68                   | not available     |
- * | 200 kHz         | 863.1 MHz, 0-34                   | 863.125 MHz, 0-33 |
- * | 400 kHz         | not available                     | 863.225 MHz, 0-16 |
+ * | Channel spacing | IEEE Std 802.15.4-2024 | This plan         |
+ * |:--------------- |:---------------------- |:----------------- |
+ * | 100 kHz         | 863.1 MHz, 0-68        | not available     |
+ * | 200 kHz         | 863.1 MHz, 0-34        | 863.125 MHz, 0-33 |
+ * | 400 kHz         | not available          | 863.225 MHz, 0-16 |
  *
  * The channels of the two plans are 25 kHz apart. The plan comes from
  * `ti154stack_rf_config_common.js` of the SimpleLink SDK and from
@@ -143,8 +146,8 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
  * modulation index (1.0) and channel (5) of the stack, it is on
  * 865.225 MHz like that driver in its default MR-FSK configuration. The
  * AT86RF215 has to be set to the MR-FSK PHY and to 2-FSK for it, as its own
- * defaults are O-QPSK and 4-FSK. For the plan of the standard select
- * #CONFIG_CC26X2_CC13X2_RF_BAND_863.
+ * defaults are O-QPSK and 4-FSK. For the plan of IEEE Std 802.15.4-2024
+ * select #CONFIG_CC26X2_CC13X2_RF_BAND_863.
  */
 #  define CONFIG_CC26X2_CC13X2_RF_BAND_863_COMPAT
 #else
@@ -199,7 +202,7 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
  *
  * The 920 band also has a 600 kHz spacing, with 200/1.0 and 300/0.5.
  *
- * The build fails if the band has no plan for the spacing.
+ * The build fails if the driver has no plan for the band and the spacing.
  *
  * The default is 200 kHz, except for the compatibility plan
  * #CONFIG_CC26X2_CC13X2_RF_BAND_863_COMPAT, where it is 400 kHz like in RIOT's
@@ -235,10 +238,12 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
  * The frequency of channel `n` is `CHAN_CENTER_FREQ0 + n * CHAN_SPACING`
  * (IEEE Std 802.15.4-2024, 11.1.3.9), and the channels of the band are
  * `CHAN_MIN` to `CHAN_MAX`, see cc26x2_cc13x2_rf_chan_is_valid(). The values
- * are those of Table 11-14 of the standard.
+ * are those of Table 11-14 of the standard, except with
+ * #CONFIG_CC26X2_CC13X2_RF_BAND_863_COMPAT.
  *
  * `CC26X2_CC13X2_RF_CENTER_FREQ` is the center frequency of the band in MHz,
- * for the `centerFreq` field of CMD_PROP_RADIO_DIV_SETUP.
+ * for the `centerFreq` field of CMD_PROP_RADIO_DIV_SETUP. In the 863 MHz band
+ * it is 868, the value of TI's settings for 868 MHz.
  *
  * `CC26X2_CC13X2_RF_LO_DIVIDER` is the `loDivider` field of that command. TI
  * derives it from the frequency: 5 from 863 MHz up and 6 from 719 MHz up
@@ -277,7 +282,7 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
 #    define CC26X2_CC13X2_RF_CHAN_MAX           (34)
 #  endif
 #elif IS_ACTIVE(CONFIG_CC26X2_CC13X2_RF_BAND_863_COMPAT)
-/* not the plan of the standard, see CONFIG_CC26X2_CC13X2_RF_BAND_863_COMPAT */
+/* the plan of 802.15.4g-2012, see CONFIG_CC26X2_CC13X2_RF_BAND_863_COMPAT */
 #  define CC26X2_CC13X2_RF_CENTER_FREQ          (868U)
 #  if CONFIG_CC26X2_CC13X2_RF_CHAN_SPACING_KHZ == 200
 #    define CC26X2_CC13X2_RF_CHAN_CENTER_FREQ0  KHZ(863125)
@@ -440,7 +445,7 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
 #endif
 
 #ifndef CC26X2_CC13X2_RF_CHAN_MAX
-#  error "CONFIG_CC26X2_CC13X2_RF_CHAN_SPACING_KHZ: the band has no plan for it"
+#  error "CONFIG_CC26X2_CC13X2_RF_CHAN_SPACING_KHZ: the driver has no such plan"
 #endif
 
 #ifndef CC26X2_CC13X2_RF_LO_DIVIDER
@@ -467,7 +472,7 @@ static_assert(CONFIG_CC26X2_CC13X2_RF_RX_BUF_NUMOF >= 2,
  *
  * IEEE Std 802.15.4-2024, 20.2.3. The RF Core keeps the PHR as a 16-bit
  * little-endian value whose bit 15 is the first over the air
- * ([TRM] 25.10.5.2.1 and 25.10.5.4.2).
+ * (SWCU185G, 25.10.5.2.1 and 25.10.5.4.2).
  * @{
  */
 #define CC26X2_CC13X2_RF_PHR_MODE_SWITCH    (0x8000U) /**< Mode Switch */
@@ -554,7 +559,7 @@ static inline void cc26x2_cc13x2_rf_freq_convert(uint32_t new_freq,
 
     /* what is left over goes into the fractional part: the synthesizer is
      * tuned to (freq + fract / 0x10000) MHz, which is new_freq or very
-     * close to it ([TRM] 25.3.3.1.5); the product needs 64 bits */
+     * close to it (SWCU185G, 25.3.3.1.5); the product needs 64 bits */
     const uint32_t diff = new_freq - ((uint32_t)*freq * MHZ(1));
     *fract = (uint16_t)(((uint64_t)diff * 0x10000) / MHZ(1));
 }
@@ -629,8 +634,8 @@ void cc26x2_cc13x2_rf_internal_init(void);
 
 /**
  * @brief   Load the settings the radio starts with into the command
- *          structures: the default MR-FSK mode and the first entry of the
- *          PA table of the board, with the standard PA
+ *          structures: the default MR-FSK mode and the highest power of the
+ *          standard PA
  *
  * Nothing is sent to the RF Core.
  */
@@ -667,7 +672,7 @@ void cc26x2_cc13x2_rf_request_on(void);
  * @retval  0 if the radio is on
  * @retval  -EAGAIN if the radio is still starting
  * @retval  -EIO if the RF Core rejected the setup or it failed. The RF Core
- *          stays on, and a later successful
+ *          stays on. After a setup that failed, a later successful
  *          @ref cc26x2_cc13x2_rf_change_chan completes the start
  */
 int cc26x2_cc13x2_rf_confirm_on(void);
@@ -676,8 +681,9 @@ int cc26x2_cc13x2_rf_confirm_on(void);
  * @brief   Start a CCA with the carrier sense command of the RF Core
  *
  * The result comes later, with the interrupt `CPE_IRQ_LAST_COMMAND_DONE`,
- * which the caller has to enable: the status of @ref cc26x2_cc13x2_rf_cmd_prop_cs is then
- * #RFC_PROP_DONE_IDLE for a clear channel or `RFC_PROP_DONE_BUSY` for a busy
+ * which the caller has to enable: the status of
+ * @ref cc26x2_cc13x2_rf_cmd_prop_cs is then #RFC_PROP_DONE_IDLE for a clear
+ * channel, and #RFC_PROP_DONE_BUSY or #RFC_PROP_DONE_BUSYTIMEOUT for a busy
  * one.
  *
  * @pre     RX is off.
@@ -702,8 +708,7 @@ void cc26x2_cc13x2_rf_off(void);
  * Does nothing if RX is already on.
  *
  * @retval  0 on success
- * @retval  -ENOBUFS if every receive buffer holds a frame that waits to be
- *          read
+ * @retval  -ENOBUFS if every receive buffer holds a frame
  * @retval  -EBUSY if another radio operation command is running
  * @retval  -EIO on any other error
  */
@@ -722,7 +727,7 @@ void cc26x2_cc13x2_rf_rx_stop(void);
  *
  * Does nothing if RX is not on.
  *
- * @retval  0 if RX is off and the radio is idle
+ * @retval  0 if RX is off
  * @retval  1 if a frame is being received. RX goes on as before
  * @retval  -EBUSY if a frame started just before the stop. RX stays on until
  *          the end of the frame, then it ends and has to be started again
@@ -824,7 +829,7 @@ void cc26x2_cc13x2_rf_rx_release_all(void);
  * @param[in]   iolist  the frame, without the FCS
  *
  * @retval  0 on success
- * @return negative errno value on error.
+ * @retval  -EOVERFLOW if the frame is too long
  */
 int cc26x2_cc13x2_rf_write(const iolist_t *iolist);
 
@@ -849,14 +854,15 @@ size_t cc26x2_cc13x2_rf_tx_psdu_read(uint8_t *dst, size_t len);
  * @param[in]   iolist  the ACK frame, without the FCS
  *
  * @retval  0 on success
- * @return negative errno value on error.
+ * @retval  -EOVERFLOW if the frame is too long
  */
 int cc26x2_cc13x2_rf_write_ack(const iolist_t *iolist);
 
 /**
  * @brief   Ask the RF Core to transmit the frame in the transmit buffer
  *
- * @pre     The frame was written with @ref cc26x2_cc13x2_rf_write.
+ * @pre     RX is off and the frame was written with
+ *          @ref cc26x2_cc13x2_rf_write.
  *
  * @param[in]   cca         perform a CCA first and only transmit if the
  *                          channel is clear
@@ -865,7 +871,8 @@ int cc26x2_cc13x2_rf_write_ack(const iolist_t *iolist);
  *                          @ref cc26x2_cc13x2_rf_rx_next
  *
  * @retval  0 if the RF Core accepted the request
- * @retval  -EBUSY if another radio operation is running
+ * @retval  -EBUSY if another radio operation is running or, with
+ *          @p wait_ack, if every receive buffer holds a frame
  * @retval  -EIO on any other error
  */
 int cc26x2_cc13x2_rf_request_transmit(bool cca, bool wait_ack);
@@ -877,7 +884,8 @@ int cc26x2_cc13x2_rf_request_transmit(bool cca, bool wait_ack);
  * The RF Core starts the transmission by itself at @p start_time, or at once
  * if that time has passed.
  *
- * @pre     The frame was written with @ref cc26x2_cc13x2_rf_write_ack.
+ * @pre     RX is off and the frame was written with
+ *          @ref cc26x2_cc13x2_rf_write_ack.
  *
  * @param[in]   start_time  RAT time, from @ref cc26x2_cc13x2_rf_ack_start_time
  *
@@ -954,14 +962,18 @@ int cc26x2_cc13x2_rf_change_chan(uint16_t channel);
 /**
  * @brief   Set the TX power
  *
- * The power is taken from the PA table of the board: the lowest entry that
- * is not below @p pow, or the highest one if @p pow is above the table. It
- * is used from the next frame on.
+ * The power is the lowest one of the table of the standard PA that is not
+ * below @p pow, or the highest one if @p pow is above the table. With
+ * #CONFIG_CC26X2_CC13X2_RF_PA20 a power above it comes from the table of the
+ * 20 dBm PA in the same way. It is used from the next frame on.
+ *
+ * @pre     The radio is on, and idle if this changes the PA.
  *
  * @param[in]   pow     TX power in dBm
  *
  * @retval  0 on success
- * @retval  -EIO if the RF Core rejected the command
+ * @retval  -EIO if the RF Core rejected the command, or the setup for a
+ *          change of PA failed
  */
 int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow);
 
@@ -991,7 +1003,8 @@ int cc26x2_cc13x2_rf_set_tx_pwr(int16_t pow);
  *
  * @retval  0 on success
  * @retval  -EINVAL if there is no mode for these parameters
- * @retval  -EIO if the RF Core rejected the setup
+ * @retval  -EIO if the RF Core rejected the setup or it failed. The mode
+ *          stays selected and the next start of the radio sets it up
  */
 int cc26x2_cc13x2_rf_set_fsk_mode(ieee802154_mr_fsk_srate_t srate, uint8_t mod_idx);
 

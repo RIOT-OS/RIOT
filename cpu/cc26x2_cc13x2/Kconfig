@@ -46,17 +46,17 @@ choice
 config CC26X2_CC13X2_RF_BAND_863_COMPAT
     bool "863 MHz: 863-870 MHz (Europe), compatibility channel plan"
     help
-        The channel plan of TI's 15.4-Stack and of RIOT's AT86RF215 driver,
-        for compatibility with those radios. It is not the plan of the
-        standard: channel 0 is at 863.125 MHz with 200 kHz spacing and at
-        863.225 MHz with 400 kHz spacing, where the standard has 863.1 MHz
-        with 100 kHz and 200 kHz spacing.
+        The channel plan of IEEE Std 802.15.4g-2012, for compatibility with
+        TI's 15.4-Stack and RIOT's AT86RF215 driver, which use it. Channel 0
+        is at 863.125 MHz with 200 kHz spacing and at 863.225 MHz with
+        400 kHz spacing, where IEEE Std 802.15.4-2024 has 863.1 MHz with
+        100 kHz and 200 kHz spacing.
 
 config CC26X2_CC13X2_RF_BAND_780
     bool "780 MHz: 779-787 MHz"
 
 config CC26X2_CC13X2_RF_BAND_863
-    bool "863 MHz: 863-870 MHz (Europe), channel plan of the standard"
+    bool "863 MHz: 863-870 MHz (Europe), IEEE 802.15.4-2024 channel plan"
 
 config CC26X2_CC13X2_RF_BAND_866
     bool "866 MHz: 865-868 MHz (India)"
@@ -110,8 +110,8 @@ choice
         Channel spacing of the MR-FSK PHY. The channel plan of the selected
         band follows from it (channel 0 and channel numbers). The standard
         ties the spacing to the operating mode: select the one of the mode
-        that is going to be used. Only the spacings of the selected band are
-        offered.
+        that is going to be used. Only the spacings that the driver has for
+        the selected band are offered.
 
 config CC26X2_CC13X2_RF_CHAN_SPACING_100
     bool "100 kHz"

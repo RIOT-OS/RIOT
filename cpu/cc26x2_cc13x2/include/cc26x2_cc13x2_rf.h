@@ -43,9 +43,9 @@
  * variants 915 MHz-a to 915 MHz-e, 917 MHz, 919 MHz, 920 MHz, 920 MHz-a and
  * 920 MHz-b. Channel numbers and frequencies follow IEEE Std 802.15.4-2024.
  *
- * The default is none of them, for compatibility with RIOT's AT86RF215
- * driver: it is the 863 MHz band with the channel plan that driver and TI's
- * 15.4-Stack use, which is not the one of the standard, see
+ * The default is the 863 MHz band with the channel plan of IEEE Std
+ * 802.15.4g-2012, for compatibility with RIOT's AT86RF215 driver and TI's
+ * 15.4-Stack, which use it, see
  * @ref CONFIG_CC26X2_CC13X2_RF_BAND_863_COMPAT. With it and the defaults of the
  * stack (200 ksym/s, modulation index 1.0, channel 5) a node is on
  * 865.225 MHz, like an AT86RF215 node set to the MR-FSK PHY and 2-FSK.
@@ -65,8 +65,8 @@
  *   receive after the frame and the result of the transmission tells whether
  *   the ACK came. The wait ends when no sync word was found in the time the
  *   ACK of an AT86RF215, with its long preamble, takes to get there, from
- *   3.9 to 5.7 ms depending on the symbol rate. ACK frames are not passed to
- *   the upper layer
+ *   3.9 to 5.7 ms depending on the symbol rate. That ACK is not passed to the
+ *   upper layer, and any other one only in promiscuous mode
  * - A frame that comes in instead of that ACK, from a node that was sending
  *   at the same time, is not lost: it is acknowledged and kept, the
  *   transmission is reported as not acknowledged, and the frame is indicated
@@ -74,13 +74,13 @@
  * - CCA by energy detection (CCA mode 1), on request and before a
  *   transmission. While the receiver runs it is the RSSI of the receiver,
  *   read for the CCA duration, as the RF Core does it in its IEEE 802.15.4
- *   mode: RX is not stopped for it, so a frame whose preamble is the energy
- *   on the channel is still received. With the receiver off the RF Core
- *   senses the carrier with a command of its own and only transmits if the
- *   channel was clear for the CCA duration. IEEE Std 802.15.4-2024, 11.2.8,
- *   does not recommend CCA mode 1 for the SUN FSK PHY when the channel
- *   spacing is below twice the symbol rate, and the driver has no other
- *   mode in this band
+ *   mode: RX is only stopped after it, on a clear channel, so a frame whose
+ *   preamble is the energy on the channel is still received. With the
+ *   receiver off the RF Core senses the carrier with a command of its own and
+ *   only transmits if the channel was clear for the CCA duration. IEEE Std
+ *   802.15.4-2024, 11.2.8, does not recommend CCA mode 1 for the SUN FSK PHY
+ *   when the channel spacing is below twice the symbol rate, and the driver
+ *   has no other mode
  * - CSMA-CA before a transmission, with the backoff exponents and the number
  *   of retries set with `set_csma_params` of the radio HAL (0 retries: a
  *   single CCA, a negative number: none). The radio listens during the
@@ -104,6 +104,9 @@
  * Not implemented:
  *
  * - The retransmissions, which the SubMAC does
+ * - Sending frames with the 4-octet FCS, which IEEE Std 802.15.4-2024,
+ *   7.2.11, requires of devices with a SUN PHY: the driver receives frames
+ *   with either FCS and always sends the 2-octet one
  * - 4-FSK, FEC and mode switch
  * - The 2.4 GHz band of the CC1352
  * - The SNIFFER filter mode (frames with a bad FCS), which returns -ENOTSUP
