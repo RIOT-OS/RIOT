@@ -6,23 +6,20 @@
 /**
  * @file
  * @ingroup cpu_native
- * @brief   Wrapper of the host's malloc.h, which is missing on Darwin
+ * @brief   Replacement of malloc.h, macOS only provides malloc/malloc.h
  */
 
-/* no include guard: the host's header has its own */
-#ifndef __APPLE__
-#  include_next <malloc.h>
-#else
+#pragma once
+
 /* Don't include stdlib.h, it defines the types of the host's pthread.h, which
  * conflict with those of the module pthread */
-#  include <stddef.h>
-#endif
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#ifdef __APPLE__
+#ifndef DOXYGEN /* part of the documentation of the host */
 void *malloc(size_t size);
 void *calloc(size_t nmemb, size_t size);
 void *realloc(void *ptr, size_t size);
