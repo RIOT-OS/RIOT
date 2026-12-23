@@ -25,19 +25,19 @@
 #include <stdio.h>
 #include <stdarg.h>
 #ifdef MODULE_LIBC_GETTIMEOFDAY
-# include <sys/time.h>
+#  include <sys/time.h>
 #endif
 #include <ifaddrs.h>
 #include <sys/stat.h>
 #ifdef __APPLE__
-#include <termios.h>
+#  include <termios.h>
 #endif
 
 #include "cpu.h"
 #include "irq.h"
 #ifdef MODULE_LIBC_GETTIMEOFDAY
-# include "time_units.h"
-# include "ztimer64.h"
+#  include "time_units.h"
+#  include "ztimer64.h"
 #endif
 
 #include "stdio_base.h"
