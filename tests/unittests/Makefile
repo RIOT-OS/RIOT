@@ -35,6 +35,12 @@ ifeq (,$(UNIT_TESTS_MAKEFILES))
   UNIT_TESTS_MAKEFILES := $(wildcard $(UNIT_TESTS_MAKEFILES))
 endif
 
+# fail early with a helpful message if a requested test suite does not exist
+UNIT_TESTS_UNKNOWN := $(filter-out $(notdir $(patsubst %/Makefile,%,$(UNIT_TESTS_MAKEFILES))),$(UNIT_TESTS))
+ifneq (,$(UNIT_TESTS_UNKNOWN))
+  $(error Unknown unit test suite(s): $(UNIT_TESTS_UNKNOWN). Run "make info-unittests" for a list of available suites)
+endif
+
 ifeq (native32,$(BOARD))
   # ASAN produces a false positive for timer initialization on native32 since it assumes
   # 32-bit values but then writes 64 bits. These CFLAGS set the width of the timer values
