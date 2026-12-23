@@ -12,12 +12,14 @@
 /* no include guard: the host's header has its own */
 #include_next <setjmp.h>
 
+#include <AvailabilityMacros.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#ifdef __APPLE__
-/* not declared as noreturn by old Darwin versions */
+/* not declared as noreturn before OS X 10.8 */
+#if (MAC_OS_X_VERSION_MIN_REQUIRED < 1080) && !defined(DOXYGEN)
 __attribute__((noreturn)) void longjmp(jmp_buf env, int val);
 __attribute__((noreturn)) void _longjmp(jmp_buf env, int val);
 #endif
