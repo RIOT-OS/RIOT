@@ -40,8 +40,8 @@ typedef int clockid_t;                  /**< clock identifier */
  * @param[in]  clock    @ref CLOCK_REALTIME or @ref CLOCK_MONOTONIC
  * @param[out] ts       current time
  *
- * @return  0 on success
- * @return  -1 on error, `errno` is set
+ * @retval  0 on success
+ * @retval  -1 on error, `errno` is set
  */
 int clock_gettime(clockid_t clock, struct timespec *ts);
 /** @} */
@@ -71,8 +71,8 @@ struct itimerspec {
  *                      supported
  * @param[out] timer    identifier of the timer
  *
- * @return  0 on success
- * @return  -1 on error, `errno` is set
+ * @retval  0 on success
+ * @retval  -1 on error, `errno` is set
  */
 int timer_create(clockid_t clock, struct sigevent *sevp, timer_t *timer);
 
@@ -84,8 +84,8 @@ int timer_create(clockid_t clock, struct sigevent *sevp, timer_t *timer);
  * @param[in]  value    new period and expiration
  * @param[out] old      previous period and expiration, may be `NULL`
  *
- * @return  0 on success
- * @return  -1 on error, `errno` is set
+ * @retval  0 on success
+ * @retval  -1 on error, `errno` is set
  */
 int timer_settime(timer_t timer, int flags, const struct itimerspec *value,
                   struct itimerspec *old);
@@ -95,8 +95,8 @@ int timer_settime(timer_t timer, int flags, const struct itimerspec *value,
  *
  * @param[in]  timer    timer to stop
  *
- * @return  0 on success
- * @return  -1 on error, `errno` is set
+ * @retval  0 on success
+ * @retval  -1 on error, `errno` is set
  */
 int timer_delete(timer_t timer);
 /** @} */
