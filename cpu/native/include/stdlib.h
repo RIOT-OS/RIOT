@@ -14,14 +14,19 @@
 
 #ifdef __APPLE__
 #  include <AvailabilityMacros.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __APPLE__
 #  if !defined(MAC_OS_X_VERSION_10_7) && !defined(NATIVE_STDLIB_DARWIN)
 #    define NATIVE_STDLIB_DARWIN 1  /**< implemented in string_darwin.c */
-#    ifdef __cplusplus
-extern "C" {
-#    endif
 void arc4random_buf(void *buf, size_t nbytes);
-#    ifdef __cplusplus
-}
-#    endif
 #  endif
+#endif
+
+#ifdef __cplusplus
+}
 #endif

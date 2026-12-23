@@ -13,24 +13,23 @@
 #include_next <string.h>
 
 #ifdef __APPLE__
-#  ifdef __cplusplus
-extern "C" {
-#  endif
-void explicit_bzero(void *buf, size_t len);
-#  ifdef __cplusplus
-}
-#  endif
-
 #  include <AvailabilityMacros.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __APPLE__
+void explicit_bzero(void *buf, size_t len);
+
 #  if !defined(MAC_OS_X_VERSION_10_7) && !defined(NATIVE_STRING_DARWIN)
 #    define NATIVE_STRING_DARWIN 1  /**< implemented in string_darwin.c */
-#    ifdef __cplusplus
-extern "C" {
-#    endif
 size_t strnlen(const char *s, size_t maxlen);
 char *strndup(const char *s, size_t n);
-#    ifdef __cplusplus
-}
-#    endif
 #  endif
+#endif
+
+#ifdef __cplusplus
+}
 #endif
