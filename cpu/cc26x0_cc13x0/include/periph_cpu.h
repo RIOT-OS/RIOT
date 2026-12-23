@@ -21,7 +21,11 @@
 extern "C" {
 #endif
 
-// Empty, but makes linter happy
+/**
+ * @brief   Ticks that an alarm has to be ahead, the event of a nearer one can
+ *          be lost (SWCU117I section 14.2.3.1)
+ */
+#define RTT_MIN_OFFSET      (4U)
 
 #ifdef __cplusplus
 }
