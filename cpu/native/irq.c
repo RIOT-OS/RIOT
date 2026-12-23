@@ -34,7 +34,7 @@
 
 volatile bool _native_interrupts_enabled = false;
 volatile int _native_in_isr;
-#ifndef __APPLE__
+#ifndef NATIVE_TLS_COMPAT
 __thread volatile int _native_pending_syscalls;
 #endif
 

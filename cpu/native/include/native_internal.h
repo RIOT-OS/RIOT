@@ -56,6 +56,9 @@ extern "C" {
 #endif
 
 #include "syscalls.h"
+#ifdef __APPLE__
+#  include "native_tls_compat.h"
+#endif
 
 /* MARK: - Internal native CPU API */
 /**
@@ -163,29 +166,11 @@ void _native_isr_run(bool in_signal_handler);
  * @brief Number of currently pending system calls of the calling host thread
  * @private
  */
-#ifndef __APPLE__
+#ifndef NATIVE_TLS_COMPAT
 extern __thread volatile int _native_pending_syscalls;
-#else
-#  define _native_pending_syscalls (_native_tls()->pending_syscalls)
+#endif
 
-/**
- * @brief State of a host thread
- *
- * Old Darwin versions have no native thread local storage. The emulation by GCC
- * calls malloc(), which is overridden by RIOT and needs this state itself.
- */
-typedef struct {
-    volatile int pending_syscalls;  /**< pending system calls */
-    unsigned host_calls;            /**< host thread management calls in progress */
-    void *self;                     /**< native thread, NULL for the main host thread */
-    bool exited;                    /**< only running host libc exit code */
-} native_tls_t;
-
-/**
- * @brief Get the state of the calling host thread
- */
-native_tls_t *_native_tls(void);
-
+#ifdef __APPLE__
 /**
  * @brief Signal telling the CPU owner to look for pending signals
  */

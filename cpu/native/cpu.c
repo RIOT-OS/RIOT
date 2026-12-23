@@ -91,7 +91,7 @@ typedef struct {
     void *stack;                    /**< stack for the host thread */
     size_t stack_size;              /**< size of @ref stack */
     bool started;                   /**< host thread has been created */
-#ifdef __APPLE__
+#ifdef NATIVE_TLS_COMPAT
     native_tls_t tls;               /**< replacement for thread local variables */
 #endif
 } native_thread_t;
@@ -113,30 +113,14 @@ static int (*real_pthread_attr_setstack)(pthread_attr_t *attr, void *stackaddr,
                                          size_t stacksize);
 static int (*real_pthread_attr_destroy)(pthread_attr_t *attr);
 #ifdef __APPLE__
-static int (*real_pthread_key_create)(pthread_key_t *key, void (*destructor)(void *));
-static int (*real_pthread_setspecific)(pthread_key_t key, const void *value);
-static void *(*real_pthread_getspecific)(pthread_key_t key);
 static int (*real_pthread_kill)(pthread_t thread, int sig);
 #endif
 /** @} */
 
-#ifdef __APPLE__
-static pthread_key_t _tls_key;
-static bool _tls_ready;
-static native_tls_t _tls_main;
-
-native_tls_t *_native_tls(void)
-{
-    /* malloc() already gets here before native_cpu_init() */
-    native_tls_t *tls = _tls_ready ? real_pthread_getspecific(_tls_key) : NULL;
-    return tls ? tls : &_tls_main;
-}
-#endif
-
 /**
  * @brief   Host thread of the calling host thread, NULL for the main host thread
  */
-#ifndef __APPLE__
+#ifndef NATIVE_TLS_COMPAT
 static __thread native_thread_t *_self;
 #else
 #  define _self (*(native_thread_t **)&_native_tls()->self)
@@ -222,7 +206,7 @@ __attribute__((noreturn)) static void _receive_signals(void)
  * modified concurrently, and allocations of the new CPU owner would wrongly be
  * treated as host internal.
  */
-#ifndef __APPLE__
+#ifndef NATIVE_TLS_COMPAT
 static __thread unsigned _host_calls;
 #else
 #  define _host_calls (_native_tls()->host_calls)
@@ -232,7 +216,7 @@ static __thread unsigned _host_calls;
  * @brief   The calling host thread has left its RIOT thread and is only
  *          running host libc exit code
  */
-#ifndef __APPLE__
+#ifndef NATIVE_TLS_COMPAT
 static __thread bool _exited;
 #else
 #  define _exited (_native_tls()->exited)
@@ -494,9 +478,6 @@ void native_cpu_init(void)
         { (void **)&real_pthread_attr_setstack, "pthread_attr_setstack" },
         { (void **)&real_pthread_attr_destroy, "pthread_attr_destroy" },
 #ifdef __APPLE__
-        { (void **)&real_pthread_key_create, "pthread_key_create" },
-        { (void **)&real_pthread_setspecific, "pthread_setspecific" },
-        { (void **)&real_pthread_getspecific, "pthread_getspecific" },
         { (void **)&real_pthread_kill, "pthread_kill" },
 #endif
     };
@@ -522,11 +503,8 @@ void native_cpu_init(void)
         *lookups[i].fn = fn;
     }
 
-#ifdef __APPLE__
-    if (real_pthread_key_create(&_tls_key, NULL) != 0) {
-        errx(EXIT_FAILURE, "native_cpu_init: pthread_key_create() failed");
-    }
-    _tls_ready = true;
+#ifdef NATIVE_TLS_COMPAT
+    _native_tls_init();
 #endif
 
     DEBUG_CPU("RIOT native cpu initialized.\n");
@@ -557,10 +535,8 @@ static void *_thread_entry(void *arg)
 {
     native_thread_t *self = arg;
 
-#ifdef __APPLE__
-    if (real_pthread_setspecific(_tls_key, &self->tls) != 0) {
-        errx(EXIT_FAILURE, "native: pthread_setspecific() failed");
-    }
+#ifdef NATIVE_TLS_COMPAT
+    _native_tls_set(&self->tls);
 #endif
 
     /* the host thread starts out as CPU owner */
