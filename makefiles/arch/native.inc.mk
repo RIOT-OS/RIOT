@@ -137,8 +137,11 @@ all-valgrind: NATIVEINCLUDES += $(shell pkg-config valgrind --cflags)
 all-gprof: CFLAGS += -pg
 all-gprof: LINKFLAGS += -pg
 
-CFLAGS_ASAN += -fsanitize=address -fno-omit-frame-pointer -DNATIVE_MEMORY
-LINKFLAGS_ASAN += -fsanitize=address -fno-omit-frame-pointer
+# not supported by GCC on PowerPC Macs
+ifneq ($(OS) $(OS_ARCH),Darwin Power)
+  CFLAGS_ASAN += -fsanitize=address -fno-omit-frame-pointer -DNATIVE_MEMORY
+  LINKFLAGS_ASAN += -fsanitize=address -fno-omit-frame-pointer
+endif
 all-asan: CFLAGS += $(CFLAGS_ASAN)
 all-asan: LINKFLAGS += $(LINKFLAGS_ASAN)
 all-asan: export AFL_USE_ASAN=1
