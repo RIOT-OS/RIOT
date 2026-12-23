@@ -40,14 +40,15 @@ The sub-GHz radio is supported by the @ref cpu_cc26x2_cc13x2_rf driver, which
 implements the MR-FSK PHY of IEEE 802.15.4g. Applications that use
 `netdev_default` get a network interface for it.
 
-The default frequency band is 863 MHz (Europe), with the channel plan and the
-operating mode that RIOT's AT86RF215 driver uses, for compatibility with it.
-The plan of the standard, the other bands, the channel spacing and the
-operating modes are described in the documentation of the driver.
+The default frequency band is 863 MHz (Europe), with the channel plan that
+RIOT's AT86RF215 driver uses, for compatibility with it. The plan of IEEE Std
+802.15.4-2024, the other bands, the channel spacing and the operating modes are
+described in the documentation of the driver.
 
 The driver uses the sub-GHz path of the on-board RF switch with the standard
 PA, which gives up to 13 dBm, or 14 dBm in a build with
-`CONFIG_CC26XX_CC13XX_FORCE_VDDR_HH`. The 2.4 GHz band is not supported yet.
+`CONFIG_CC26XX_CC13XX_FORCE_VDDR_HH` that also updates the CCFG
+(`CONFIG_CC26XX_CC13XX_UPDATE_CCFG`). The 2.4 GHz band is not supported yet.
 
 The two variants of the board differ in their 20 dBm PA, so the build has to
 know which one it is for. `BOARD_VERSION` selects it, `p1` for the
