@@ -26,3 +26,4 @@ config GNRC_PKTBUF_SIZE
 
 source "$(RIOTCPU)/msp430/kconfigs/x1xx/Kconfig"
 source "$(RIOTCPU)/msp430/kconfigs/f2xx_g2xx/Kconfig"
+source "$(RIOTCPU)/msp430/kconfigs/fr5xx_fr6xx/Kconfig"

@@ -1,0 +1,27 @@
+From a1e79ca128566358140d88bc15fe4ab62421f5d949969b85a37bf930968bfebe Mon Sep 17 00:00:00 2001
+From: crasbe <crasbe@gmail.com>
+Date: Tue, 22 Dec 2026 02:24:35 +0100
+Subject: [PATCH] msp430fr5994.h: remove the RTC_C MIN bitmask
+
+The RTC_C minutes bitmask MIN conflicts with the MIN() macro of RIOT's
+macros/utils.h. RIOT does not use the bitmask, and the identical MIN_L
+is still available if needed.
+---
+ include/msp430fr5994.h | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/include/msp430fr5994.h b/include/msp430fr5994.h
+index 8bce5dc6..d360835c 100644
+--- a/include/msp430fr5994.h
++++ b/include/msp430fr5994.h
+@@ -8149,7 +8149,6 @@ sfr_b(RTCCNT4);                               /* The RTCCNT4 register is the cou
+ #define CENTURYHIGHDIGIT2_H              (0x0040)
+ 
+ /* RTCAMINHR Control Bits */
+-#define MIN                              (0x003f)        /* Minutes (0 to 59) */
+ #define MIN_L                            (0x003f)
+ #define MIN0                             (0x0001)        /* Minutes (0 to 59) */
+ #define MIN0_L                           (0x0001)
+-- 
+2.34.1
+

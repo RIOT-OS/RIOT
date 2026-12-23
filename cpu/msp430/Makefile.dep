@@ -13,5 +13,13 @@ ifneq (,$(filter periph_gpio,$(USEMODULE)))
   FEATURES_REQUIRED += periph_gpio_ll
 endif
 
+ifeq (msp430_fr5xx_fr6xx,$(CPU_FAM))
+  # The UART driver uses periph_gpio and msp430_gpio_set_function(), which
+  # is implemented as part of periph_gpio_ll (pulled in by periph_gpio)
+  ifneq (,$(filter periph_uart,$(USEMODULE)))
+    FEATURES_REQUIRED += periph_gpio
+  endif
+endif
+
 # Make calls to malloc and friends thread-safe
 USEMODULE += malloc_thread_safe

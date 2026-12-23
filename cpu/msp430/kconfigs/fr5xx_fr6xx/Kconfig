@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Technische Universität Hamburg
+# SPDX-License-Identifier: LGPL-2.1-only
+
+config CPU_FAM_MSP430_FR5XX_FR6XX
+    bool
+    select CPU_MSP430
+
+## CPU Models
+config CPU_MODEL_MSP430FR5994
+    bool
+    select CPU_FAM_MSP430_FR5XX_FR6XX
+
+## Common CPU symbols
+config CPU_FAM
+    default "msp430_fr5xx_fr6xx" if CPU_FAM_MSP430_FR5XX_FR6XX
+
+config CPU_MODEL
+    default "msp430fr5994" if CPU_MODEL_MSP430FR5994
