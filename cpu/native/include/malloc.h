@@ -16,14 +16,19 @@
 /* Don't include stdlib.h, it defines the types of the host's pthread.h, which
  * conflict with those of the module pthread */
 #  include <stddef.h>
-#  ifdef __cplusplus
+#endif
+
+#ifdef __cplusplus
 extern "C" {
-#  endif
+#endif
+
+#ifdef __APPLE__
 void *malloc(size_t size);
 void *calloc(size_t nmemb, size_t size);
 void *realloc(void *ptr, size_t size);
 void free(void *ptr);
-#  ifdef __cplusplus
+#endif
+
+#ifdef __cplusplus
 }
-#  endif
 #endif
