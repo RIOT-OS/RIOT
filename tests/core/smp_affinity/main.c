@@ -24,7 +24,13 @@
 #include "thread.h"
 #include "ztimer.h"
 
+/* number of times main moves to the next core while all cores are busy */
+#ifndef MIGRATIONS
+#  define MIGRATIONS    (10000U)
+#endif
+
 static char _stack[THREAD_STACKSIZE_DEFAULT];
+static char _yielder_stacks[SMP_CORE_NUMOF][THREAD_STACKSIZE_DEFAULT];
 static atomic_uint _worker_cores;
 static atomic_bool _stop;
 static bool _ok = true;
@@ -43,6 +49,48 @@ static void *_worker(void *arg)
         atomic_fetch_or(&_worker_cores, 1U << sched_cpu_id());
     }
     return NULL;
+}
+
+/* keeps running the scheduler on the core it is pinned to */
+static void *_yielder(void *arg)
+{
+    (void)arg;
+    while (!atomic_load(&_stop)) {
+        thread_yield();
+    }
+    /* don't exit: the stack usage would be printed in parallel to main */
+    thread_sleep();
+    return NULL;
+}
+
+/* Move main between the cores while the scheduler keeps running on all of them:
+ * the new core must not select main before the old core has switched away from
+ * it, main would run on both cores otherwise. */
+static bool _migrate_under_load(void)
+{
+    kernel_pid_t me = thread_getpid();
+    bool ok = true;
+
+    atomic_store(&_stop, false);
+    for (unsigned core = 0; core < SMP_CORE_NUMOF; core++) {
+        kernel_pid_t pid = thread_create(_yielder_stacks[core],
+                                         sizeof(_yielder_stacks[core]),
+                                         THREAD_PRIORITY_MAIN + 1,
+                                         THREAD_CREATE_SLEEPING, _yielder, NULL,
+                                         "yielder");
+        thread_set_affinity(pid, 1U << core);
+        thread_wakeup(pid);
+    }
+
+    for (unsigned i = 1; i <= MIGRATIONS; i++) {
+        unsigned core = i % SMP_CORE_NUMOF;
+        ok &= (thread_set_affinity(me, 1U << core) == 0)
+              && (sched_cpu_id() == core);
+    }
+
+    ok &= (thread_set_affinity(me, 1) == 0) && (sched_cpu_id() == 0);
+    atomic_store(&_stop, true);
+    return ok;
 }
 
 int main(void)
@@ -99,6 +147,9 @@ int main(void)
     _check("worker runs with all cores allowed", atomic_load(&_worker_cores) != 0);
 
     atomic_store(&_stop, true);
+    ztimer_sleep(ZTIMER_MSEC, 10);
+
+    _check("main moved between busy cores", _migrate_under_load());
 
     puts(_ok ? "TEST PASSED" : "TEST FAILED");
     return 0;
