@@ -1,4 +1,15 @@
-# Nix build environment support.
+# Run make inside a Nix development shell
+#
+# With BUILD_IN_NIX=1, nothing is built on the host. Make only selects the
+# development shell that contains the toolchain for BOARD and starts itself again
+# inside of that shell, with the same goals, options and variables:
+# 
+# `nix develop` changes the environment, but does not isolate it from the host.
+# So unlike with BUILD_IN_DOCKER, all goals run inside the shell, including those
+# that access the hardware such as `flash`, `term` or `test`.
+# Makefile.include includes this file instead of its own body.
+#
+# The shells are defined in `flake.nix` and selected in `nix-env.inc.mk`.W
 
 ifeq (1,$(BUILD_IN_NIX))
   ifeq (1,$(BUILD_IN_DOCKER))
@@ -19,75 +30,29 @@ ifeq (,$(BOARDDIR))
   $(error The specified board $(BOARD) does not exist.)
 endif
 
+# Defines the CPU, which determines the shell
 include $(RIOTBASE)/Makefile.features
-
-_NIX_ENV_BY_CPU_arm7tdmi_gba := gba
-_NIX_ENV_BY_CPU_atxmega := avr
-_NIX_ENV_BY_CPU_cc2538 := cc2538
-_NIX_ENV_BY_CPU_kinetis := kinetis
-_NIX_ENV_BY_CPU_lpc1768 := lpc
-_NIX_ENV_BY_CPU_lpc23xx := lpc
-_NIX_ENV_BY_CPU_msp430 := msp430
-_NIX_ENV_BY_CPU_native := native
-_NIX_ENV_BY_CPU_rp2350_arm := rp-pico
-_NIX_ENV_BY_CPU_rp2350_riscv := rp-pico
-_NIX_ENV_BY_CPU_rpx0xx := rp-pico
-_NIX_ENV_BY_CPU_stm32 := stm32
-
-_NIX_ENV_BY_ARCH_armv4t := arm
-_NIX_ENV_BY_ARCH_armv6m := arm
-_NIX_ENV_BY_ARCH_armv7m := arm
-_NIX_ENV_BY_ARCH_armv8m := arm
-_NIX_ENV_BY_ARCH_msp430 := msp430
-_NIX_ENV_BY_ARCH_rv32 := riscv
-_NIX_ENV_BY_ARCH_rv64 := riscv
-_NIX_ENV_BY_ARCH_xtensa := esp
-
-ifneq (,$(_NIX_ENV_BY_CPU_$(CPU)))
-  _NIX_ENV_DEFAULT := $(_NIX_ENV_BY_CPU_$(CPU))
-else ifneq (,$(filter atmega%,$(CPU)))
-  _NIX_ENV_DEFAULT := avr
-else ifneq (,$(filter cc26%,$(CPU)))
-  _NIX_ENV_DEFAULT := cc26xx
-else ifneq (,$(filter esp%,$(CPU)))
-  _NIX_ENV_DEFAULT := esp
-else ifneq (,$(filter nrf%,$(CPU)))
-  _NIX_ENV_DEFAULT := nrf
-else ifneq (,$(filter sam%,$(CPU)))
-  _NIX_ENV_DEFAULT := sam
-else ifneq (,$(_NIX_ENV_BY_ARCH_$(CPU_ARCH)))
-  _NIX_ENV_DEFAULT := $(_NIX_ENV_BY_ARCH_$(CPU_ARCH))
-else
-  _NIX_ENV_DEFAULT :=
-endif
-
-# QEMU is only part of the full default shell.
-ifeq (1-qemu,$(EMULATE)-$(RIOT_EMULATOR))
-  _NIX_ENV_DEFAULT := default
-endif
-
-ifeq (,$(NIX_ENV))
-  ifeq (,$(_NIX_ENV_DEFAULT))
-    $(error Unknown Nix shell for CPU '$(CPU)' (CPU_ARCH='$(CPU_ARCH)'). Add a mapping here or set NIX_ENV explicitly)
-  endif
-  NIX_ENV := $(_NIX_ENV_DEFAULT)
-endif
+include $(RIOTMAKE)/nix-env.inc.mk
 
 .PHONY: ..in-nix-shell info-nix-env
 
-# Command-line variable assignments are propagated through MAKEFLAGS.
+# Without any goals, the make inside the shell runs its default goal
 NIX_WRAPPED_GOALS := $(filter-out ..in-nix-shell info-nix-env,$(MAKECMDGOALS))
-NIX_MAKE_JOBS := $(filter -j%,$(MAKEFLAGS))
-NIX_INNER_MAKEFLAGS := $(filter-out -j% --jobserver-% BUILD_IN_NIX=% INSIDE_NIX=%,$(MAKEFLAGS))
 
 ifeq (1,$(NIX_WRAP))
   .NOTPARALLEL:
-  ifeq (,$(NIX_WRAPPED_GOALS))
-    .DEFAULT_GOAL := ..in-nix-shell
-  else
-    $(foreach goal,$(NIX_WRAPPED_GOALS),$(eval $(goal): ..in-nix-shell ; @:))
-    .DEFAULT_GOAL := $(firstword $(NIX_WRAPPED_GOALS))
-  endif
+  .DEFAULT_GOAL := ..in-nix-shell
+
+  # Entering the shell once takes care of all goals, there is nothing left to do
+  # for the individual goals and their prerequisites on the host.
+  $(NIX_WRAPPED_GOALS): ..in-nix-shell
+  %:: ; @:
+
+  # Applications can define rules after including Makefile.include. The make inside
+  # the shell runs them, so turn their recipes into silent no-ops on the host.
+  ..in-nix-shell info-nix-env: SHELL := $(SHELL)
+  SHELL := true
+  .SILENT:
 endif
 
 info-nix-env:
@@ -98,13 +63,12 @@ info-nix-env:
 	@echo "INSIDE_NIX: $(INSIDE_NIX)"
 	@echo "NIX_WRAP: $(NIX_WRAP)"
 
+# Options and command line variables are passed on by $(MAKE) via MAKEFLAGS
 ..in-nix-shell:
-	@command -v $(NIX) >/dev/null 2>&1 || { \
-		echo "BUILD_IN_NIX=1 but '$(NIX)' was not found in PATH."; \
+	@command -v $(firstword $(NIX)) >/dev/null 2>&1 || { \
+		$(call sh_echoerr,("BUILD_IN_NIX=1 but \"$(firstword $(NIX))\" was not found in PATH.")); \
 		exit 1; \
 	}
-	@$(COLOR_ECHO) '$(COLOR_GREEN)Launching Nix shell "$(NIX_ENV)" for "$(if $(NIX_WRAPPED_GOALS),$(NIX_WRAPPED_GOALS),default goal)".$(COLOR_RESET)'
-	@env MAKEFLAGS="$(subst ','\'',$(NIX_INNER_MAKEFLAGS))" \
-		$(NIX) develop $(NIX_DEVELOP_FLAGS) '$(NIX_FLAKE)#$(NIX_ENV)' --command \
-		$(MAKE) $(NIX_MAKE_JOBS) BUILD_IN_NIX=0 INSIDE_NIX=1 NIX_ENV='$(NIX_ENV)' \
-		$(NIX_WRAPPED_GOALS)
+	@$(call sh_echogreen,("Launching Nix shell \"$(NIX_ENV)\" for \"$(or $(NIX_WRAPPED_GOALS),default goal)\"."))
+	@$(NIX) develop $(NIX_DEVELOP_FLAGS) '$(NIX_FLAKE)#$(NIX_ENV)' --command \
+		$(MAKE) BUILD_IN_NIX=0 INSIDE_NIX=1 $(NIX_WRAPPED_GOALS)
