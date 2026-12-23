@@ -863,14 +863,19 @@ static void _cca_done(ieee802154_dev_t *dev)
 }
 
 /*
- * Handler of the RF_CPE0 interrupt. It uses two of the CPE interrupts of the
- * proprietary mode ([TRM] 25.10.3 and Table 25-181):
+ * Handler of the RF_CPE0 interrupt. It uses three of the CPE interrupts of
+ * the proprietary mode ([TRM] 25.10.3 and Table 25-181):
  *
  * - RX_ENTRY_DONE (bit 23): an entry of the RX queue changed its state to
  *   Finished. For a general data entry this happens after a frame is fully
  *   received, unless the frame is automatically flushed ([TRM] 25.10.4.1).
  *   It is enabled once the RF Core has booted, see
  *   cc26x2_cc13x2_rf_confirm_on(), and stays enabled.
+ * - RX_BUF_FULL (bit 22): a frame could not be stored for lack of a free RX
+ *   entry ([TRM] Table 25-185). The receive command ends by itself after it,
+ *   with PROP_ERROR_RXBUF ([TRM] Table 25-186). Measured: the command ends
+ *   about 20 us after the flag, and a frame with a CRC error causes neither
+ *   of them. It is enabled like RX_ENTRY_DONE.
  * - LAST_COMMAND_DONE (bit 1): a radio operation command, or the last one of
  *   a chain, has ended ([TRM] 25.3.2.5). It is only enabled while a TX or
  *   a CCA is pending, or while RX is stopping.
@@ -908,6 +913,17 @@ void cc26x2_cc13x2_rfc_isr(void)
         if (_tx_state != TX_STATE_TX) {
             _handle_rx(dev);
         }
+    }
+
+    if ((RFC_DBELL->RFCPEIFG & CPE_IRQ_RX_BUF_FULL) &&
+        (RFC_DBELL->RFCPEIEN & CPE_IRQ_RX_BUF_FULL)) {
+        RFC_DBELL_NONBUF->RFCPEIFG = ~CPE_IRQ_RX_BUF_FULL;
+        /* The receive command is about to end, this waits until it has.
+         * Nobody else starts RX again if the frames in the entries were not
+         * for this node: the upper layer does not hear of them. Those entries
+         * are free by now. */
+        _rx_abort();
+        _restore_rx();
     }
 
     if ((RFC_DBELL->RFCPEIFG & CPE_IRQ_LAST_COMMAND_DONE) &&

@@ -251,9 +251,10 @@ int cc26x2_cc13x2_rf_confirm_on(void)
             return -EAGAIN;
         }
         cc26x2_cc13x2_rfc_finish_on(rf_patch_cpe_prop);
-        /* from now on a received frame raises an interrupt, also after a
-         * failed setup that a later channel change fixes */
-        RFC_DBELL_NONBUF->RFCPEIEN |= CPE_IRQ_RX_ENTRY_DONE;
+        /* from now on a received frame raises an interrupt, and so does one
+         * without a free entry, also after a failed setup that a later
+         * channel change fixes */
+        RFC_DBELL_NONBUF->RFCPEIEN |= CPE_IRQ_RX_ENTRY_DONE | CPE_IRQ_RX_BUF_FULL;
 
         /* a command should be submitted with its status set to IDLE
          * ([TRM] 25.3.2.2) */
@@ -395,10 +396,13 @@ static bool _rx_is_on(void)
  * may be running.
  *
  * An entry that is Finished is left out: it holds a frame that waits to be
- * read, or one the interrupt handler has not looked at yet. The RF Core
- * therefore never comes across one of them, which would end the receive
- * command with PROP_ERROR_RXBUF ([TRM] Table 25-186). Any other entry is
+ * read, or one the interrupt handler has not looked at yet. Any other entry is
  * free, whatever state a command that was stopped or aborted left it in.
+ *
+ * The RF Core uses the entries in turn. If it comes back to one that still
+ * holds a frame, the receive command ends with PROP_ERROR_RXBUF ([TRM] Table
+ * 25-186). RX is then started again with the entries that are free, from the
+ * interrupt RX_BUF_FULL.
  */
 static int _rx_ring_build(void)
 {
