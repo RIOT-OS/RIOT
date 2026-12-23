@@ -11,8 +11,7 @@
  * @{
  *
  * @file
- * @brief           CC26x2/CC13x2 RF Core: power, commands and data queue,
- *                  shared by the two radio drivers
+ * @brief           CC26x2/CC13x2 RF Core: power, commands and interrupts
  *
  * @author          Jean Pierre Dudey <jeandudey@hotmail.com>
  * @author          Luis A. Ruiz <luisan00@hotmail.com>
@@ -41,6 +40,8 @@ void cc26x2_cc13x2_rfc_request_on(void);
  * @brief   Check whether the RF Core has booted
  *
  * @pre     @ref cc26x2_cc13x2_rfc_request_on was called.
+ *
+ * @note    The flag of the boot is cleared: 0 is returned only once.
  *
  * @retval  0 if the RF Core has booted
  * @retval  -EAGAIN if it is still booting
@@ -79,8 +80,8 @@ void cc26x2_cc13x2_rfc_power_off(void);
 /**
  * @brief   Send a command to the RF Core and wait until it has taken it
  *
- * For a radio operation command this is not the end of the command, only
- * its start: see @ref cc26x2_cc13x2_rfc_confirm_execute.
+ * A radio operation command has only been accepted then, its end comes later:
+ * see @ref cc26x2_cc13x2_rfc_confirm_execute.
  *
  * @param[in]   cmd     pointer to the command structure, 32-bit aligned, or a
  *                      direct command built with RFC_CMDR_DIR_CMD()
@@ -98,6 +99,8 @@ uint32_t cc26x2_cc13x2_rfc_request_execute(uintptr_t cmd);
  *
  * @note    This only tells that the command has ended (LAST_COMMAND_DONE).
  *          How it ended is in the `status` field of the command structure.
+ * @note    The flag is cleared: 0 is returned only once for a command. A flag
+ *          that an earlier command left raised also gives 0.
  *
  * @retval  0 if the command has ended, with or without error
  * @retval  -EAGAIN if it has not ended yet

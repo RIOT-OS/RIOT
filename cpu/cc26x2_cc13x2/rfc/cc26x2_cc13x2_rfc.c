@@ -71,8 +71,10 @@
  *   cc26x2_cc13x2_rfc_finish_on().
  * - [SDK] enables BOOT_DONE in RFCPEIEN and continues from the RF_CPE0
  *   interrupt. This driver polls RFCPEIFG in cc26x2_cc13x2_rfc_confirm_on().
- * - [SDK] always starts from a powered-off RF Core domain. This driver may
- *   find it on, see below.
+ * - [SDK] does step 4 before step 3. This driver also clears the flags in
+ *   step 3, so the CPE must not have started yet.
+ * - [SDK] does not check whether the RF Core domain is on already. This driver
+ *   may find it on, see below.
  */
 void cc26x2_cc13x2_rfc_request_on(void)
 {
@@ -100,8 +102,7 @@ void cc26x2_cc13x2_rfc_request_on(void)
     /*
      * [SDK] writes RF_Mode::rfMode here. Every RF_MODE_* value of this family
      * is 0x00 in driverlib (rf_mailbox.h), so 0 is the documented value for
-     * the proprietary mode too. On cc13x0 one of the modes of
-     * PRCM->RFCMODEHWOPT must be written instead.
+     * the proprietary mode too.
      */
     PRCM->RFCMODESEL = 0;
 
@@ -202,8 +203,8 @@ void cc26x2_cc13x2_rfc_finish_on(void (* cpe_patch_fn)(void))
 
     /*
      * The CPE patch is applied after BOOT_DONE and before any command, as
-     * RF_applyRfCorePatch(RF_PHY_BOOTUP_MODE) does in [SDK]. The PHYs of the
-     * two radio drivers need no MCE or RFE patch.
+     * RF_applyRfCorePatch(RF_PHY_BOOTUP_MODE) does in [SDK]. The PHY of the
+     * sub-GHz driver needs no MCE or RFE patch.
      *
      * TI's patch functions copy the patch image only the first time they
      * are called after a reset of the MCU, and set the patch table every
@@ -225,8 +226,8 @@ void cc26x2_cc13x2_rfc_finish_on(void (* cpe_patch_fn)(void))
 
 /*
  * RF Core power-down, after the radio commands that prepare it (see
- * cc26x2_cc13x2_rf_off()). [SDK] does the same at the end of
- * RF_corePowerDown() and in the power state machine after it:
+ * cc26x2_cc13x2_rf_off()). [SDK] does the same in RF_corePowerDown() and in
+ * the power state machine after it:
  *
  * 1. Disable every CPE and hardware interrupt of the RF Core
  *    (RFCCpeIntDisable(~0), RFCHwIntDisable(~0)). Their flags are lost with
@@ -266,8 +267,9 @@ void cc26x2_cc13x2_rfc_power_off(void)
  *   before that.
  *
  * CMDR takes a pointer to a command structure, 32-bit aligned, or a direct
- * command: ID in bits 31-16, optional parameter in bits 15-8 and 01 in the
- * two LSBs ([TRM] Figures 25-3 and 25-4).
+ * command: ID in bits 31-16, optional parameter in bits 15-8 or 15-2 and 01
+ * in the two LSBs ([TRM] Figures 25-3 and 25-4). [TRM] 25.3.2.1 also allows
+ * 10 there, which neither [SDK] nor this driver uses.
  *
  * The result is in the low byte of CMDSTA ([TRM] Table 25-2). 0x01 (Done)
  * means "finished" for an immediate or direct command, but only "accepted"
@@ -277,7 +279,7 @@ void cc26x2_cc13x2_rfc_power_off(void)
  */
 uint32_t cc26x2_cc13x2_rfc_request_execute(uintptr_t cmd)
 {
-    assert((cmd & 3) == 0 || (cmd & 0x00000001));
+    assert((cmd & 3) <= 1);
 
     unsigned key = irq_disable();
     /* Wait until the doorbell becomes available */
@@ -287,7 +289,7 @@ uint32_t cc26x2_cc13x2_rfc_request_execute(uintptr_t cmd)
     /* Submit the command to the CM0 through the doorbell */
     RFC_DBELL->CMDR = cmd;
 
-    /* Wait until the CM0 starts to parse the command */
+    /* Wait until the CM0 has parsed the command */
     while (!RFC_DBELL->RFACKIFG) {}
     RFC_DBELL->RFACKIFG = 0;
 
@@ -324,8 +326,9 @@ int cc26x2_cc13x2_rfc_confirm_execute(void)
  *   proprietary ones ([TRM] 25.3.3.2.2, Table 25-186). At 50 kbit/s a frame
  *   can take hundreds of milliseconds, too long to wait for here. Sent by
  *   cc26x2_cc13x2_rfc_stop_cmd().
- * - CMD_ABORT (0x0401) ends it as soon as possible, with DONE_ABORT
- *   ([TRM] 25.3.3.2.1). Sent by cc26x2_cc13x2_rfc_abort_cmd().
+ * - CMD_ABORT (0x0401) ends it as soon as possible, with the aborted status
+ *   of the command, PROP_DONE_ABORT for the proprietary ones ([TRM]
+ *   25.3.3.2.1, Table 25-182). Sent by cc26x2_cc13x2_rfc_abort_cmd().
  *
  * For both commands CMDSTA is Done in all cases and "may be updated before
  * the radio operation ends". Until the operation has really ended a new radio
