@@ -195,54 +195,53 @@ static thread_t *_smp_tie(unsigned core, thread_t *active, thread_t *pinned,
     return (_tie_take_shared & (1U << core)) ? shared : pinned;
 }
 
-/* Pick the thread to run next on @p core: the head of the highest priority
- * runqueue of the threads pinned to @p core, unless there is a thread with a
- * higher priority in the shared runqueues, that is not running on another
- * core. See _smp_tie() for equal priorities. */
-static thread_t *_smp_pick(unsigned core)
+/* Highest priority thread in runqueue set @p set that is not running on a core
+ * other than @p core. This also matters for the pinned threads: a thread that
+ * was just pinned to @p core keeps running on its old core until that core
+ * handles the context switch request, see sched_set_core_mask(). Its context is
+ * only saved then, so it must not be resumed before. */
+static thread_t *_smp_first(unsigned set, unsigned core)
 {
-    thread_t *active = (thread_t *)_ACTIVE(core);
-    thread_t *pinned = NULL;
-    uint32_t bits = _BITCACHE(core);
+    uint32_t bits = _BITCACHE(set);
 
-    if (bits) {
-        unsigned prio = _get_prio_queue_from_runqueue(bits);
-        pinned = container_of(_RQ(core, prio)->next->next, thread_t, rq_entry);
-    }
-
-    bits = _BITCACHE(SCHED_RUNQ_SHARED);
     while (bits) {
         unsigned prio = _get_prio_queue_from_runqueue(bits);
 
-        if (pinned && (pinned->priority < prio)) {
-            break;
-        }
-
         /* skip the (at most SMP_CORE_NUMOF - 1) threads running elsewhere */
-        clist_node_t *last = _RQ(SCHED_RUNQ_SHARED, prio)->next;
+        clist_node_t *last = _RQ(set, prio)->next;
         clist_node_t *node = last;
         do {
             node = node->next;
             thread_t *thread = container_of(node, thread_t, rq_entry);
             if ((thread->core < 0) || (thread->core == (int)core)) {
-                if (!pinned || (prio < pinned->priority)) {
-                    return thread;
-                }
-                return _smp_tie(core, active, pinned, thread);
+                return thread;
             }
         } while (node != last);
 
         bits &= ~_prio_bit(prio);
     }
 
-    return pinned;
+    return NULL;
 }
 
-/* Make sure the runnable, but not running @p thread gets a core if it has a
- * higher priority than the thread running on one of the cores it may run on.
- * Prefers the core running the lowest priority thread and, among equals, the
- * calling core. The calling core is left to the caller (see sched_switch()),
- * other cores are notified. Must be called with the big kernel lock held. */
+/* Pick the thread to run next on @p core: the highest priority thread pinned
+ * to @p core, unless there is a thread with a higher priority in the shared
+ * runqueues. See _smp_tie() for equal priorities. */
+static thread_t *_smp_pick(unsigned core)
+{
+    thread_t *active = (thread_t *)_ACTIVE(core);
+    thread_t *pinned = _smp_first(core, core);
+    thread_t *shared = _smp_first(SCHED_RUNQ_SHARED, core);
+
+    if (!pinned || !shared) {
+        return pinned ? pinned : shared;
+    }
+    if (pinned->priority != shared->priority) {
+        return (pinned->priority < shared->priority) ? pinned : shared;
+    }
+    return _smp_tie(core, active, pinned, shared);
+}
+
 /* Thread most recently made runnable by each core that was handed to another
  * core, see sched_switch() */
 static thread_t *_dispatched_away[SMP_CORE_NUMOF];
@@ -253,8 +252,12 @@ static thread_t *_dispatched_away[SMP_CORE_NUMOF];
  * in quick succession would all be handed to the same idle core. */
 static uint8_t _dispatched_prio[SMP_CORE_NUMOF];
 
-/* Interrupt the core that should run @p thread, if any. Returns that core, -1
- * if no core runs a thread of lower priority. */
+/* Make sure the runnable, but not running @p thread gets a core if it has a
+ * higher priority than the thread running on one of the cores it may run on.
+ * Prefers the core running the lowest priority thread and, among equals, the
+ * calling core. The calling core is left to the caller (see sched_switch()),
+ * other cores are notified. Must be called with the big kernel lock held.
+ * Returns the selected core, -1 if no core runs a thread of lower priority. */
 static int _smp_dispatch(thread_t *thread)
 {
     unsigned self = sched_cpu_id();
