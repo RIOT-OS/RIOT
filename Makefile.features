@@ -68,6 +68,7 @@ ifneq (,$(filter netif_%,$(FEATURES_PROVIDED)))
   FEATURES_PROVIDED += netif
 endif
 
+# Boards that are supported by QEMU use it as default emulator
 ifneq (,$(filter emulator_qemu,$(FEATURES_PROVIDED)))
   RIOT_EMULATOR ?= qemu
 endif
