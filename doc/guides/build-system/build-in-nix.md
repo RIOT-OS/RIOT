@@ -62,20 +62,20 @@ More details on flakes can be found in the
 Instead of entering a shell manually, set `BUILD_IN_NIX=1`:
 
 ```shell
-BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=rpi-pico
-BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=native64 flash
+BUILD_IN_NIX=1 BOARD=rpi-pico make -C examples/basic/hello-world
+BUILD_IN_NIX=1 BOARD=native64 make -C examples/basic/hello-world flash
 ```
 
 The environment can be overridden explicitly:
 
 ```shell
-BUILD_IN_NIX=1 NIX_ENV=nativeFull make -C examples/basic/hello-world BOARD=native64
+BUILD_IN_NIX=1 NIX_ENV=nativeFull BOARD=native64 make -C examples/basic/hello-world
 ```
 
 Show the selected environment without entering it:
 
 ```shell
-BUILD_IN_NIX=1 make -C examples/basic/hello-world BOARD=rpi-pico info-nix-env
+BUILD_IN_NIX=1 BOARD=rpi-pico make -C examples/basic/hello-world info-nix-env
 ```
 
 Native applications requiring SDL2 (such as LVGL or SDL-backed U8g2/Ucglib
@@ -104,7 +104,6 @@ nix develop .#static-test  # static tests only
 [...]
 nix flake show             # list all environments
 ```
-
 
 ## Building
 
@@ -163,4 +162,5 @@ nix flake check
   GDB for ESP8266 debugging.
 - The picolibc variants built into riotdocker are not part of the Nix shell.
   picolibc is blacklisted inside the Nix environment, so applications that
-  only use it optionally fall back to newlib.
+  only use it optionally fall back to newlib. Use the Docker image for
+  applications that require picolibc.
