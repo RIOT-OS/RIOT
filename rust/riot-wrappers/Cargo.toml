@@ -3,7 +3,7 @@ name = "riot-wrappers"
 version = "0.9.2"
 authors = ["Christian Amsüss <chrysn@fsfe.org>"]
 edition = "2021"
-rust-version = "1.79.0"
+rust-version = "1.81.0"
 
 description = "Rust API wrappers for the RIOT operating system"
 documentation = "https://doc.riot-os.org/rustdoc/latest/riot_wrappers/"
