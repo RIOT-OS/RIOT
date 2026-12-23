@@ -249,6 +249,22 @@ static inline unsigned may_be_zero(unsigned n)
     return n;
 }
 
+/**
+ * @brief   Intentionally loop forever without doing anything
+ *
+ * Use this instead of an empty `while (1) {}`, e.g. to wait for a reset that
+ * was just triggered, or when there is nothing sensible left to do.
+ *
+ * @note    This does not disable interrupts. If they are enabled, ISRs and
+ *          threads with a higher priority will still run.
+ */
+static inline __attribute__((always_inline)) NORETURN void loop_forever(void)
+{
+    while (1) {
+        __asm__ volatile ("");
+    }
+}
+
 #ifdef __cplusplus
 }
 #endif
