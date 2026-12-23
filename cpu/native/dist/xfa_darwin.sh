@@ -17,6 +17,14 @@ order_file=$1
 flags_file=$2
 shift 2
 
+# Run nm without its message about object files that have no symbols, which is
+# "no name list" or "no symbols" depending on the version. Keep all other errors.
+list_symbols() {
+    {
+        "${NM:-nm}" -o -n -m "$@" 2>&1 >&3 | grep -v -E ': no (name list|symbols)$' >&2
+    } 3>&1
+}
+
 # Print a line for each label and each element in the output of nm:
 #
 #     <object> <position> label <label>
@@ -69,7 +77,7 @@ print_rename_flags() {
 # use the same order on all hosts
 export LC_ALL=C
 
-elements=$("${NM:-nm}" -o -n -m "$@" |
+elements=$(list_symbols "$@" |
            list_labels_and_symbols | sort | join_labels_and_symbols | sort)
 
 echo "$elements" | cut -d ' ' -f 2 > "$order_file"
