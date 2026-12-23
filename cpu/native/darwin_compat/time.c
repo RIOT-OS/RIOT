@@ -6,25 +6,24 @@
 /**
  * @file
  * @ingroup cpu_native
- * @brief   POSIX clocks and timers for Darwin hosts
+ * @brief   POSIX clocks and timers missing on macOS
  */
 
-#ifdef __APPLE__
-
-/* Don't include any RIOT headers besides time_darwin.h here, thread_t of the
- * Mach headers conflicts with the one of RIOT. */
+/* Don't include any RIOT headers here, thread_t of the Mach headers conflicts
+ * with the one of RIOT. */
+#include <AvailabilityMacros.h>
 #include <errno.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <sys/time.h>
+#include <time.h>
 #include <mach/mach_time.h>
-
-#include "time_darwin.h"
 
 #define US_PER_S    (1000000)
 #define NS_PER_S    (1000000000ULL)
 #define NS_PER_US_  (1000)
 
-#ifdef TIME_DARWIN_CLOCK_GETTIME
+#if MAC_OS_X_VERSION_MIN_REQUIRED < 101200
 int clock_gettime(clockid_t clock, struct timespec *ts)
 {
     if (clock == CLOCK_REALTIME) {
@@ -115,7 +114,3 @@ int timer_delete(timer_t timer)
     static const struct itimerval zero;
     return setitimer(timer, &zero, NULL);
 }
-
-#endif /* __APPLE__ */
-
-typedef int dont_be_pedantic;

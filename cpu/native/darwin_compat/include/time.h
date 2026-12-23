@@ -3,20 +3,23 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
-#pragma once
-
 /**
  * @file
  * @ingroup cpu_native
- * @brief   POSIX clocks and timers for Darwin hosts
+ * @brief   Wrapper of the host's time.h, adds POSIX clocks and timers
  *
- * No version of Darwin provides timer_create(3), and clock_gettime(3) only
+ * No version of macOS provides timer_create(3), and clock_gettime(3) only
  * exists since macOS 10.12. Provide the subset of them used by RIOT native
  * on top of setitimer(2) and the Mach absolute time.
  */
 
-#include <time.h>
-#include <sys/time.h>
+/* the host's header may be included repeatedly on purpose */
+#include_next <time.h>
+
+#ifndef NATIVE_DARWIN_COMPAT_TIME_H
+#define NATIVE_DARWIN_COMPAT_TIME_H     /**< include guard of the additions */
+
+#include <AvailabilityMacros.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,8 +27,8 @@ extern "C" {
 
 struct sigevent;
 
-#ifndef CLOCK_MONOTONIC
-#  define TIME_DARWIN_CLOCK_GETTIME 1   /**< implemented in time_darwin.c */
+/* newer SDKs have the declarations even if building for an older version */
+#if (MAC_OS_X_VERSION_MIN_REQUIRED < 101200) && !defined(CLOCK_MONOTONIC)
 /**
  * @name    POSIX clocks, missing before macOS 10.12
  * @{
@@ -104,3 +107,5 @@ int timer_delete(timer_t timer);
 #ifdef __cplusplus
 }
 #endif
+
+#endif /* NATIVE_DARWIN_COMPAT_TIME_H */

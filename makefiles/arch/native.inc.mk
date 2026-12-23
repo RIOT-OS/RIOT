@@ -3,6 +3,11 @@ NATIVEINCLUDES += -DNATIVE_INCLUDES
 # headers, inject some ugly hacks, and do an `#include_next`
 NATIVEINCLUDES += -I$(RIOTCPU)/native/include/
 INCLUDES := -I$(RIOTCPU)/native/include/ $(INCLUDES)
+ifeq ($(OS),Darwin)
+  # the same applies to the wrappers adding what is missing on macOS
+  NATIVEINCLUDES += -I$(RIOTCPU)/native/darwin_compat/include/
+  INCLUDES := -I$(RIOTCPU)/native/darwin_compat/include/ $(INCLUDES)
+endif
 NATIVEINCLUDES += -I$(RIOTBASE)/core/lib/include/
 NATIVEINCLUDES += -I$(RIOTBASE)/core/include/
 NATIVEINCLUDES += -I$(RIOTBASE)/sys/include/

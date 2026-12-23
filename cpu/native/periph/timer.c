@@ -36,9 +36,6 @@
 #include "panic.h"
 #include "periph/timer.h"
 #include "time_units.h"
-#ifdef __APPLE__
-#  include "time_darwin.h"
-#endif
 
 #define ENABLE_DEBUG 0
 #include "debug.h"

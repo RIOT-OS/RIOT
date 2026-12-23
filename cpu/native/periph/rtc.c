@@ -29,9 +29,6 @@
 #include "ztimer.h"
 
 #include "native_internal.h"
-#ifdef __APPLE__
-#  include "time_darwin.h"
-#endif
 
 #define ENABLE_DEBUG 0
 #include "debug.h"
