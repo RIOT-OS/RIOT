@@ -150,12 +150,6 @@ include $(RIOTMAKE)/boards.inc.mk
 include $(RIOTMAKE)/dependencies_debug.inc.mk
 
 # Use TOOLCHAIN environment variable to select the toolchain to use.
-ifneq (,$(filter native native32 native64,$(BOARD)))
-  ifeq ($(OS) $(filter-out Power,$(OS_ARCH)),Darwin $(OS_ARCH))
-    $(call echoerr,("Building on macOS is not supported. We recommend Docker for building:"))
-    $(call echoinfo,("https://doc.riot-os.org/build-system/build-in-docker/"))
-  endif
-endif
 # Use override so that we can redefine a variable set on the command line (as
 # opposed to one set in the environment)
 ifeq (clang,$(TOOLCHAIN))
