@@ -29,6 +29,7 @@
 #include <errno.h>
 #include <inttypes.h>
 
+#include "bit.h"
 #include "cpu.h"
 #include "cc26x2_cc13x2_rfc.h"
 #include "cc26xx_cc13xx_power.h"
@@ -220,8 +221,10 @@ void cc26x2_cc13x2_rfc_finish_on(void (* cpe_patch_fn)(void))
     DEBUG("[cc26x2_cc13x2_rfc]: turning AON_RTC clock line ON\n");
     /* CMD_SYNC_START_RAT and CMD_SYNC_STOP_RAT need AON_RTC:CTL.RTC_UPD_EN
      * set ([TRM] 25.2.4.3, note). RTC_UPD is SCLK_LF divided by 2 (16 kHz,
-     * [TRM] Table 16-3). The bit never has to be cleared again. */
-    AON_RTC->CTL |= AON_RTC_CTL_RTC_UPD_EN;
+     * [TRM] Table 16-3). The bit never has to be cleared again. The other bits
+     * of CTL belong to the RTC, so only this one is written, in one atomic
+     * operation ([TRM] 9.1). */
+    bit_set32(&AON_RTC->CTL, AON_RTC_CTL_RTC_UPD_EN_s);
 }
 
 /*
