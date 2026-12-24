@@ -1,12 +1,6 @@
 # SPDX-FileCopyrightText: 2025 TU Dresden
 # SPDX-License-Identifier: LGPL-2.1-only
 
-config MODULE_PAA5100JE
-    bool "PAA5100JE"
-    depends on TEST_KCONFIG
-    depends on HAS_PERIPH_SPI
-    select MODULE_PERIPH_SPI
-
 menu "PAA5100JE driver"
     depends on USEMODULE_PAA5100JE
 

@@ -175,55 +175,21 @@ def _supported_boards_from_cpu(cpu, env, cwd):
     __exec_cmd(cmd, shell=True, env=env, cwd=cwd).split()
 
 
-def _print_module_or_pkg_mismatch(app, board, lines, args):
-    if args.verbose:
-        for line in lines:
-            # Reprint the < and > from diff to show if kconfig or make are
-            # responsible
-            if line.startswith('< '):
-                print("    make has:", line[2:])
-            if line.startswith('> '):
-                print("    kconfig has:", line[2:])
-    print(f"{app: <40} {board: <40} FAIL: Kconfig module or pkg mismatch")
-
-
-def _modules_packages(app, board, jobs, env, cwd, args):
-    cmd = (f'/bin/bash -c "source .murdock; JOBS={jobs} '
-           f'kconfig_module_packages_diff {board} {app}"')
-    try:
-        out = __exec_cmd(cmd, shell=True, env=env, cwd=cwd,
-                         stderr=subprocess.STDOUT)
-        if args.very_very_verbose:
-            print(out)
-        print(f"{app: <40} {board: <40} PASS")
-    except subprocess.CalledProcessError as err:
-        err.output = err.output.decode("utf-8", errors="replace")
-        lines = err.output.split("\n")
-        _print_module_or_pkg_mismatch(app, board, lines, args)
-
-
 def _build(app, board, toolchain, jobs, env, cwd, args):
     cmd = (f'/bin/bash -c "source .murdock; JOBS={jobs} '
            f'compile {app} {board}:{toolchain}"')
     try:
         out = __exec_cmd(cmd, shell=True, env=env, cwd=cwd,
                          stderr=subprocess.STDOUT)
-        if args.very_very_verbose:
+        if args.verbose >= 2:
             print(out)
         print(f"{app: <40} {board: <40} PASS")
         return True
     except subprocess.CalledProcessError as err:
         err.output = err.output.decode("utf-8", errors="replace")
-        lines = err.output.split("\n")
-        if args.very_very_verbose or args.very_verbose:
+        if args.verbose >= 1:
             print(err.output)
-        # Check for known diff error outputs
-        if lines[-3].startswith('< ') or lines[-3].startswith('> '):
-            _print_module_or_pkg_mismatch(app, board, lines, args)
-        elif "mismatch" in err.output:
-            print(f"{app: <40} {board: <40} FAIL: Kconfig hash mismatch")
-        else:
-            print(f"{app: <40} {board: <40} FAIL")
+        print(f"{app: <40} {board: <40} FAIL")
         return False
 
 
@@ -260,14 +226,9 @@ def main():
                               " without spending super long to compile them"))
     parser.add_argument("-j", "--jobs", type=int, default=4,
                         help=("The amount of jobs to use when compiling."))
-    parser.add_argument("-m", "--modules-packages", action="store_true",
-                        help=("Only check the diff of modules and packages."))
-    parser.add_argument("-v", "--verbose", action="store_true",
-                        help=("Shows mismatch info."))
-    parser.add_argument("-vv", "--very-verbose", action="store_true",
-                        help=("Shows extra output on failures."))
-    parser.add_argument("-vvv", "--very-very-verbose", action="store_true",
-                        help=("Shows all output info."))
+    parser.add_argument("-v", "--verbose", action="count", default=0,
+                        help=("Shows output on failures. Pass twice to show "
+                              "all output."))
 
     args = parser.parse_args()
 
@@ -298,8 +259,6 @@ def main():
         for board in target_boards:
             if args.dry_run:
                 print(f"{app: <40} {board: <40}")
-            elif args.modules_packages:
-                _modules_packages(app, board, args.jobs, full_env, riot_dir, args)
             else:
                 if not args.no_memory_check and \
                         not _sufficient_memory(board, full_env, test_dir):
