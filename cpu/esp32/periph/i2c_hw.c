@@ -553,6 +553,12 @@ static void _i2c_read_cmd(i2c_t dev, uint8_t len, bool last)
 /* combination of all transfer interrupts */
 #define I2C_LL_MASTER_INT   (I2C_LL_MASTER_TX_INT | I2C_LL_MASTER_RX_INT)
 
+/* interrupts that terminate a transfer */
+#define I2C_TRANSFER_DONE_INT   (I2C_TRANS_COMPLETE_INT_ENA_M | \
+                                 I2C_END_DETECT_INT_ENA_M | \
+                                 I2C_ARBITRATION_LOST_INT_ENA_M | \
+                                 I2C_TIME_OUT_INT_ENA_M)
+
 void _i2c_transfer_timeout(void *arg)
 {
     i2c_t dev = (i2c_t)(uintptr_t)arg;
@@ -560,8 +566,8 @@ void _i2c_transfer_timeout(void *arg)
     /* reset the hardware if I2C got stuck */
     _i2c_reset_fsm(dev);
 
-    /* set result to timeout */
-    _i2c_bus[dev].status = I2C_TIME_OUT_INT_ENA_M;
+    /* add timeout to the result, a NACK received before is kept */
+    _i2c_bus[dev].status |= I2C_TIME_OUT_INT_ENA_M;
 
     /* wake up the thread that is waiting for the results */
     mutex_unlock(&_i2c_bus[dev].cmd_lock);
@@ -618,13 +624,18 @@ static void IRAM_ATTR _i2c_intr_handler(void *arg)
         i2c_ll_get_intr_mask(_i2c_hw[dev].dev, &mask);
         /* test for transfer related interrupts */
         if (mask) {
-            _i2c_bus[dev].status = mask;
+            /* The NACK interrupt may be triggered separately before the
+             * interrupt that terminates the transfer, so the status is
+             * accumulated until the transfer is done. */
+            _i2c_bus[dev].status |= mask;
             /* disable all interrupts and clear pending interrupts */
             i2c_ll_clear_intr_mask(_i2c_hw[dev].dev, I2C_LL_MASTER_INT);
             i2c_ll_enable_intr_mask(_i2c_hw[dev].dev, I2C_LL_MASTER_INT);
 
             /* wake up the thread that is waiting for the results */
-            mutex_unlock(&_i2c_bus[dev].cmd_lock);
+            if (mask & I2C_TRANSFER_DONE_INT) {
+                mutex_unlock(&_i2c_bus[dev].cmd_lock);
+            }
         }
     }
 
