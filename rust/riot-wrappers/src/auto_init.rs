@@ -16,7 +16,7 @@ impl AutoInitModule {
     /// memory, which is handled by the [`auto_init!`](super::auto_init!) macro.
     pub const fn new(
         init_function: extern "C" fn(),
-        priority: u16,
+        priority: &'static core::ffi::CStr,
         name: &'static core::ffi::CStr,
     ) -> Self {
         let result;
@@ -24,7 +24,7 @@ impl AutoInitModule {
         {
             result = Self(riot_sys::auto_init_module_t {
                 init: Some(init_function),
-                prio: priority,
+                prio: priority.as_ptr() as _,
                 name: name.as_ptr() as _,
             });
         }
@@ -57,6 +57,10 @@ macro_rules! auto_init {
         // referring to a function with a name; there's nothing stopping us from creating a module
         // with the same name.
         mod $func {
+            // Priorities are numeric; this also ensures that the stringified priority used below
+            // contains no null bytes.
+            const _: u16 = $priority;
+
             extern "C" fn wrapped_as_extern_c() {
                 super::$func()
             }
@@ -66,7 +70,12 @@ macro_rules! auto_init {
             static AUTO_INIT_MODULE: $crate::auto_init::AutoInitModule =
                 $crate::auto_init::AutoInitModule::new(
                     wrapped_as_extern_c,
-                    $priority,
+                    // unsafe: Constructing from a u16 literal (checked above), which has no null bytes
+                    unsafe {
+                        core::ffi::CStr::from_bytes_with_nul_unchecked(
+                            concat!($priority, "\0").as_bytes(),
+                        )
+                    },
                     // unsafe: Constructing from an identifier which can't have null bytes
                     unsafe {
                         core::ffi::CStr::from_bytes_with_nul_unchecked(
