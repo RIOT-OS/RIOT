@@ -65,7 +65,7 @@ macro_rules! auto_init {
                 super::$func()
             }
 
-            #[link_section = concat!(".roxfa.auto_init_xfa.", $priority)]
+            #[link_section = concat!(".roxfa.auto_init_xfa.5_", $priority)]
             #[export_name = concat!("auto_init_xfa_", stringify!($func))] // do we need this?
             static AUTO_INIT_MODULE: $crate::auto_init::AutoInitModule =
                 $crate::auto_init::AutoInitModule::new(
