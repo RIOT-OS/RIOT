@@ -33,7 +33,9 @@ static void _sigio_child(int fd);
 
 #ifdef __APPLE__
 /* poll() of macOS doesn't support devices like terminals. This also applies to
- * current versions, see the section BUGS of its man page. */
+ * current versions, see its man page:
+ * https://github.com/apple-oss-distributions/xnu/blob/rel/xnu-12377/bsd/man/man2/poll.2#L211-L212
+ */
 static int _poll(struct pollfd *fds, int numof, int timeout)
 {
     fd_set readable;
