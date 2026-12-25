@@ -64,4 +64,23 @@ void nucleo_wl55jc_sx126x_set_rf_mode(sx126x_t *dev, sx126x_rf_mode_t rf_mode)
         break;
     }
 }
+/**
+ * @brief Callback to get PA config
+ *
+ * This board supports both LPA and HPA configurations.
+ */
+const sx126x_pa_cfg_params_t *nucleo_wl55jc_sx126x_get_pa_config(sx126x_t *dev, int8_t tx_power_dbm)
+{
+    if (dev->params->tx_pa_mode == SX126X_RF_MODE_TX_LPA &&
+        sx126x_lpa_power_is_valid(tx_power_dbm)) {
+        return sx126x_get_nominal_lpa_config();
+    }
+    else if (dev->params->tx_pa_mode == SX126X_RF_MODE_TX_HPA &&
+             sx126x_hpa_power_is_valid(tx_power_dbm)) {
+        return sx126x_get_nominal_hpa_config();
+    }
+
+    return NULL;
+}
+
 #endif
