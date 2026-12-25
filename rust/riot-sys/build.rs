@@ -403,7 +403,11 @@ fn main() {
         // parsing the headers with libclang, as opposed to when compiling the static fn wrappers.
         .clang_arg("-DRIOT_SYS_BINDGEN")
         .wrap_static_fns(true)
-        .wrap_static_fns_path(static_fns_c.with_extension(""));
+        .wrap_static_fns_path(static_fns_c.with_extension(""))
+        // Arm's compiler intrinsics (included by some CMSIS versions) belong to the compiler, not
+        // to RIOT. libclang sees them as static inline functions, but wrappers around them don't
+        // build with GCC, whose arm_acle.h provides a different set of functions.
+        .blocklist_file(r".*/arm_acle\.h");
     for (name, _, _) in typed_constants {
         // If bindgen understands the macro on its own, it'd produce a clashing definition.
         builder = builder.blocklist_item(name);
