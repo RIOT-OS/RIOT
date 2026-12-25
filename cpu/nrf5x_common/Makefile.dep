@@ -11,8 +11,12 @@ FEATURES_OPTIONAL += vdd_lc_filter_reg1
 # reg0 feature denotes stage 0 two-stage regulator models
 FEATURES_OPTIONAL += vdd_lc_filter_reg0
 
+# the NimBLE controller uses nrfx, the host alone runs on the application core
+# of the nRF5340
 ifneq (,$(filter nimble,$(USEPKG)))
-  USEPKG += nrfx
+  ifneq (nrf5340_app,$(CPU_MODEL))
+    USEPKG += nrfx
+  endif
 endif
 
 ifneq (,$(filter nrfmin,$(USEMODULE)))

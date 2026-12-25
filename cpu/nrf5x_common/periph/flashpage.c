@@ -21,7 +21,7 @@
 #include "periph/flashpage.h"
 
 #if defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
-#  ifdef NRF_TRUSTZONE_NONSECURE
+#  if defined(NRF_TRUSTZONE_NONSECURE) || defined(CPU_MODEL_NRF5340_NET)
 #    define NRF_NVMC NRF_NVMC_NS
 #  else
 #    define NRF_NVMC NRF_NVMC_S
@@ -36,11 +36,11 @@ void flashpage_erase(unsigned page)
 
     /* erase given page */
     NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Een;
-#ifndef NRF_NVMC_S
+#if !defined(NRF_NVMC_S) && !defined(NRF_NVMC_NS)
     NRF_NVMC->ERASEPAGE = (uint32_t)page_addr;
 #else
-    /* NRF_NVMC->ERASEPAGE doesn't exist on nRF9160 family, the proper
-       way to erase a page is to write 0xFFFFFFFF in the first 32-bit
+    /* NRF_NVMC->ERASEPAGE doesn't exist on nRF9160 and nRF53 families, the
+       proper way to erase a page is to write 0xFFFFFFFF in the first 32-bit
        word of the page to erase it (see Chap 4.4.2 from nRF9160 datasheet ) */
     *page_addr = UINT32_MAX;
 #endif
