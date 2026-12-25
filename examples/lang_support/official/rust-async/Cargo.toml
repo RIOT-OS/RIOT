@@ -12,7 +12,6 @@ riot-wrappers = { version = "0.9", features = [ "set_panic_handler", "provide_cr
 
 embassy-executor-riot = { git = "https://codeberg.org/RIOT/rust-module-examples" }
 embassy-executor = "0.5"
-embassy-futures = "0.1.1"
 static_cell = "2.0.0"
 
 # Needed on platforms such as samr21-xpro.
