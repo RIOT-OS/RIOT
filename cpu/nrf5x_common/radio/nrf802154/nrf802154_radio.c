@@ -28,8 +28,8 @@
 #define ENABLE_DEBUG        0
 #include "debug.h"
 
-#define ED_RSSISCALE        (4U)    /**< RSSI scale for internal HW value */
-#define ED_RSSIOFFS         (-92)   /**< RSSI offset for internal HW value */
+#define ED_RSSISCALE        (4U)    /**< Factor from the internal HW value to the LQI */
+#define ED_RSSIOFFS         (-92)   /**< Level in dBm of an internal HW value of 0 */
 
 #ifdef CPU_FAM_NRF54L
 /* Compatibility wrapper for the nRF54L family: the radio peripheral has two
@@ -387,10 +387,14 @@ static int _read(ieee802154_dev_t *dev, void *buf, size_t max_size,
 /**
  * @brief   Convert from dBm to the internal representation, when the
  *          radio operates as a IEEE802.15.4 transceiver.
+ *
+ * One step of the internal value is 1 dB, ED_RSSISCALE is only for the LQI.
+ * This is also how Nordic's driver does it, see nrf_802154_rssi_dbm_to_hw() in
+ * https://github.com/nrfconnect/sdk-nrfxlib/blob/v3.4.3/nrf_802154/driver/src/nrf_802154_rssi.c
  */
 static inline uint8_t _dbm_to_ieee802154_hwval(int8_t dbm)
 {
-    return ((dbm - ED_RSSIOFFS) / ED_RSSISCALE);
+    return dbm - ED_RSSIOFFS;
 }
 
 static int set_cca_threshold(ieee802154_dev_t *dev, int8_t threshold)
