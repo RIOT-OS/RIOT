@@ -21,6 +21,9 @@
  * 1 us on the cc26x2/cc13x2 but 61 us on the cc26x0/cc13x0. The driver does not
  * wait for it, the interrupt checks the time of the alarm instead.
  *
+ * The radio also sets a bit of CTL (RTC_UPD_EN), so CTL is only changed with
+ * atomic functions.
+ *
  * @author      Luis A. Ruiz <luisan00@hotmail.com>
  *
  * @}
@@ -31,6 +34,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "atomic_utils.h"
 #include "cpu.h"
 #include "irq.h"
 #include "periph/rtt.h"
@@ -66,30 +70,15 @@ static void *_alarm_arg;
 static rtt_cb_t _overflow_cb;
 static void *_overflow_arg;
 
-static void _ctl_update(uint32_t clear, uint32_t set);
 static bool _alarm_reached(void);
-
-/**
- * @brief   Change bits of CTL, where RTC_UPD_EN belongs to the radio
- *
- * @param[in] clear     bits to clear
- * @param[in] set       bits to set
- */
-static void _ctl_update(uint32_t clear, uint32_t set)
-{
-    unsigned state = irq_disable();
-
-    AON_RTC->CTL = (AON_RTC->CTL & ~clear) | set;
-
-    irq_restore(state);
-}
 
 void rtt_init(void)
 {
     AON_RTC->CHCTL &= ~(AON_RTC_CHCTL_CH0_EN | AON_RTC_CHCTL_CH1_EN);
     AON_RTC->EVFLAGS = AON_RTC_EVFLAGS_CH0 | AON_RTC_EVFLAGS_CH1;
-    _ctl_update(AON_RTC_CTL_COMB_EV_MASK_m,
-                AON_RTC_CTL_COMB_EV_MASK_CH0 | AON_RTC_CTL_COMB_EV_MASK_CH1);
+    atomic_fetch_or_u32(&AON_RTC->CTL,
+                        AON_RTC_CTL_COMB_EV_MASK_CH0 |
+                        AON_RTC_CTL_COMB_EV_MASK_CH1);
     NVIC_EnableIRQ(AON_RTC_IRQN);
 
     rtt_poweron();
@@ -170,12 +159,12 @@ void rtt_clear_alarm(void)
 
 void rtt_poweron(void)
 {
-    _ctl_update(0, AON_RTC_CTL_EN);
+    atomic_fetch_or_u32(&AON_RTC->CTL, AON_RTC_CTL_EN);
 }
 
 void rtt_poweroff(void)
 {
-    _ctl_update(AON_RTC_CTL_EN, 0);
+    atomic_fetch_and_u32(&AON_RTC->CTL, ~AON_RTC_CTL_EN);
 }
 
 /**
