@@ -36,6 +36,7 @@ Parameter          | Default                   | Description
 WIFI_SSID          | "RIOT_AP"                 | SSID of the AP to be used.
 WIFI_PASS          | -                         | Passphrase used for the AP as clear text (max. 64 chars).
 ESP_WIFI_STACKSIZE | #THREAD_STACKSIZE_DEFAULT | Stack size used for the WiFi netdev driver thread.
+ESP_WIFI_MODEM_SLEEP | 1 (0 for IPv6 routers)  | Enable modem sleep in station mode.
 
 </center>
 
@@ -87,6 +88,7 @@ WIFI_EAP_ID        | none      | Optional anonymous identity used in phase 1 (ou
 WIFI_EAP_USER      | none      | User name used in phase 2 (inner) EAP authentication.
 WIFI_EAP_PASS      | none      | Password used in phase 2 (inner) EAP authentication.
 ESP_WIFI_STACKSIZE | #THREAD_STACKSIZE_DEFAULT | Stack size used for the WiFi netdev driver thread.
+ESP_WIFI_MODEM_SLEEP | 1 (0 for IPv6 routers)  | Enable modem sleep in station mode.
 
 </center>
 
