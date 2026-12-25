@@ -29,6 +29,7 @@ else
   LINKFLAGS += -T $(RIOTCPU)/msp430/ldscripts/msp430_common.ld
   LINKFLAGS += -T $(RIOTCPU)/msp430/ldscripts/$(CPU_FAM).ld
   LINKFLAGS += $(RIOTCPU)/msp430/ldscripts/xfa.ld
+  LINKFLAGS += $(RIOTCPU)/msp430/ldscripts/openocd.ld
 endif
 
 OPTIONAL_CFLAGS_BLACKLIST += -fdiagnostics-color
