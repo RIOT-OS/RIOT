@@ -1,6 +1,7 @@
 PKG_NAME=edbg
 PKG_URL=https://github.com/ataradov/edbg
-PKG_VERSION=7d0626dfa5c359a6dcd8406c8c1259b74b2b2ebd
+# HEAD of master at 2026-21-26 18:58 UTC
+PKG_VERSION=e33f1ff7839cecbdc13123456e51532588547a66
 PKG_LICENSE=BSD-3-Clause
 
 # manually set some RIOT env vars, so this Makefile can be called stand-alone
