@@ -18,8 +18,9 @@
  * counter moves 32768 times per second, so the lowest bit is not used.
  *
  * A write to the AON_RTC takes up to two clocks of its domain to get there,
- * 1 us on the cc26x2/cc13x2 but 61 us on the cc26x0/cc13x0. The driver does not
- * wait for it, the interrupt checks the time of the alarm instead.
+ * 1 us on the cc26x2/cc13x2 but 61 us on the cc26x0/cc13x0. The CPU goes on
+ * meanwhile (SWCU185G section 16.3.1, SWCU117I section 14.3.1) and the driver
+ * never waits for it, the interrupt checks the time of the alarm instead.
  *
  * The radio also sets a bit of CTL (RTC_UPD_EN), so CTL is only changed with
  * atomic functions.
