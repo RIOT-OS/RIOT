@@ -223,7 +223,6 @@ typedef struct {
  * A bit of EVFLAGS is cleared by writing 1 to it.
  * @{
  */
-#define AON_RTC_CTL_COMB_EV_MASK_m   0x00070000 /**< Combined event mask */
 #define AON_RTC_CTL_COMB_EV_MASK_CH1 0x00020000 /**< Channel 1 combined */
 #define AON_RTC_CTL_COMB_EV_MASK_CH0 0x00010000 /**< Channel 0 combined */
 #define AON_RTC_CTL_EN               0x00000001 /**< Enable the counter */
