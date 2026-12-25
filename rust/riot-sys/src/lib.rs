@@ -117,7 +117,6 @@
 #![allow(non_upper_case_globals)]
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]
-#![cfg_attr(feature = "keep-extern-types", feature(extern_types))]
 
 #[deprecated(note = "Use core::ffi types directly")]
 pub mod libc;

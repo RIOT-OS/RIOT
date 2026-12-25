@@ -501,32 +501,29 @@ fn main() {
     // Workaround for https://github.com/immunant/c2rust/issues/372
     rustcode = rustcode.replace("::core::intrinsics::", "crate::intrinsics_replacements::");
 
-    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_KEEP_EXTERN_TYPES");
-    if env::var("CARGO_FEATURE_KEEP_EXTERN_TYPES").is_err() {
-        // For documentation on why we do this, see include in src/inline.rs.
+    // For documentation on why we do this, see include in src/inline.rs.
 
-        let pubtypepattern = regex::Regex::new("pub type (?P<type>[a-zA-Z0-9_]+);").unwrap();
-        let pubtypes = pubtypepattern
-            .captures_iter(&rustcode)
-            .map(|m| m.name("type").unwrap().as_str());
+    let pubtypepattern = regex::Regex::new("pub type (?P<type>[a-zA-Z0-9_]+);").unwrap();
+    let pubtypes = pubtypepattern
+        .captures_iter(&rustcode)
+        .map(|m| m.name("type").unwrap().as_str());
 
-        let pubtype_replacements = out_path.join("pubtype_replacements.rs");
-        let mut pubtype_replacements_file = std::fs::File::create(pubtype_replacements)
-            .expect("Failed to create pubtype_replacements.rs");
+    let pubtype_replacements = out_path.join("pubtype_replacements.rs");
+    let mut pubtype_replacements_file = std::fs::File::create(pubtype_replacements)
+        .expect("Failed to create pubtype_replacements.rs");
 
-        for pt in pubtypes {
-            writeln!(
-                pubtype_replacements_file,
-                "pub type {} = [u8; isize::MAX as _];",
-                pt
-            )
-            .expect("Failed to write to pubtype_replacements.rs");
-        }
-
-        rustcode = pubtypepattern
-            .replace_all(&rustcode, "/* $0 */")
-            .to_string();
+    for pt in pubtypes {
+        writeln!(
+            pubtype_replacements_file,
+            "pub type {} = [u8; isize::MAX as _];",
+            pt
+        )
+        .expect("Failed to write to pubtype_replacements.rs");
     }
+
+    rustcode = pubtypepattern
+        .replace_all(&rustcode, "/* $0 */")
+        .to_string();
 
     // On 64-bit native, what gets emitted as vprintf(_, _, _: __builtin_va_list) gets emitted as
     // vprintf(_, _, _: core::ffi::VaList), which is unsupported in stable -- but we don't use that
