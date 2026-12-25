@@ -30,7 +30,6 @@
  */
 
 #include <assert.h>
-#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -69,8 +68,6 @@ static rtt_cb_t _alarm_cb;
 static void *_alarm_arg;
 static rtt_cb_t _overflow_cb;
 static void *_overflow_arg;
-
-static bool _alarm_reached(void);
 
 void rtt_init(void)
 {
@@ -168,22 +165,6 @@ void rtt_poweroff(void)
 }
 
 /**
- * @brief   Check if the alarm is due
- *
- * The event of an older alarm can still be read after this one was set, so the
- * time since then decides. An alarm of the last second is due at once.
- *
- * @return  true if the time of the alarm has come, false otherwise
- */
-static bool _alarm_reached(void)
-{
-    uint32_t wait = (_alarm - _alarm_start) & RTT_MAX_VALUE;
-    uint32_t passed = (rtt_get_counter() - _alarm_start) & RTT_MAX_VALUE;
-
-    return (passed >= wait) || (wait > (RTT_MAX_VALUE - ALARM_PAST_MAX));
-}
-
-/**
  * @brief   Interrupt of the AON_RTC, for the alarm and the overflow
  */
 void isr_aon_rtc(void)
@@ -192,11 +173,19 @@ void isr_aon_rtc(void)
 
     AON_RTC->EVFLAGS = events;
 
-    if ((events & AON_RTC_EVFLAGS_CH0) && _alarm_cb && _alarm_reached()) {
-        rtt_cb_t cb = _alarm_cb;
+    if ((events & AON_RTC_EVFLAGS_CH0) && _alarm_cb) {
+        uint32_t wait = (_alarm - _alarm_start) & RTT_MAX_VALUE;
+        uint32_t passed = (rtt_get_counter() - _alarm_start) & RTT_MAX_VALUE;
 
-        rtt_clear_alarm();
-        cb(_alarm_arg);
+        /* The event can belong to an older alarm, so the time since the current
+         * one was set decides. An alarm in the past, up to ALARM_PAST_MAX, is
+         * due at once. */
+        if ((passed >= wait) || (wait > (RTT_MAX_VALUE - ALARM_PAST_MAX))) {
+            rtt_cb_t cb = _alarm_cb;
+
+            rtt_clear_alarm();
+            cb(_alarm_arg);
+        }
     }
 
     if ((events & AON_RTC_EVFLAGS_CH1) && _overflow_cb) {
