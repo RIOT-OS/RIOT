@@ -1,0 +1,26 @@
+From 70a2c83d7d46cf5dcc2d7e4a1a777eff37e64445 Mon Sep 17 00:00:00 2001
+From: Alexandre Abadie <alexandre.abadie@inria.fr>
+Date: Tue, 15 Dec 2026 06:51:41 +0100
+Subject: [PATCH] Do not use the SoftDevice RNG backend with RIOT
+
+When building for RIOT on an nRF52832, the NRF52832_XXAA macro is defined
+by the build system and the SoftDevice based backend was selected instead
+of the RIOT one.
+---
+ impl/random.h | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/impl/random.h b/impl/random.h
+index 405e097..14c313e 100644
+--- a/impl/random.h
++++ b/impl/random.h
+@@ -11,7 +11,8 @@ static TLS struct {
+ # include "random/esp32.h"
+ #elif defined(PARTICLE) && defined(PLATFORM_ID) && PLATFORM_ID > 2 && !defined(__unix__)
+ # include "random/particle.h"
+-#elif (defined(NRF52832_XXAA) || defined(NRF52832_XXAB)) && !defined(__unix__)
++#elif (defined(NRF52832_XXAA) || defined(NRF52832_XXAB)) && !defined(__unix__) && \
++    !defined(RIOT_VERSION)
+ # include "random/nrf52832.h"
+ #elif defined(_WIN32)
+ # include "random/windows.h"

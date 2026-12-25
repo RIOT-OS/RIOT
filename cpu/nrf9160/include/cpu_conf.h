@@ -16,9 +16,10 @@
  *
  */
 
-#include "vendor/nrf9160.h"
-#include "vendor/nrf9160_bitfields.h"
-#include "vendor/nrf9160_peripherals.h"
+#include "nrf91/nrf9160/nrf9160.h"
+#include "nrf91/nrf9160/nrf9160_bitfields.h"
+#include "nrf91/nrf9160/nrf9160_peripherals.h"
+#include "nrf91/nrf91_name_change.h"
 
 #include "cpu_conf_common.h"
 
