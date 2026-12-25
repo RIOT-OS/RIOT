@@ -16,7 +16,8 @@ Targets compatible with `EMULATE=1` are `term`, `cleanterm`, `debug`,
 
 If a board supports multiple emulators, the emulator backend can be selected
 with the `RIOT_EMULATOR` variable. Possible values are `qemu` and `renode`.
-If no emulator is specified by the board configuration (e.g. in its
+Boards that provide the `emulator_qemu` feature use `qemu` by default. If the
+board configuration does not specify an emulator in any other way (e.g. in its
 `Makefile.include`), the default emulator is `renode`.
 
 The boards with emulator supported can be listed using the
