@@ -4,11 +4,11 @@
  */
 
 /**
- * @ingroup     drivers_nrf52_802154
+ * @ingroup     drivers_nrf5x_802154
  * @{
  *
  * @file
- * @brief       Implementation of the IEEE 802.15.4 for nRF52 radios
+ * @brief       Implementation of the IEEE 802.15.4 for nRF5x radios
  *
  * @author      José I. Alamos <jose.alamos@haw-hamburg.de>
  * @}

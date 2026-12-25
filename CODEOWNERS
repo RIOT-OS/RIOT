@@ -51,7 +51,7 @@ Cargo.*                                     @chrysn
 /cpu/lpc2387/                               @benpicco @maribu
 /cpu/msp430*/                               @kaspar030 @gschorcht
 /cpu/nrf*/                                  @aabadie
-/cpu/nrf52/radio/nrf802154/                 @bergzand @jia200x
+/cpu/nrf5x_common/radio/nrf802154/          @bergzand @jia200x
 /cpu/rp2350*/                               @AnnsAnns
 /cpu/riscv_common/                          @AnnsAnns
 /cpu/sam0_common/                           @benpicco @dylad @keestux
