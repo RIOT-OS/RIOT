@@ -398,7 +398,7 @@ static int _read(ieee802154_dev_t *dev, void *buf, size_t max_size,
  */
 static inline uint8_t _dbm_to_ieee802154_hwval(int8_t dbm)
 {
-    return ((dbm - ED_RSSIOFFS) / ED_RSSISCALE);
+    return dbm - ED_RSSIOFFS;
 }
 
 static int set_cca_threshold(ieee802154_dev_t *dev, int8_t threshold)
