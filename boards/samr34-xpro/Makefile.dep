@@ -1,5 +1,6 @@
 ifneq (,$(filter netdev_default,$(USEMODULE)))
   USEMODULE += sx1276
+  FEATURES_PROVIDED += sx127x_pa_config_rfo
 endif
 
 ifneq (,$(filter saul_default,$(USEMODULE)))
