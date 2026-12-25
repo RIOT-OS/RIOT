@@ -25,6 +25,21 @@
 /** Number of DRAM sections that can be used as heap. */
 #define NUM_HEAPS (1)
 
+#if defined(MODULE_ESP_WIFI_ANY) && defined(MODULE_ESP_IEEE802154)
+#  ifndef CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES
+/**
+ * @brief   Maximum number of retries of a queued packet when the medium is busy
+ *
+ * If Wi-Fi and IEEE 802.15.4 are used at the same time, they share the radio
+ * by time division, so that transmissions over IEEE 802.15.4 often fail with
+ * channel access failure while Wi-Fi uses the radio. Since the medium is
+ * usually busy only for a short time in this case, retrying such packets from
+ * the packet queue noticeably reduces packet loss.
+ */
+#    define CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES   (3U)
+#  endif
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif

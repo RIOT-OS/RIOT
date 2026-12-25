@@ -1817,10 +1817,24 @@ static netstats_nb_result_t _res_to_nb_result(int res)
     return NETSTATS_NB_BUSY;
 }
 
+/**
+ * @brief   What _tx_done() does with a packet whose transmission failed
+ *          with -EBUSY
+ *
+ * Only used with IS_USED(MODULE_GNRC_NETIF_PKTQ).
+ */
+typedef enum {
+    _TX_DONE_REQUEUE_TAIL,  /**< put the packet at the tail of the queue */
+    _TX_DONE_REQUEUE_HEAD,  /**< push the packet back to the head of the
+                             *   queue, it was sent from the queue */
+    _TX_DONE_NO_REQUEUE,    /**< drop the packet, retry limit reached */
+} _tx_done_requeue_t;
+
 static void _tx_done(gnrc_netif_t *netif, gnrc_pktsnip_t *pkt,
-                     gnrc_pktsnip_t *tx_sync, int res, bool push_back)
+                     gnrc_pktsnip_t *tx_sync, int res,
+                     _tx_done_requeue_t requeue)
 {
-    (void)push_back; /* only used with IS_USED(MODULE_GNRC_NETIF_PKTQ) */
+    (void)requeue;  /* only used with IS_USED(MODULE_GNRC_NETIF_PKTQ) */
 
     uint32_t err = (res < 0) ? -res : GNRC_NETERR_SUCCESS;
 
@@ -1854,7 +1868,7 @@ static void _tx_done(gnrc_netif_t *netif, gnrc_pktsnip_t *pkt,
     }
 #endif
 #if IS_USED(MODULE_GNRC_NETIF_PKTQ)
-    if (res == -EBUSY) {
+    if ((requeue != _TX_DONE_NO_REQUEUE) && (res == -EBUSY)) {
         int put_res;
 
         /* Lower layer was busy.
@@ -1863,13 +1877,17 @@ static void _tx_done(gnrc_netif_t *netif, gnrc_pktsnip_t *pkt,
          * could run into the risk of overriding the received packet on send
          * Rather, queue the packet within the netif now and try to send them
          * again after the device completed its busy state. */
-        if (push_back) {
+        if (requeue == _TX_DONE_REQUEUE_HEAD) {
             put_res = gnrc_netif_pktq_push_back(netif, pkt);
         }
         else {
             put_res = gnrc_netif_pktq_put(netif, pkt);
-            gnrc_netif_pktq_sched_get(netif);
         }
+        /* (re)start the dequeue timer also on push back: for netdevs with
+         * confirm_send(), -EBUSY for a packet sent from the queue is reported
+         * on TX confirmation, typically after the timer started on dequeue
+         * expired */
+        gnrc_netif_pktq_sched_get(netif);
         if (put_res == 0) {
             DEBUG("gnrc_netif: (re-)queued pkt %p\n", (void *)pkt);
             return; /* early return to not release */
@@ -1879,6 +1897,11 @@ static void _tx_done(gnrc_netif_t *netif, gnrc_pktsnip_t *pkt,
                       netif->pid);
             /* If we got here, it means the device was busy and the pkt queue
              * was full. The packet should be dropped here anyway */
+#if CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES > 0
+            if (netif->send_queue.busy_pkt == pkt) {
+                netif->send_queue.busy_pkt = NULL;
+            }
+#endif
             gnrc_pktbuf_release_error(pkt, ENOMEM);
         }
         return;
@@ -1911,9 +1934,50 @@ static void _event_handler_tx_done(event_t *evp)
      * frame. So clear netif->tx_pkt to signal readiness */
     gnrc_pktsnip_t *pkt = netif->tx_pkt;
     netif->tx_pkt = NULL;
-    bool push_back = netif->flags & GNRC_NETIF_FLAGS_TX_FROM_PKTQUEUE;
+    _tx_done_requeue_t requeue =
+        (netif->flags & GNRC_NETIF_FLAGS_TX_FROM_PKTQUEUE)
+            ? _TX_DONE_REQUEUE_HEAD : _TX_DONE_REQUEUE_TAIL;
     netif->flags &= ~GNRC_NETIF_FLAGS_TX_FROM_PKTQUEUE;
-    _tx_done(netif, pkt, NULL, res, push_back);
+
+#if IS_USED(MODULE_GNRC_NETIF_PKTQ)
+    if (res == -EBUSY) {
+        /* -EBUSY on TX confirmation means that the medium was busy, e.g.
+         * CSMA-CA failed after the lower layer already retried according to
+         * its configuration. Retry the packet from the queue, but only a
+         * limited number of times, so that it does not block the queue for
+         * a long time if the medium stays busy. The counter refers to the
+         * packet stored with it, since a packet sent directly is appended to
+         * the queue and is not necessarily the next one to be sent. */
+#  if CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES > 0
+        static_assert(CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES <= UINT8_MAX,
+                      "CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES must not exceed UINT8_MAX");
+        gnrc_netif_pktq_t *q = &netif->send_queue;
+
+        if (q->busy_pkt != pkt) {
+            q->busy_pkt = pkt;
+            q->busy_retries = 0;
+        }
+        if (q->busy_retries < CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES) {
+            q->busy_retries++;
+        }
+        else {
+            DEBUG("gnrc_netif: medium busy, dropping pkt %p after %u retries\n",
+                  (void *)pkt, (unsigned)q->busy_retries);
+            q->busy_pkt = NULL;
+            requeue = _TX_DONE_NO_REQUEUE;
+        }
+#  else
+        DEBUG("gnrc_netif: medium busy, dropping pkt %p\n", (void *)pkt);
+        requeue = _TX_DONE_NO_REQUEUE;
+#  endif
+    }
+#  if CONFIG_GNRC_NETIF_PKTQ_MAX_BUSY_RETRIES > 0
+    else if (netif->send_queue.busy_pkt == pkt) {
+        netif->send_queue.busy_pkt = NULL;
+    }
+#  endif
+#endif
+    _tx_done(netif, pkt, NULL, res, requeue);
 }
 #endif
 
@@ -1929,7 +1993,8 @@ static void _send(gnrc_netif_t *netif, gnrc_pktsnip_t *pkt, bool push_back)
          * Also note: If gnrc_netif_pktq is used, it will (try to) queue the
          * outgoing frame to send it later on.
          * */
-        _tx_done(netif, pkt, NULL, -EBUSY, push_back);
+        _tx_done(netif, pkt, NULL, -EBUSY,
+                 push_back ? _TX_DONE_REQUEUE_HEAD : _TX_DONE_REQUEUE_TAIL);
         return;
     }
 #endif
@@ -1988,7 +2053,8 @@ static void _send(gnrc_netif_t *netif, gnrc_pktsnip_t *pkt, bool push_back)
      * that the transmission already completed (res > 0).
      */
     if (gnrc_netif_netdev_legacy_api(netif) || (res != 0)) {
-        _tx_done(netif, pkt, tx_sync, res, push_back);
+        _tx_done(netif, pkt, tx_sync, res,
+                 push_back ? _TX_DONE_REQUEUE_HEAD : _TX_DONE_REQUEUE_TAIL);
     }
 #if IS_USED(MODULE_NETDEV_NEW_API)
     else {
