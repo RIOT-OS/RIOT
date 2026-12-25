@@ -9,6 +9,7 @@
  */
 
 #include <stdint.h>
+#include "compiler_hints.h"
 #include "cpu.h"
 #include "kernel_init.h"
 #include "irq.h"
@@ -106,7 +107,7 @@ void arm_reset(void)
     WDFEED = 0xAA;
     WDFEED = 0x55;
     /* Wait for the watchdog timer to expire, thus performing a reset */
-    while(1) {}
+    loop_forever();
 }
 
 /**

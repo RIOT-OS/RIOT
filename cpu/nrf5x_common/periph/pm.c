@@ -18,6 +18,7 @@
  * @}
  */
 
+#include "compiler_hints.h"
 #include "cpu.h"
 
 #if defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
@@ -58,5 +59,5 @@ void pm_off(void)
     /* make sure the write is done before going on: in debug interface mode,
      * System OFF is only emulated and the CPU keeps running */
     __DSB();
-    while (1) {}
+    loop_forever();
 }

@@ -20,6 +20,7 @@
 #include <assert.h>
 #include <stdint.h>
 
+#include "compiler_hints.h"
 #include "cpu.h"
 #include "irq.h"
 #include "usb_board_reset.h"
@@ -63,7 +64,7 @@ void usb_board_reset_in_bootloader(void)
     /* no activity LED, enable both the mass storage and the PICOBOOT
      * interface */
     reset_usb_boot(0, 0);
-    while (1) {}
+    loop_forever();
 }
 #else
 typedef void *(*rom_table_lookup_fn)(uint32_t code, uint32_t mask);
@@ -90,6 +91,6 @@ void usb_board_reset_in_bootloader(void)
      * the mass storage and the PICOBOOT interface */
     reboot(REBOOT2_FLAG_REBOOT_TYPE_BOOTSEL | REBOOT2_FLAG_NO_RETURN_ON_SUCCESS,
            10, 0, 0);
-    while (1) {}
+    loop_forever();
 }
 #endif

@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include "thread.h"
 
+#include "compiler_hints.h"
 #include "log.h"
 
 __attribute__((target("arm"))) void isr_fio(void)   __attribute__((interrupt("FIQ")));
@@ -31,14 +32,14 @@ __attribute__((target("arm"))) void isr_fio(void)
 {
     LOG_ERROR("Kernel Panic,\nEarly FIQ call\n");
 
-    while (1) {}
+    loop_forever();
 }
 
 __attribute__((target("arm"))) void isr_swi(void)
 {
     LOG_ERROR("Kernel Panic,\nEarly SWI call\n");
 
-    while (1) {}
+    loop_forever();
 }
 
 __attribute__((target("arm"))) void abtorigin(const char *vector, unsigned long *lnk_ptr1)
@@ -58,7 +59,7 @@ __attribute__((target("arm"))) void abtorigin(const char *vector, unsigned long 
               vector, (void *)lnk_ptr1, *(lnk_ptr1), (void *)lnk_ptr2, *(lnk_ptr2), spsr
               );
 
-    while (1) {}
+    loop_forever();
 }
 
 __attribute__((target("arm"))) void isr_undef(void)
@@ -74,7 +75,7 @@ __attribute__((target("arm"))) void isr_undef(void)
         abtorigin("undef", lnk_ptr);
     }
 
-    while (1) {}
+    loop_forever();
 }
 
 __attribute__((target("arm"))) void isr_pabt(void)
@@ -90,7 +91,7 @@ __attribute__((target("arm"))) void isr_pabt(void)
         abtorigin("pabt", lnk_ptr);
     }
 
-    while (1) {}
+    loop_forever();
 }
 
 __attribute__((target("arm"))) void isr_dabt(void)
@@ -106,5 +107,5 @@ __attribute__((target("arm"))) void isr_dabt(void)
         abtorigin("data", lnk_ptr);
     }
 
-    while (1) {}
+    loop_forever();
 }

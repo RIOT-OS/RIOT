@@ -14,6 +14,7 @@
 
 #define USB_H_USER_IS_RIOT_INTERNAL
 
+#include "compiler_hints.h"
 #include "log.h"
 
 #include "usb/usbus/cdc/acm.h"
@@ -78,5 +79,5 @@ void usb_board_reset_in_bootloader(void)
 void usb_board_reset_in_application(void)
 {
     pm_reboot();
-    while (1) {}
+    loop_forever();
 }
