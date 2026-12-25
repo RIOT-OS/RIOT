@@ -27,6 +27,25 @@ static_assert((CLOCK_CORECLOCK == MHZ(128)) || (CLOCK_CORECLOCK == MHZ(64)),
               "the nRF54L CPU only runs at 64 MHz or 128 MHz");
 
 /**
+ * @brief   Load the factory trims of the peripherals
+ *
+ * The FICR has a list of registers, the ones of the radio among others, with
+ * the values to write in them at startup. The list ends at the first entry
+ * which is not programmed.
+ */
+static void _load_trims(void)
+{
+    for (unsigned i = 0; i < FICR_TRIMCNF_MaxCount; i++) {
+        uint32_t addr = NRF_FICR->TRIMCNF[i].ADDR;
+
+        if ((addr == 0) || (addr == UINT32_MAX)) {
+            break;
+        }
+        *(volatile uint32_t *)addr = NRF_FICR->TRIMCNF[i].DATA;
+    }
+}
+
+/**
  * @brief   Initialize the CPU
  *
  * The CPU core runs at 64 MHz out of reset with the instruction cache
@@ -42,6 +61,8 @@ void cpu_init(void)
     NRF_OSCILLATORS->PLL.FREQ = freq;
     /* the CURRENTFREQ values match the FREQ values */
     while (NRF_OSCILLATORS->PLL.CURRENTFREQ != freq) {}
+
+    _load_trims();
 
     /* enable the instruction cache, RRAM fetches are slow without it */
     NRF_ICACHE->ENABLE = CACHE_ENABLE_ENABLE_Enabled;
