@@ -399,7 +399,7 @@ union gpio_conf_esp32 {
  * @brief  Number of DAC channels that could be used at maximum.
  */
 #if defined(SOC_DAC_SUPPORTED) || DOXYGEN
-#  define DAC_NUMOF_MAX (SOC_DAC_PERIPH_NUM)
+#  define DAC_NUMOF_MAX (SOC_DAC_CHAN_NUM)
 #endif
 
 /** @} */
@@ -628,7 +628,11 @@ typedef struct {
  *
  * The number of configured channels must be less or equal.
  */
-#define RMT_CH_NUMOF_MAX    (SOC_RMT_CHANNELS_PER_GROUP)
+#if defined(CPU_FAM_ESP32) || defined(CPU_FAM_ESP32S3)
+#  define RMT_CH_NUMOF_MAX  (8)
+#else
+#  define RMT_CH_NUMOF_MAX  (4)
+#endif
 
 /** @} */
 
@@ -925,6 +929,18 @@ typedef struct {
  * @{
  */
 
+#if !defined(DOXYGEN)
+/* Number of timer groups and number of timers per timer group. ESP-IDF v6.x
+ * doesn't define them as SoC capabilities any longer (`hal/timg_ll.h`). */
+#  if defined(CPU_FAM_ESP32) || defined(CPU_FAM_ESP32S2) || defined(CPU_FAM_ESP32S3)
+#    define TIMER_GROUP_NUMOF           (2)
+#    define TIMER_GROUP_TIMERS_NUMOF    (2)
+#  else
+#    define TIMER_GROUP_NUMOF           (2)
+#    define TIMER_GROUP_TIMERS_NUMOF    (1)
+#  endif
+#endif
+
 #ifndef MODULE_ESP_HW_COUNTER
 /**
  * @brief Hardware timer modules are used for timer implementation (default)
@@ -932,7 +948,7 @@ typedef struct {
  * Since one timer is used for the system time, there is one timer less than
  * the total number of timers.
  */
-#  define TIMER_NUMOF           (SOC_TIMER_GROUP_TOTAL_TIMERS - 1)
+#  define TIMER_NUMOF           (TIMER_GROUP_NUMOF * TIMER_GROUP_TIMERS_NUMOF - 1)
 #  define TIMER_CHANNEL_NUMOF   (1)
 #endif
 
@@ -1052,7 +1068,7 @@ typedef enum {
 /**
  * @brief   Maximum number of USB OTG FS interfaces
  */
-#define USBDEV_NUMOF_MAX    (SOC_USB_PERIPH_NUM)
+#define USBDEV_NUMOF_MAX    (SOC_USB_OTG_PERIPH_NUM)
 /** @} */
 
 #ifdef __cplusplus
