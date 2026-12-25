@@ -36,12 +36,14 @@
 #include "periph/rtt.h"
 
 /**
- * @name    Bits of fraction, the counter has 15
+ * @name    Shifts between the counter and the registers
+ *
+ * The counter has 16 bits of seconds and 15 bits of fraction.
  * @{
  */
-#define SEC_SHIFT       (15U)   /**< the seconds go above them */
-#define SUBSEC_SHIFT    (17U)   /**< SUBSEC has 32 */
-#define CMP_SHIFT       (1U)    /**< the compare registers have 16 */
+#define SEC_SHIFT       (15U)   /**< the seconds go above the fraction */
+#define SUBSEC_SHIFT    (17U)   /**< SUBSEC has 32 bits of fraction */
+#define CMP_SHIFT       (1U)    /**< CHxCMP has 16 bits of fraction */
 /** @} */
 
 /**
