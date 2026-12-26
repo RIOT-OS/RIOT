@@ -22,6 +22,9 @@ else
   CFLAGS += -DEVENT_THREAD_STACKSIZE_DEFAULT=1024
 endif
 
+# the test script receives the frames of socket_zep
+TEST_ON_CI_WHITELIST += native32 native64
+
 include $(RIOTBASE)/Makefile.include
 
 ifneq (,$(filter bhp,$(USEMODULE)))
