@@ -25,6 +25,24 @@
 extern "C" {
 #endif
 
+#if IS_USED(MODULE_CORE_SMP)
+#  if IS_USED(MODULE_DEBUG_IRQ_DISABLE)
+#    error "debug_irq_disable is not supported with core_smp"
+#  endif
+/* With core_smp, these only control the interrupts of the calling core,
+ * core/smp.c implements irq_disable() and friends on top of them. */
+#  define IRQ_FN(name)  irq_local_##name
+#else
+/**
+ * @brief   Name of the function implementing `irq_<name>()` of @ref core_irq
+ *
+ * Without `core_smp`, this is `irq_<name>()` itself. With `core_smp`, it is
+ * `irq_local_<name>()`, which only controls the interrupts of the calling
+ * core: core/smp.c implements `irq_<name>()` on top of it.
+ */
+#  define IRQ_FN(name)  irq_##name
+#endif
+
 /**
  * @brief   Start SysTick timer to measure time spent with IRQ disabled
  */
@@ -49,7 +67,7 @@ static inline uint32_t _irq_debug_stop_count(void)
  * @brief Disable all maskable interrupts
  */
 static inline __attribute__((always_inline))
-unsigned int irq_disable(void)
+unsigned int IRQ_FN(disable)(void)
 {
     uint32_t mask = __get_PRIMASK();
 
@@ -65,7 +83,7 @@ unsigned int irq_disable(void)
  * @brief Enable all maskable interrupts
  */
 static inline __attribute__((always_inline)) __attribute__((used))
-unsigned int irq_enable(void)
+unsigned int IRQ_FN(enable)(void)
 {
     unsigned result = __get_PRIMASK();
 
@@ -78,7 +96,7 @@ unsigned int irq_enable(void)
  */
 static inline __attribute__((always_inline))
 #if !IS_USED(MODULE_DEBUG_IRQ_DISABLE)
-void irq_restore(unsigned int state)
+void IRQ_FN(restore)(unsigned int state)
 {
     __set_PRIMASK(state);
 }
@@ -104,7 +122,7 @@ void _irq_restore(unsigned int state, const char *file, unsigned line)
  * @brief See if IRQs are currently enabled
  */
 static inline __attribute__((always_inline))
-bool irq_is_enabled(void)
+bool IRQ_FN(is_enabled)(void)
 {
     /* so far, all existing Cortex-M are only using the least significant bit
      * in the PRIMARK register. If ever any other bit is used for different
@@ -120,6 +138,8 @@ bool irq_is_in(void)
 {
     return (__get_IPSR() & 0xFF);
 }
+
+#undef IRQ_FN
 
 #ifdef __cplusplus
 }

@@ -114,7 +114,7 @@ static int _msg_send(msg_t *m, kernel_pid_t target_pid, bool block,
             irq_restore(state);
             if (me->status == STATUS_REPLY_BLOCKED
                 || (IS_USED(MODULE_CORE_THREAD_FLAGS) &&
-                    sched_context_switch_request)
+                    sched_context_switch_requested())
                 ) {
                 thread_yield_higher();
             }
@@ -202,9 +202,9 @@ static int _msg_send_oneway(msg_t *m, kernel_pid_t target_pid)
 
         sched_set_status(target, STATUS_PENDING);
 
-        /* Interrupts are disabled here, we can set / reuse
-           sched_context_switch_request. */
-        sched_context_switch_request = 1;
+        /* Interrupts are disabled here, so only request the context
+         * switch. It is performed by the caller or on ISR exit. */
+        sched_request_context_switch();
 
         return 1;
     }
@@ -250,7 +250,7 @@ int msg_send_bus(msg_t *m, msg_bus_t *bus)
 
     irq_restore(state);
 
-    if (sched_context_switch_request && !in_irq) {
+    if (sched_context_switch_requested() && !in_irq) {
         thread_yield_higher();
     }
 
@@ -341,7 +341,7 @@ int msg_reply_int(msg_t *m, msg_t *reply)
 
     *target_message = *reply;
     sched_set_status(target, STATUS_PENDING);
-    sched_context_switch_request = 1;
+    sched_request_context_switch();
     return 1;
 }
 

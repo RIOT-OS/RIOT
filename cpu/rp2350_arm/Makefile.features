@@ -5,3 +5,4 @@ CPU_MODEL   = rp2350_cortexm
 
 include $(RIOTCPU)/common/rp2350/Makefile.features
 include $(RIOTCPU)/cortexm_common/Makefile.features
+FEATURES_PROVIDED += cpu_smp

@@ -115,7 +115,14 @@ ifneq (1, $(RIOTBOOT_BUILD))
 endif
 
 # don't use idle thread if architecture has needed support
-FEATURES_OPTIONAL += no_idle_thread
+# (with multi-core support, every core needs its own idle thread)
+ifeq (,$(filter core_smp,$(USEMODULE)))
+  FEATURES_OPTIONAL += no_idle_thread
+endif
+
+ifneq (,$(filter core_smp,$(USEMODULE)))
+  FEATURES_REQUIRED += cpu_smp
+endif
 
 ifneq (,$(filter libstdcpp,$(FEATURES_USED)))
   # Also use C++ if libstdc++ is used

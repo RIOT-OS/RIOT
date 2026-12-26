@@ -50,6 +50,12 @@ extern "C" {
 #define CPU_DEFAULT_IRQ_PRIO            (1U)
 #define CPU_FLASH_BASE                  ROM_START_ADDR
 #define CPU_IRQ_NUMOF                   (32U)
+
+/**
+ * @brief   Number of CPU cores, see @ref core_smp
+ */
+#define CPU_CORE_NUMOF_MAX              (2U)
+
 /** @} */
 
 #ifdef __cplusplus

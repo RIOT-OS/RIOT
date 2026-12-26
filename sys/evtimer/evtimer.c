@@ -134,7 +134,7 @@ void evtimer_add(evtimer_t *evtimer, evtimer_event_t *event)
         _set_timer(evtimer);
     }
     irq_restore(state);
-    if (sched_context_switch_request) {
+    if (sched_context_switch_requested()) {
         thread_yield_higher();
     }
 }

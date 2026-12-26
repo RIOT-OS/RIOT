@@ -44,7 +44,7 @@ static inline int __attribute__((always_inline)) _thread_flags_wake(
         DEBUG("_thread_flags_wake(): waking up pid %" PRIkernel_pid "\n",
               thread->pid);
         sched_set_status(thread, STATUS_PENDING);
-        sched_context_switch_request = 1;
+        sched_request_context_switch();
     }
 
     return wakeup;

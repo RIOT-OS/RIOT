@@ -43,7 +43,7 @@
  * packet was received, the active context is saved and an interrupt
  * service routine (ISR) that handles the interrupt is executed in
  * another context.
- * When the ISR is finished, the `::sched_context_switch_request` flag
+ * When the ISR is finished, @ref sched_context_switch_requested
  * can be checked. In case it is set, the `sched_run()` function is
  * called to determine the next active thread. (In the special case
  * that the ISR knows that it can not enable a thread switch, this
@@ -76,11 +76,13 @@
  * @author      Hauke Petersen <hauke.petersen@fu-berlin.de>
  */
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <inttypes.h>
 
 #include "kernel_defines.h"
 #include "clist.h"
+#include "smp.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -220,8 +222,8 @@ void sched_set_status(thread_t *process, thread_status_t status);
  * current thread is not on the runqueue.
  *
  * Depending on whether the current execution is in an ISR (`irq_is_in()`),
- * `thread_yield_higher()` is called or @ref sched_context_switch_request is
- * set, respectively.
+ * `thread_yield_higher()` is called or a context switch is requested via
+ * @ref sched_request_context_switch, respectively.
  *
  * @param[in]   other_prio      The priority of the target thread.
  */
@@ -235,8 +237,78 @@ NORETURN void cpu_switch_context_exit(void);
 /**
  * Flag indicating whether a context switch is necessary after handling an
  * interrupt. Supposed to be set in an ISR.
+ *
+ * @warning Do not access this variable directly, use
+ *          @ref sched_request_context_switch and
+ *          @ref sched_context_switch_requested instead. It is only kept
+ *          for architecture specific (assembly) code.
  */
+#if IS_USED(MODULE_CORE_SMP) && !defined(DOXYGEN)
+extern volatile unsigned int sched_context_switch_request[SMP_CORE_NUMOF];
+#else
 extern volatile unsigned int sched_context_switch_request;
+#endif
+
+/**
+ * @brief   Get the ID of the CPU core executing the caller
+ *
+ * The scheduler keeps the active thread and the context switch request per
+ * CPU core. This returns the index of the core the calling code is running
+ * on, counting from 0.
+ *
+ * @note    Without the module `core_smp`, RIOT schedules threads on a single
+ *          core only and this always returns 0. The compiler can thus
+ *          resolve all per core accesses at compile time.
+ *
+ * @warning A thread that may run on multiple cores (see
+ *          @ref THREAD_CREATE_SMP) can be moved to another core at any time,
+ *          unless interrupts are disabled. The result is only reliable in
+ *          interrupt context or with interrupts disabled.
+ *
+ * @return  ID of the calling CPU core
+ */
+static inline unsigned sched_cpu_id(void)
+{
+#if IS_USED(MODULE_CORE_SMP)
+    return smp_arch_core_id();
+#else
+    return 0;
+#endif
+}
+
+/**
+ * @brief   Request a context switch on the calling CPU core
+ *
+ * The context switch is performed when the current interrupt service routine
+ * returns, or on the next call to @ref thread_yield_higher.
+ *
+ * @note    Outside of interrupt context, use @ref thread_yield_higher
+ *          instead, which switches immediately.
+ */
+static inline void sched_request_context_switch(void)
+{
+#if IS_USED(MODULE_CORE_SMP)
+    sched_context_switch_request[sched_cpu_id()] = 1;
+#else
+    sched_context_switch_request = 1;
+#endif
+}
+
+/**
+ * @brief   Check if a context switch has been requested on the calling CPU
+ *          core
+ *
+ * @retval  true    a context switch is pending
+ * @retval  false   no context switch is pending
+ */
+static inline bool sched_context_switch_requested(void)
+{
+#if IS_USED(MODULE_CORE_SMP)
+    return sched_context_switch_request[sched_cpu_id()];
+#else
+    return sched_context_switch_request;
+#endif
+}
 
 /**
  * Thread table
@@ -248,10 +320,75 @@ extern volatile thread_t *sched_threads[KERNEL_PID_LAST + 1];
  */
 extern volatile int sched_num_threads;
 
+#if IS_USED(MODULE_CORE_SMP) && !defined(DOXYGEN)
+/**
+ * @brief   Number of runqueue sets with `core_smp`: one per core for the
+ *          threads pinned to it, plus one shared by all cores
+ */
+#  define SCHED_RUNQ_SETS           (SMP_CORE_NUMOF + 1)
+
+/**
+ * @brief   Index of the runqueue set of threads that may run on any core
+ */
+#  define SCHED_RUNQ_SHARED         (SMP_CORE_NUMOF)
+
+extern clist_node_t sched_runqueues[SCHED_RUNQ_SETS][SCHED_PRIO_LEVELS];
+
+/**
+ * @brief   Thread running on each core
+ *
+ * @warning Use @ref thread_get_active to get the calling thread.
+ */
+extern volatile thread_t *sched_active_thread[SMP_CORE_NUMOF];
+
+/**
+ * @brief   PID of the thread running on each core
+ *
+ * @warning Use @ref thread_getpid to get the PID of the calling thread.
+ */
+extern volatile kernel_pid_t sched_active_pid[SMP_CORE_NUMOF];
+
+/**
+ * @brief   Get the runqueue of the given priority that the thread running on
+ *          the calling core belongs to
+ *
+ * @param[in]   prio    priority of the runqueue
+ *
+ * @return  The runqueue
+ */
+clist_node_t *sched_runq_of_active(uint8_t prio);
+
+/**
+ * @brief   Change the set of cores a thread may run on
+ *
+ * Currently, @p mask must either contain a single core, or all cores
+ * (@ref SMP_CORE_MASK_ALL).
+ *
+ * @note    This functions expects interrupts to be disabled when called!
+ *
+ * @param[in,out]   thread  target thread
+ * @param[in]       mask    bit mask of the allowed cores
+ */
+void sched_set_core_mask(thread_t *thread, uint8_t mask);
+
+/**
+ * @brief   Bit mask of the cores that have been started
+ */
+extern volatile uint8_t sched_cores_online;
+
+#  define SCHED_RUNQ_ACTIVE(prio)   (sched_runq_of_active(prio))
+#else
 /**
  * List of runqueues per priority level
  */
 extern clist_node_t sched_runqueues[SCHED_PRIO_LEVELS];
+
+/**
+ * @brief   The runqueue of the given priority that the thread running on the
+ *          calling core belongs to
+ */
+#  define SCHED_RUNQ_ACTIVE(prio)   (&sched_runqueues[prio])
+#endif
 
 /**
  * @brief  Removes thread from scheduler and set status to #STATUS_STOPPED
@@ -323,7 +460,7 @@ void sched_register_cb(sched_callback_t callback);
  */
 static inline void sched_runq_advance(uint8_t prio)
 {
-    clist_lpoprpush(&sched_runqueues[prio]);
+    clist_lpoprpush(SCHED_RUNQ_ACTIVE(prio));
 }
 
 #if (IS_USED(MODULE_SCHED_RUNQ_CALLBACK)) || defined(DOXYGEN)
@@ -354,7 +491,7 @@ extern void sched_runq_callback(uint8_t prio);
  */
 static inline int sched_runq_is_empty(uint8_t prio)
 {
-    return clist_is_empty(&sched_runqueues[prio]);
+    return clist_is_empty(SCHED_RUNQ_ACTIVE(prio));
 }
 
 /**
@@ -366,7 +503,7 @@ static inline int sched_runq_is_empty(uint8_t prio)
  */
 static inline int sched_runq_exactly_one(uint8_t prio)
 {
-    return clist_exactly_one(&sched_runqueues[prio]);
+    return clist_exactly_one(SCHED_RUNQ_ACTIVE(prio));
 }
 
 /**
@@ -378,7 +515,7 @@ static inline int sched_runq_exactly_one(uint8_t prio)
  */
 static inline int sched_runq_more_than_one(uint8_t prio)
 {
-    return clist_more_than_one(&sched_runqueues[prio]);
+    return clist_more_than_one(SCHED_RUNQ_ACTIVE(prio));
 }
 
 /**

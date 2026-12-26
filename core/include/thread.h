@@ -122,6 +122,9 @@
 #include "compiler_hints.h"
 #include "msg.h"
 #include "sched.h"
+#if IS_USED(MODULE_CORE_SMP)
+#  include "irq.h"
+#endif
 #include "thread_config.h"
 
 #ifdef MODULE_CORE_THREAD_FLAGS
@@ -170,6 +173,12 @@ struct _thread {
     uint8_t priority;               /**< thread's priority              */
 
     kernel_pid_t pid;               /**< thread's process id            */
+
+#if IS_USED(MODULE_CORE_SMP) || defined(DOXYGEN)
+    uint8_t core_mask;              /**< cores the thread may run on    */
+    int8_t core;                    /**< core the thread is running on,
+                                         -1 if it is not running        */
+#endif
 
 #if defined(MODULE_CORE_THREAD_FLAGS) || defined(DOXYGEN)
     thread_flags_t flags;           /**< currently set flags            */
@@ -237,6 +246,18 @@ struct _thread {
  * `SCHED_TEST_STACK` defaults to 1 with `DEVELHELP=1`.
  */
 #define THREAD_CREATE_NO_STACKTEST      (8)
+
+/**
+ * @brief Allow the thread to run on any CPU core
+ *
+ * By default, all threads are pinned to core 0. With multi-core support
+ * (module `core_smp`), a thread created with this flag may run on any core,
+ * and thus in parallel to all other threads. Only use it for threads that
+ * properly protect all data they share with other threads or ISRs.
+ *
+ * Without multi-core support, this flag has no effect.
+ */
+#define THREAD_CREATE_SMP               (16)
 /** @} */
 
 /**
@@ -422,15 +443,62 @@ int thread_kill_zombie(kernel_pid_t pid);
 int thread_wakeup(kernel_pid_t pid);
 
 /**
+ * @brief Set the CPU cores a thread may run on
+ *
+ * With multi-core support (module `core_smp`), threads are pinned to core 0
+ * by default, or may run on all cores if created with @ref THREAD_CREATE_SMP.
+ * This changes that, e.g. to dedicate a core to a thread. If the thread is
+ * currently running on a core it may no longer use, it is moved to an allowed
+ * core right away.
+ *
+ * @note    Currently, @p mask must contain either a single core or all cores.
+ *
+ * Without multi-core support, only core 0 exists and the call succeeds if
+ * @p mask contains core 0.
+ *
+ * @param[in] pid   the PID of the thread
+ * @param[in] mask  bit mask of the allowed cores, bit 0 is core 0
+ *
+ * @retval  0           on success
+ * @retval  -EINVAL     @p pid is not a valid thread or @p mask is invalid
+ * @retval  -ENOTSUP    @p mask contains multiple, but not all cores
+ */
+int thread_set_affinity(kernel_pid_t pid, unsigned mask);
+
+#if IS_USED(MODULE_CORE_SMP) && !defined(DOXYGEN)
+/* Look up the thread running on the calling core, see thread_get_active() */
+static inline thread_t *_thread_get_active_smp(void)
+{
+#  ifdef HAVE_SMP_ARCH_THREAD_GET_ACTIVE
+    return smp_arch_thread_get_active();
+#  else
+    /* prevent the thread from being moved to another core between reading
+     * the core ID and the active thread of that core */
+    unsigned state = irq_local_disable();
+    thread_t *active = (thread_t *)sched_active_thread[smp_arch_core_id()];
+    irq_local_restore(state);
+
+    return active;
+#  endif
+}
+#endif
+
+/**
  * @brief Returns the process ID of the currently running thread
  *
  * @return          obviously you are not a golfer.
  */
 static inline kernel_pid_t thread_getpid(void)
 {
+#if IS_USED(MODULE_CORE_SMP)
+    thread_t *active = _thread_get_active_smp();
+
+    return active ? active->pid : KERNEL_PID_UNDEF;
+#else
     extern volatile kernel_pid_t sched_active_pid;
 
     return sched_active_pid;
+#endif
 }
 
 /**
@@ -442,9 +510,13 @@ static inline kernel_pid_t thread_getpid(void)
  */
 static inline thread_t *thread_get_active(void)
 {
+#if IS_USED(MODULE_CORE_SMP)
+    return _thread_get_active_smp();
+#else
     extern volatile thread_t *sched_active_thread;
 
     return (thread_t *)sched_active_thread;
+#endif
 }
 
 /**

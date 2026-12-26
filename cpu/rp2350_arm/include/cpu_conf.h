@@ -24,6 +24,9 @@
 /** This tells cpu/common/rp2350 that we are using the ARM core */
 #define RP2350_USE_ARM 1
 
+/** Number of CPU cores, see @ref core_smp */
+#define CPU_CORE_NUMOF_MAX (2)
+
 #ifdef __cplusplus
 extern "C" {
 #endif
