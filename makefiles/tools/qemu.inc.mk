@@ -20,9 +20,10 @@ EMULATOR_FLAGS ?= -machine $(QEMU_MACHINE) \
 # Configure the qemu terminal access
 PORT = $(EMULATOR_SERIAL_PORT)
 RIOT_TERMPROG := $(TERMPROG)
-RIOT_TERMFLAGS := $(TERMFLAGS)
+# Not expanded yet: the cleanterm target adds some flags
+$(eval RIOT_TERMFLAGS = $(value TERMFLAGS))
 TERMPROG := $(RIOTTOOLS)/emulator/term.sh
-TERMFLAGS := $(RIOT_EMULATOR) $(BOARD) $(APPDIR) $(RIOT_TERMPROG) '$(RIOT_TERMFLAGS)' $(EMULATOR_SERIAL_PORT) $(EMULATOR_TMP_DIR)
+TERMFLAGS = $(RIOT_EMULATOR) $(BOARD) $(APPDIR) $(RIOT_TERMPROG) '$(RIOT_TERMFLAGS)' $(EMULATOR_SERIAL_PORT) $(EMULATOR_TMP_DIR)
 
 # Configure the debugger ,wait=off
 GDB_REMOTE ?= $(EMULATOR_TMP_DIR)/gdb_socket
