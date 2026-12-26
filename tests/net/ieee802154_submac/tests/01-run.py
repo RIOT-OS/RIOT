@@ -58,13 +58,19 @@ def testfunc(child, sock):
     child.expect_exact("Tx complete")
     assert check_retrans(child, sock) == 0
 
-    # only the third transmission gets an ACK. If it arrives too late there are
-    # more retransmissions
-    child.sendline(f"txtsnd {DST} 10")
-    for _ in range(3):
-        packet, addr = sock.recvfrom(RCVBUF_LEN)
-    sock.sendto(get_ack(packet), addr)
-    assert check_retrans(child, sock, received=3) >= 2
+    # only the third transmission gets an ACK. It is lost if it arrives before
+    # the radio listens or after the ACK timeout, then try again
+    for _ in range(10):
+        child.sendline(f"txtsnd {DST} 10")
+        for _ in range(3):
+            packet, addr = sock.recvfrom(RCVBUF_LEN)
+        sock.sendto(get_ack(packet), addr)
+        tx_complete = child.expect_exact(["No ACK", "Tx complete"])
+        retrans = check_retrans(child, sock, received=3)
+        if tx_complete:
+            break
+    assert tx_complete
+    assert retrans >= 2
 
 
 if __name__ == "__main__":
