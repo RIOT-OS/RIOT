@@ -33,11 +33,18 @@ void clock_hfxo_request(void)
     unsigned state = irq_disable();
     ++_hfxo_requests;
     if (_hfxo_requests == 1) {
-        NRF_CLOCK->EVENTS_XOSTARTED = 0;
+        NRF_CLOCK->EVENTS_XOTUNED = 0;
+        NRF_CLOCK->EVENTS_XOTUNEFAILED = 0;
+        /* erratum 39: the device can behave erratically if the PLL is not
+         * requested before the HFXO */
+        NRF_CLOCK->TASKS_PLLSTART = 1;
         NRF_CLOCK->TASKS_XOSTART = 1;
-        while (NRF_CLOCK->EVENTS_XOSTARTED == 0) {}
     }
     irq_restore(state);
+
+    /* the HFXO is only stable when it is tuned, which can take more than 1 ms:
+     * the interrupts are enabled in the meantime */
+    while (!NRF_CLOCK->EVENTS_XOTUNED && !NRF_CLOCK->EVENTS_XOTUNEFAILED) {}
 }
 
 void clock_hfxo_release(void)
@@ -50,6 +57,7 @@ void clock_hfxo_release(void)
     --_hfxo_requests;
     if (_hfxo_requests == 0) {
         NRF_CLOCK->TASKS_XOSTOP = 1;
+        NRF_CLOCK->TASKS_PLLSTOP = 1;
     }
     irq_restore(state);
 }

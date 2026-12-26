@@ -22,7 +22,7 @@ peripherals available:
 | I2C                 | not yet supported                               |
 | PWM                 | supported (PWM2x instances)                     |
 | RTT (GRTC)          | supported (1 MHz, lower 32 bit of SYSCOUNTER)   |
-| Radio               | not yet supported                               |
+| Radio               | supported (IEEE 802.15.4 via nrf802154)         |
 | ADC (SAADC)         | not yet supported                               |
 | Flash (RRAMC)       | not yet supported (no periph_flashpage)         |
 | WDT                 | not yet supported                               |
