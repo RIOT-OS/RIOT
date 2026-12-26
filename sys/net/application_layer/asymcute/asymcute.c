@@ -131,7 +131,7 @@ static asymcute_req_t *_req_preprocess(asymcute_con_t *con,
     if (iter == NULL) {
         return NULL;
     }
-    if (iter->msg_id == msg_id) {
+    if ((iter->msg_id == msg_id) && (_req_type(iter) == rtype)) {
         res = iter;
         con->pending = iter->next;
     }
@@ -379,6 +379,10 @@ static void _on_disconnect(asymcute_con_t *con, size_t len)
     /* we might have triggered the DISCONNECT process ourselves, so make sure
      * the pending request is being handled */
     asymcute_req_t *req = _req_preprocess(con, len, MINLEN_DISCONNECT, NULL, 0, MQTTSN_DISCONNECT);
+    if (req == NULL) {
+        /* a gateway may also answer a pending CONNECT with a DISCONNECT */
+        req = _req_preprocess(con, len, MINLEN_DISCONNECT, NULL, 0, MQTTSN_CONNECT);
+    }
 
     /* put the connection back to NOTCON in any case and let the user know */
     _disconnect(con, NOTCON);
