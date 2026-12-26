@@ -1,3 +1,28 @@
 USEMODULE += cc26xx_cc13xx
 
 include ${RIOTCPU}/cc26xx_cc13xx/Makefile.dep
+
+ifneq (,$(filter cc26x2_cc13x2_rf,$(USEMODULE)))
+  # CC26X2_CC13X2_RF_TIMER: interframe spacing
+  FEATURES_REQUIRED += periph_timer
+  USEMODULE += cc26x2_cc13x2_rfc
+  USEMODULE += cc26x2_cc13x2_rf_patches
+  # frame header parsing for the address filter
+  USEMODULE += ieee802154
+  # The PHY of the radio is MR-FSK, a SUN PHY: with this module the SubMAC
+  # accepts its PHY configuration and its frames of up to 2047 bytes
+  # (ieee802154_frame_len_max()).
+  USEMODULE += ieee802154_phy_mr_fsk
+  ifneq (,$(filter netdev,$(USEMODULE)))
+    USEMODULE += netdev_ieee802154_submac
+  endif
+  # the backoffs of CSMA-CA: their random length and their timer
+  USEMODULE += random
+  USEMODULE += ztimer_usec
+  ifneq (,$(filter ieee802154_submac,$(USEMODULE)))
+    # The radio sends ACKs itself, waits for the ACK of a frame it sent and
+    # does CSMA-CA, but it does not retransmit: the SubMAC has to. Without
+    # this module it assumes the radio does.
+    USEMODULE += ieee802154_submac_soft_frame_retrans
+  endif
+endif

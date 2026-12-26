@@ -34,6 +34,36 @@ The board comes in two variants with different RF matching network on the 20 dBm
 - LAUNCHXL-CC1352P1: 868/915 MHz up to 20 dBm, 2.4 GHz up to 5 dBm
 - LAUNCHXL-CC1352P-2: 868/915 MHz up to 14 dBm, 2.4 GHz up to 20 dBm.
 
+## Radio
+
+The sub-GHz radio is supported by the @ref cpu_cc26x2_cc13x2_rf driver, which
+implements the MR-FSK PHY of IEEE 802.15.4g. Applications that use
+`netdev_default` get a network interface for it.
+
+The driver uses the sub-GHz path of the on-board RF switch with the standard
+PA, which gives up to 13 dBm, or 14 dBm in a build with
+`CONFIG_CC26XX_CC13XX_FORCE_VDDR_HH` that also updates the CCFG
+(`CONFIG_CC26XX_CC13XX_UPDATE_CCFG`). The 2.4 GHz band is not supported yet.
+
+Use `BOARD_VERSION` {`p1` (default), `p2`} to distinguish between the different
+variants of the cc1352p-launchpad:
+
+```shell
+BOARD=cc1352p-launchpad BOARD_VERSION=p2 make ...
+```
+
+To enable the 20 dBm PA of the `p1` variant, build the application with
+`CFLAGS=-DCONFIG_CC26X2_CC13X2_RF_PA20=1`. The driver does not check whether
+the TX power is allowed in your region.
+
+The 48 MHz crystal of this LaunchPad needs less load than the factory trim of
+the MCU gives. TI's board support sets a cap-array delta in the CCFG for it,
+and RIOT uses the same one. RIOT only writes the CCFG when it is built with
+`CFLAGS=-DCONFIG_CC26XX_CC13XX_UPDATE_CCFG=1`, so flash such a build once.
+Without the delta the carrier of a LAUNCHXL-CC1352P1 is about 55 ppm low,
+outside the tolerance of IEEE Std 802.15.4-2024 (20.6.3), and at 50 ksym/s it
+can neither hear nor be heard by radios that are on frequency.
+
 ## Board pinout
 
 The [LAUNCHXL-CC1352P1 Quick Start Guide](https://www.ti.com/lit/ug/swau108a/swau108a.pdf)

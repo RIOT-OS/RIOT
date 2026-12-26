@@ -16,6 +16,8 @@
  * @author          Luis A. Ruiz <luisan00@hotmail.com>
  */
 
+#include <stdbool.h>
+
 #include "periph/gpio.h"
 
 #ifdef __cplusplus
@@ -99,6 +101,32 @@ typedef enum {
  * @brief   Set the RF switch
  */
 void board_rf_switch_config(board_rf_path_t path);
+
+/**
+ * @brief   Whether the 20 dBm PA of this LaunchPad is for the sub-GHz band
+ *
+ * 1 on the LAUNCHXL-CC1352P1, 0 on the LAUNCHXL-CC1352P-2, whose 20 dBm PA
+ * is for 2.4 GHz. Set by the build system from `BOARD_VERSION`.
+ */
+#ifndef BOARD_CC1352P_LAUNCHPAD_PA20_SUBGHZ
+#  define BOARD_CC1352P_LAUNCHPAD_PA20_SUBGHZ   1
+#endif
+
+/**
+ * @brief   Set the on-board RF switch for the sub-GHz band
+ *
+ * @param[in] pa20  false: standard PA, the switch stays on the sub-GHz path.
+ *                  true: 20 dBm PA, the RF Core moves the switch between the
+ *                  output of that PA in TX and the sub-GHz path in RX. Only
+ *                  with #BOARD_CC1352P_LAUNCHPAD_PA20_SUBGHZ.
+ */
+void board_rf_switch_subghz(bool pa20);
+
+/**
+ * @brief   Board hook of the radio driver, called when the radio is set up
+ *          and when it changes between the standard and the 20 dBm PA
+ */
+#define CC26X2_CC13X2_RF_FRONTEND_SETUP(pa20) board_rf_switch_subghz(pa20)
 
 #ifdef __cplusplus
 }
