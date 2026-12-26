@@ -119,9 +119,11 @@ size_t ieee802154_get_frame_hdr_len(const uint8_t *mhr)
     tmp = (mhr[0] & IEEE802154_FCF_TYPE_MASK);
     if (tmp == IEEE802154_FCF_TYPE_ACK) {
         /* ACK contains no other fields */
+        if (mhr[1] & (IEEE802154_FCF_DST_ADDR_MASK | IEEE802154_FCF_SRC_ADDR_MASK)) {
+            return 0;
+        }
         return len;
     } else if (tmp != IEEE802154_FCF_TYPE_BEACON) {
-        /* Beacon contains no dst address */
         tmp = (mhr[1] & IEEE802154_FCF_DST_ADDR_MASK);
         if (tmp == IEEE802154_FCF_DST_ADDR_SHORT) {
             len += 4;   /* 2 byte dst PAN + 2 byte dst short address */
@@ -138,6 +140,9 @@ size_t ieee802154_get_frame_hdr_len(const uint8_t *mhr)
             /* PAN compression, but no destination address => illegal state */
             return 0;
         }
+    } else if (mhr[1] & IEEE802154_FCF_DST_ADDR_MASK) {
+        /* Beacon contains no dst address */
+        return 0;
     } else if (mhr[0] & IEEE802154_FCF_PAN_COMP) {
         /* Beacon can't use PAN compression */
         return 0;
