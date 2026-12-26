@@ -45,7 +45,6 @@ void auto_init_cc26x2_cc13x2_rf(void)
     netdev_ieee802154_submac_init(&cc26x2_cc13x2_rf_netdev);
     cc26x2_cc13x2_rf_hal_setup(&cc26x2_cc13x2_rf_netdev.submac.dev);
 
-    cc26x2_cc13x2_rf_init();
     gnrc_netif_ieee802154_create(&_netif, _stack,
                                  CC26X2_CC13X2_RF_STACKSIZE,
                                  CC26X2_CC13X2_RF_PRIO, "cc26x2_cc13x2_rf",

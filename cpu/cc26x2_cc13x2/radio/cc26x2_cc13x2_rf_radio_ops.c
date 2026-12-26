@@ -215,6 +215,7 @@ static int _rx_stop_unless_receiving(void);
 static bool _ack_pending(void);
 static void _ack_send(ieee802154_dev_t *dev, uint32_t start_time);
 static void _csma_attempt(ieee802154_dev_t *dev);
+static void _init(void);
 
 static volatile int _tx_result = -EAGAIN;
 
@@ -1572,6 +1573,8 @@ void cc26x2_cc13x2_rf_hal_setup(ieee802154_dev_t *hal)
      * used. The descriptor is kept for the interrupt handler. */
     hal->driver = &cc26x2_cc13x2_rf_ops;
     cc26x2_cc13x2_rf_hal = hal;
+
+    _init();
 }
 
 static const ieee802154_radio_ops_t cc26x2_cc13x2_rf_ops = {
@@ -1623,7 +1626,9 @@ static void _timer_cb(void *arg, int chan)
     }
 }
 
-void cc26x2_cc13x2_rf_init(void)
+/* Prepare the driver: command structures, RX queue, timer and, on boards with
+ * an RF switch, its pins. The RF Core stays off. */
+static void _init(void)
 {
     _ack[0] = IEEE802154_FCF_TYPE_ACK; /* FCF */
     _ack[1] = 0; /* FCF */

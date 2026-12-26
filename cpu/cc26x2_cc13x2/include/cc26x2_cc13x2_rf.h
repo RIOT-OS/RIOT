@@ -43,7 +43,7 @@
  * variants 915 MHz-a to 915 MHz-e, 917 MHz, 919 MHz, 920 MHz, 920 MHz-a and
  * 920 MHz-b. Channel numbers and frequencies follow IEEE Std 802.15.4-2024.
  *
- * The default is the 863 MHz band with the channel plan of IEEE Std
+ * The default is the 863 MHz band (Europe) with the channel plan of IEEE Std
  * 802.15.4g-2012, for compatibility with RIOT's AT86RF215 driver and TI's
  * 15.4-Stack, which use it, see
  * @ref CONFIG_CC26X2_CC13X2_RF_BAND_863_COMPAT. With it and the defaults of the
@@ -103,22 +103,12 @@
  *
  * Not implemented:
  *
- * - The retransmissions, which the SubMAC does
  * - Sending frames with the 4-octet FCS, which IEEE Std 802.15.4-2024,
  *   7.2.11, requires of devices with a SUN PHY: the driver receives frames
  *   with either FCS and always sends the 2-octet one
  * - 4-FSK, FEC and mode switch
  * - The 2.4 GHz band of the CC1352
  * - The SNIFFER filter mode (frames with a bad FCS), which returns -ENOTSUP
- *
- * ## Tested hardware
- *
- * LAUNCHXL-CC1312R1 and LAUNCHXL-CC1352P1, between them and with an AT86RF215
- * running RIOT, and two LAUNCHXL-CC1352R1 against each other. The 20 dBm PA
- * was tried on the LAUNCHXL-CC1352P1.
- *
- * The LAUNCHXL-CC1352P-2 has the same radio and the driver builds for it, but
- * nobody has tried it on that board yet.
  *
  * @{
  *
@@ -147,15 +137,8 @@ extern "C" {
 #endif
 
 /**
- * @brief   Prepare the driver: command structures, RX queue, timer and, on
- *          boards with an RF switch, its pins. The RF Core stays off.
- */
-void cc26x2_cc13x2_rf_init(void);
-
-/**
- * @brief   Set the radio up as a device of the IEEE 802.15.4 radio HAL
- *
- * @note    Call this function before @ref cc26x2_cc13x2_rf_init.
+ * @brief   Set the radio up as a device of the IEEE 802.15.4 radio HAL and
+ *          prepare the driver. The RF Core stays off.
  *
  * @param[in] hal  pointer to the HAL descriptor associated to the device.
  */
