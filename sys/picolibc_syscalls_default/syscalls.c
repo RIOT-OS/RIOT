@@ -18,10 +18,12 @@
  */
 
 #include <errno.h>
+#include <malloc.h>
 #include <stdio.h>
 #include <sys/times.h>
 #include <unistd.h>
 
+#include "cpu_conf.h"
 #include "irq.h"
 #include "log.h"
 #include "modules.h"
@@ -158,6 +160,28 @@ void *sbrk(ptrdiff_t incr)
     irq_restore(state);
     return res;
 }
+
+/**
+ * @brief Print heap statistics
+ *
+ * If the CPU provides its own heap_stats function, it should define
+ * HAVE_HEAP_STATS in its cpu_conf.h file.
+ */
+#ifndef HAVE_HEAP_STATS
+__attribute__((weak)) void heap_stats(void)
+{
+    struct mallinfo minfo = mallinfo();
+    long int heap_size = 0;
+
+    for (unsigned int i = 0; i < NUM_HEAPS; i++) {
+        heap_size += heaps[i].end - heaps[i].start;
+    }
+
+    printf("heap: %ld (used %lu, free %ld) [bytes]\n",
+           heap_size, (unsigned long)minfo.uordblks,
+           heap_size - (long)minfo.uordblks);
+}
+#endif /* HAVE_HEAP_STATS */
 
 /**
  * @brief Send a signal to a thread
