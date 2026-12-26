@@ -9,6 +9,8 @@
  * @author Benjamin Valentin <benjamin.valentin@ml-pa.com>
  */
 
+#include <errno.h>
+
 #include "async_read.h"
 #include "kernel_defines.h"
 #include "native_internal.h"
@@ -40,7 +42,22 @@ static void _init(void)
 
 static ssize_t _write(const void* buffer, size_t len)
 {
-    return real_write(STDOUT_FILENO, buffer, len);
+    const uint8_t *data = buffer;
+    size_t written = 0;
+
+    /* A signal, e.g. of a timer, may interrupt writing to a terminal after only
+     * a part of the data has been written. */
+    while (written < len) {
+        ssize_t res = real_write(STDOUT_FILENO, data + written, len - written);
+        if (res > 0) {
+            written += res;
+        }
+        else if ((res == 0) || (errno != EINTR)) {
+            return written ? (ssize_t)written : res;
+        }
+    }
+
+    return written;
 }
 
 STDIO_PROVIDER(STDIO_NATIVE, _init, NULL, _write)
