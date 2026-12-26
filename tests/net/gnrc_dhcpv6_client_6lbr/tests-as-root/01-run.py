@@ -9,6 +9,7 @@ import random
 import sys
 import time
 
+from ipaddress import IPv6Address
 from scapy.all import AsyncSniffer, sendp, Ether, IPv6, UDP
 from scapy.all import DHCP6_Solicit, DHCP6_Advertise, DHCP6_Request, DHCP6_Reply
 from scapy.all import DHCP6OptClientId, DHCP6OptServerId, DHCP6OptIA_PD
@@ -129,6 +130,10 @@ def testfunc(child):
     assert pkt[DHCP6OptClientId].duid[DUID_LL].lladdr in upstream_hwaddrs
     # and it is asking for a prefix delegation
     assert DHCP6OptIA_PD in pkt
+    # with just a hint for the prefix length
+    assert DHCP6OptIAPrefix in pkt
+    assert IPv6Address(pkt[DHCP6OptIAPrefix].prefix).is_unspecified
+    assert pkt[DHCP6OptIAPrefix].plen == 64
 
     # reply to solicit with advertise and a prefix provided
     trid = pkt[DHCP6_Solicit].trid
@@ -161,6 +166,11 @@ def testfunc(child):
     assert pkt[DHCP6OptServerId].duid[DUID_LL].lladdr == srv_duid
     # and is still asking for a prefix delegation
     assert DHCP6OptIA_PD in pkt
+    # but now for the advertised prefix and not just with a hint for the
+    # prefix length
+    assert DHCP6OptIAPrefix in pkt
+    assert IPv6Address(pkt[DHCP6OptIAPrefix].prefix) == IPv6Address(prefix)
+    assert pkt[DHCP6OptIAPrefix].plen == 64
 
     assert DHCP6OptMudUrl in pkt
     mud_option = pkt[DHCP6OptMudUrl]
