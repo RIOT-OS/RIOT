@@ -37,6 +37,16 @@ extern "C" {
 #define PROVIDES_PM_SET_LOWEST_CORTEXM
 /** @} */
 
+/**
+ * @name    RTT configuration
+ *
+ * The RTT runs from the 32 kHz clock of the always-on domain.
+ * @{
+ */
+#define RTT_MAX_VALUE       (0x7fffffffU) /**< 31 bits, 15 of them fraction */
+#define RTT_FREQUENCY       (32768U)      /**< in Hz, there is no prescaler */
+/** @} */
+
 #ifndef DOXYGEN
 /**
  * @brief   Override GPIO mode values
