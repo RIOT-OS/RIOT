@@ -129,13 +129,28 @@ typedef struct {
 /** @} */
 
 /**
- * @brief   Configuration of low-level general purpose timers
+ * @name    RTC of the always-on domain (AON_RTC) as a timer
+ * @{
+ */
+#define TIMER_CFG_RTC           (0xff)          /**< for timer_conf_t::cfg, not
+                                                     a value of GPT:CFG */
+#define TIMER_RTC_FREQ          (32768UL)       /**< the only frequency */
+#define TIMER_RTC_MAX_VALUE     (0x7fffffffUL)  /**< the timer has 31 bits */
+/** @} */
+
+/**
+ * @brief   Configuration of low-level timers
  *
  * General purpose timers (GPT[0-3]) are configured consecutively and in order
  * (without gaps) starting from GPT0, i.e. if multiple timers are enabled.
+ *
+ * The RTC can be added after them, with @ref TIMER_CFG_RTC and two channels.
+ * Then the board defines `TIMER_RTC` as the number of that timer. Channel 2 of
+ * the RTC is not for timers, it can wake up the sensor controller (SWCU185G
+ * section 19.6.5, SWCU117I section 17.4.1.7.1).
  */
 typedef struct {
-    uint8_t     cfg;    /**< timer config [16,32 Bit] */
+    uint8_t     cfg;    /**< timer config [16,32 Bit, RTC] */
     uint8_t     chn;    /**< number of channels [1,2] */
 } timer_conf_t;
 
