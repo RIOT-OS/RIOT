@@ -34,7 +34,9 @@
 
 volatile bool _native_interrupts_enabled = false;
 volatile int _native_in_isr;
+#ifndef NATIVE_TLS_COMPAT
 __thread volatile int _native_pending_syscalls;
+#endif
 
 sigset_t _native_sig_set;
 static sigset_t _native_sig_set_dint;
@@ -215,6 +217,9 @@ void native_irq_pend(int sig)
     /* only count the signal once it is in the pipe, the counter is used to
      * decide whether reading from the pipe will block */
     _native_pending_signals++;
+#ifdef __APPLE__
+    _native_notify_cpu_owner();
+#endif
 }
 
 static void _native_call_sig_handlers(void)
@@ -251,13 +256,16 @@ void _native_isr_run(bool in_signal_handler)
     _native_interrupts_enabled = false;
     _native_in_isr = 1;
 
-    _native_call_sig_handlers();
+    do {
+        _native_call_sig_handlers();
 
-    if (IS_USED(MODULE_CORE_THREAD) && sched_context_switch_request) {
-        sched_run();
-        /* returns once this thread is scheduled again */
-        _native_switch_to_active();
-    }
+        if (IS_USED(MODULE_CORE_THREAD) && sched_context_switch_request) {
+            sched_run();
+            /* returns once this thread is scheduled again */
+            _native_switch_to_active();
+        }
+        /* another host thread may have received signals meanwhile */
+    } while (native_irq_is_pending());
 
     _native_in_isr = 0;
     _native_interrupts_enabled = true;
@@ -273,8 +281,18 @@ void native_signal_action(int sig, siginfo_t *info, void *context)
     (void) info; /* unused at the moment */
     int saved_errno = errno;
 
-    /* save the signal */
-    native_irq_pend(sig);
+#ifdef __APPLE__
+    if (sig == NATIVE_SIG_NOTIFY) {
+        if (!native_irq_is_pending()) {
+            goto out;
+        }
+    }
+    else
+#endif
+    {
+        /* save the signal */
+        native_irq_pend(sig);
+    }
 
     /* Only handle the interrupt right away if it is allowed to interrupt
      * the current thread, otherwise it will be handled on irq_enable() or
@@ -394,6 +412,12 @@ static void native_shutdown(int sig, siginfo_t *info, void *context)
     (void)info;
     (void)context;
 
+#ifdef __APPLE__
+    if (_native_forward_shutdown(sig)) {
+        return;
+    }
+#endif
+
     pm_off();
 }
 
@@ -442,6 +466,15 @@ void native_interrupt_init(void)
     if (sigaction(SIGUSR1, &sa, NULL)) {
         err(EXIT_FAILURE, "native_interrupt_init: sigaction");
     }
+
+#ifdef __APPLE__
+    if (sigdelset(&_native_sig_set, NATIVE_SIG_NOTIFY) == -1) {
+        err(EXIT_FAILURE, "native_interrupt_init: sigdelset");
+    }
+    if (sigaction(NATIVE_SIG_NOTIFY, &sa, NULL)) {
+        err(EXIT_FAILURE, "native_interrupt_init: sigaction");
+    }
+#endif
 
     _native_pending_syscalls = 0;
 

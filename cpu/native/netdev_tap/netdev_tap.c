@@ -30,7 +30,7 @@
 /* needs to be included before native's declarations of ntohl etc. */
 #include "byteorder.h"
 
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) || defined(__APPLE__)
 #  include <sys/socket.h>
 #  include <net/if.h>
 #  include <ifaddrs.h>
@@ -336,7 +336,7 @@ static int _init(netdev_t *netdev)
     }
 
     char *name = dev->tap_name;
-# ifdef __FreeBSD__
+# if defined(__FreeBSD__) || defined(__APPLE__)
     char clonedev[255] = "/dev/"; /* XXX bad size */
     strncpy(clonedev + 5, name, 250);
 # else /* Linux */
@@ -347,9 +347,15 @@ static int _init(netdev_t *netdev)
     dev->promiscuous = 0;
     /* implicitly create the tap interface */
     if ((dev->tap_fd = real_open(clonedev, O_RDWR | O_NONBLOCK)) == -1) {
+# ifdef __APPLE__
+        /* the device only exists if a third-party kernel extension is loaded */
+        warn("open(%s)", clonedev);
+        return -ENODEV;
+# else
         err(EXIT_FAILURE, "open(%s)", clonedev);
+# endif
     }
-# if __FreeBSD__ /* FreeBSD */
+# if defined(__FreeBSD__) || defined(__APPLE__)
     struct ifaddrs *iflist;
     if (real_getifaddrs(&iflist) == 0) {
         for (struct ifaddrs *cur = iflist; cur; cur = cur->ifa_next) {

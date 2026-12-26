@@ -60,6 +60,10 @@ endif
 
 USEMODULE += periph
 
+ifeq ($(OS),Darwin)
+  USEMODULE += native_darwin_compat
+endif
+
 # UART is needed by startup.c
 USEMODULE += periph_uart
 

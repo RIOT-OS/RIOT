@@ -25,16 +25,19 @@
 #include <stdio.h>
 #include <stdarg.h>
 #ifdef MODULE_LIBC_GETTIMEOFDAY
-# include <sys/time.h>
+#  include <sys/time.h>
 #endif
 #include <ifaddrs.h>
 #include <sys/stat.h>
+#ifdef __APPLE__
+#  include <termios.h>
+#endif
 
 #include "cpu.h"
 #include "irq.h"
 #ifdef MODULE_LIBC_GETTIMEOFDAY
-# include "time_units.h"
-# include "ztimer64.h"
+#  include "time_units.h"
+#  include "ztimer64.h"
 #endif
 
 #include "stdio_base.h"
@@ -491,6 +494,23 @@ int _gettimeofday(struct timeval *tp, void *restrict tzp)
 }
 #endif
 
+#ifdef __APPLE__
+static __attribute__((noreturn)) void (*_host_exit)(int status);
+
+void _native_drain_stdout(void)
+{
+    while ((tcdrain(STDOUT_FILENO) == -1) && (errno == EINTR)) {}
+}
+
+/* This can't be a destructor: GCC registers those with __cxa_atexit() on
+ * Darwin, which cpp11-compat replaces with an empty function */
+static __attribute__((noreturn)) void _drain_and_exit(int status)
+{
+    _native_drain_stdout();
+    _host_exit(status);
+}
+#endif
+
 void _native_init_syscalls(void)
 {
     *(void **)(&real_read) = dlsym(RTLD_NEXT, "read");
@@ -498,7 +518,12 @@ void _native_init_syscalls(void)
     *(void **)(&real_malloc) = dlsym(RTLD_NEXT, "malloc");
     *(void **)(&real_calloc) = dlsym(RTLD_NEXT, "calloc");
     *(void **)(&real_realloc) = dlsym(RTLD_NEXT, "realloc");
+#ifdef __APPLE__
+    *(void **)(&_host_exit) = dlsym(RTLD_NEXT, "exit");
+    real_exit = _drain_and_exit;
+#else
     *(void **)(&real_exit) = dlsym(RTLD_NEXT, "exit");
+#endif
     *(void **)(&real_free) = dlsym(RTLD_NEXT, "free");
     *(void **)(&real_freeaddrinfo) = dlsym(RTLD_NEXT, "freeaddrinfo");
     *(void **)(&real_freeifaddrs) = dlsym(RTLD_NEXT, "freeifaddrs");

@@ -245,9 +245,12 @@ static void _send_zep_hello(socket_zep_t *dev)
             .length = sizeof(dev->addr_long),
         };
 
-        /* append HW addr */
-        real_send(dev->sock_fd, &hdr, sizeof(hdr), MSG_MORE);
-        real_send(dev->sock_fd, dev->addr_long, sizeof(dev->addr_long), 0);
+        /* append HW addr, both must be sent as a single packet */
+        struct iovec packet[] = {
+            { .iov_base = &hdr, .iov_len = sizeof(hdr) },
+            { .iov_base = dev->addr_long, .iov_len = sizeof(dev->addr_long) },
+        };
+        real_writev(dev->sock_fd, packet, ARRAY_SIZE(packet));
     }
 }
 

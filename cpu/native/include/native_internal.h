@@ -56,6 +56,9 @@ extern "C" {
 #endif
 
 #include "syscalls.h"
+#ifdef __APPLE__
+#  include "native_tls_compat.h"
+#endif
 
 /* MARK: - Internal native CPU API */
 /**
@@ -163,7 +166,29 @@ void _native_isr_run(bool in_signal_handler);
  * @brief Number of currently pending system calls of the calling host thread
  * @private
  */
+#ifndef NATIVE_TLS_COMPAT
 extern __thread volatile int _native_pending_syscalls;
+#endif
+
+#ifdef __APPLE__
+/**
+ * @brief Signal telling the CPU owner to look for pending signals
+ */
+#define NATIVE_SIG_NOTIFY SIGUSR2
+
+/**
+ * @brief Let the CPU owner handle the pending signals, if called by another
+ *        host thread
+ */
+void _native_notify_cpu_owner(void);
+
+/**
+ * @brief Let the CPU owner shut down, if called by the main host thread
+ *
+ * @return `true` if the CPU owner is going to handle @p sig
+ */
+bool _native_forward_shutdown(int sig);
+#endif
 
 /**
  * @brief Increment spending system call counter
@@ -303,6 +328,16 @@ extern int _native_rng_mode;
  * @brief Reads file, populates given buffer
  */
 ssize_t _native_read(int fd, void *buf, size_t count);
+
+#ifdef __APPLE__
+/**
+ * @brief   Wait until the terminal has passed on all output
+ *
+ * A pseudo terminal on Darwin drops the output not read yet when it is closed.
+ * Tests would miss the last lines without waiting for the reader.
+ */
+void _native_drain_stdout(void);
+#endif
 
 /**
  * @brief Writes given data into file

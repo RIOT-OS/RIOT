@@ -4,8 +4,9 @@ INCLUDES += -I$(RIOTBASE)/pkg/u8g2/contrib/disp_dev/include
 
 DIRS += $(RIOTBASE)/pkg/u8g2/contrib
 
-# The RIOT-OS interface needs this to store peripheral information.
-ifneq (native, $(CPU))
+# The RIOT-OS interface needs this to store peripheral information. u8x8.h
+# defines it itself on hosts with __unix__, which macOS doesn't have.
+ifneq (,$(filter-out native,$(CPU))$(filter Darwin,$(OS)))
   CFLAGS += -DU8X8_WITH_USER_PTR
 endif
 
