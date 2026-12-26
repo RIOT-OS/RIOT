@@ -1,0 +1,12 @@
+# Flags shared between the upstream sources and the RIOT porting layer.
+# The CoreMark run rules require all benchmark files to be compiled with
+# the same flags.
+
+# Optional additional optimization flags, e.g. COREMARK_CFLAGS_OPT="-O3"
+CFLAGS += $(COREMARK_CFLAGS_OPT)
+
+# Report the effective optimization flags (the last -O wins) plus any
+# CoreMark specific flags in the benchmark output.
+COREMARK_FLAGS_STR := $(strip $(lastword $(filter -O%,$(CFLAGS))) \
+                              $(filter-out -O%,$(COREMARK_CFLAGS_OPT)))
+CFLAGS += -DCOMPILER_FLAGS='"$(COREMARK_FLAGS_STR)"'
