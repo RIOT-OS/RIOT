@@ -18,10 +18,13 @@
  */
 
 #include <errno.h>
+#include <malloc.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/times.h>
 #include <unistd.h>
 
+#include "cpu_conf.h"
 #include "irq.h"
 #include "log.h"
 #include "modules.h"
@@ -158,6 +161,28 @@ void *sbrk(ptrdiff_t incr)
     irq_restore(state);
     return res;
 }
+
+/**
+ * @brief Print heap statistics
+ *
+ * If the CPU provides its own heap_stats function, it should define
+ * HAVE_HEAP_STATS in its cpu_conf.h file.
+ */
+#ifndef HAVE_HEAP_STATS
+__attribute__((weak)) void heap_stats(void)
+{
+    struct mallinfo minfo = mallinfo();
+    long int heap_size = 0;
+
+    for (unsigned int i = 0; i < NUM_HEAPS; i++) {
+        heap_size += heaps[i].end - heaps[i].start;
+    }
+
+    printf("heap: %ld (used %lu, free %ld) [bytes]\n",
+           heap_size, (unsigned long)minfo.uordblks,
+           heap_size - (long)minfo.uordblks);
+}
+#endif /* HAVE_HEAP_STATS */
 
 /**
  * @brief Send a signal to a thread
@@ -673,4 +698,54 @@ int remove(const char *path)
     }
 
     return rmdir(path);
+}
+
+/**
+ * @brief  Rename (move) a file
+ *
+ * This is a wrapper around @c vfs_rename
+ *
+ * @param[in]  oldpath  path to file to be renamed
+ * @param[in]  newpath  new path of the file
+ *
+ * @return 0 on success
+ * @return -1 on error, @c errno set to a constant from errno.h to indicate the error
+ */
+int rename(const char *oldpath, const char *newpath)
+{
+#ifdef MODULE_VFS
+    int res = vfs_rename(oldpath, newpath);
+    if (res < 0) {
+        /* vfs returns negative error codes */
+        errno = -res;
+        return -1;
+    }
+    return 0;
+#else
+    (void)oldpath;
+    (void)newpath;
+    errno = ENODEV;
+    return -1;
+#endif
+}
+
+/**
+ * @brief  Execute a shell command
+ *
+ * There is no command processor and no way to create a process, so this
+ * always fails.
+ *
+ * @param[in]  command  command to execute, NULL to query for a command processor
+ *
+ * @return 0 if @p command is NULL (no command processor available)
+ * @return -1 otherwise, @c errno is set to ENOSYS
+ */
+int system(const char *command)
+{
+    if (command == NULL) {
+        return 0;
+    }
+
+    errno = ENOSYS;
+    return -1;
 }

@@ -28,8 +28,11 @@ BOARD_INSUFFICIENT_MEMORY := \
     firefly \
     frdm-kl43z \
     gba_cartridge \
+    gd32vf103c-start \
     generic-cc2538-cc2592-dk \
     hamilton \
+    hifive1 \
+    hifive1b \
     i-nucleo-lrwan1 \
     ikea-tradfri \
     im880b \
@@ -79,10 +82,12 @@ BOARD_INSUFFICIENT_MEMORY := \
     samr21-xpro \
     samr30-xpro \
     samr34-xpro \
+    seeedstudio-gd32 \
     seeeduino_arch-pro \
     seeeduino_xiao \
     sensebox_samd21 \
     serpente \
+    sipeed-longan-nano \
     slstk3301a \
     slstk3400a \
     slstk3401a \

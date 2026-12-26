@@ -1,4 +1,8 @@
 ifneq (,$(filter tlsf-malloc,$(USEMODULE)))
+  # tlsf-malloc only hooks into the reentrant malloc functions of newlib,
+  # replacing malloc() of picolibc is not supported
+  FEATURES_BLACKLIST += picolibc
+
   ifneq (,$(filter newlib,$(USEMODULE)))
     USEMODULE += tlsf-malloc_newlib
   else ifneq (,$(filter native,$(CPU)))

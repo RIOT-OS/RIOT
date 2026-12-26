@@ -134,4 +134,5 @@ nix flake check
   old ncurses ABI that are not available in current nixpkgs. Use an external
   GDB for ESP8266 debugging.
 - The picolibc variants built into riotdocker are not part of the Nix shell.
-  Use the Docker image for builds that require `PICOLIBC=1`.
+  The shell therefore sets `FEATURES_BLACKLIST=picolibc`, so that newlib is used
+  instead. Use the Docker image for boards that require picolibc.
