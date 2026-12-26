@@ -5,8 +5,8 @@ ifneq (,$(filter native native32 native64,$(BOARD)))
   ZEP_PORT_BASE ?= 17754
   USEMODULE += socket_zep
 else
-  # on non-native boards, we need to bump the event thread's stack
-  CFLAGS += -DEVENT_THREAD_MEDIUM_STACKSIZE=1024
+  # on non-native boards, we need to bump the stack of the event threads
+  CFLAGS += -DEVENT_THREAD_STACKSIZE_DEFAULT=1024
 endif
 
 USEMODULE += od

@@ -17,9 +17,11 @@ USEMODULE += ztimer_msec
 ifneq (,$(filter native native32 native64,$(BOARD)))
   USE_ZEP = 1
   USEMODULE += socket_zep
+else
+  # on non-native boards, we need to bump the stack of the event threads
+  CFLAGS += -DEVENT_THREAD_STACKSIZE_DEFAULT=1024
 endif
 
-CFLAGS += -DEVENT_THREAD_MEDIUM_STACKSIZE=1024
 include $(RIOTBASE)/Makefile.include
 
 ifneq (,$(filter bhp,$(USEMODULE)))
