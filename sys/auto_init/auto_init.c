@@ -33,7 +33,7 @@ XFA_INIT_CONST(auto_init_module_t, auto_init_xfa);
 static inline void _auto_init_module(const volatile auto_init_module_t *module)
 {
 #if IS_ACTIVE(CONFIG_AUTO_INIT_ENABLE_DEBUG)
-    DEBUG("auto_init: %s (%u)\n", module->name, module->prio);
+    DEBUG("auto_init: %s (%s)\n", module->name, module->prio);
 #endif
     module->init();
 }
