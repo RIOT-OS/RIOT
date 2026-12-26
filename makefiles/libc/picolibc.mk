@@ -16,7 +16,7 @@ endif
 _missing-picolibc:
 	@$(Q)echo "picolibc was selected to be build but no picolibc.specs could be found"
 	@$(Q)echo "you might want to install "picolibc" for "$(TARGET_ARCH)""
-	@$(Q)echo "or add "FEATURES_BLACKLIST += picolibc" to Makefile)"
+	@$(Q)echo "or use newlib instead by running "export FEATURES_BLACKLIST=picolibc""
 	@$(COLOR_ECHO) "$(COLOR_RED)check your installation or build configuration.$(COLOR_RESET)"
 	@$(Q)exit 1
 
