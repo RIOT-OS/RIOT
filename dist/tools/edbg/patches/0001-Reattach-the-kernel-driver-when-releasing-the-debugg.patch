@@ -1,0 +1,107 @@
+From b60f72aad4bef234c969ceddcb536fd0a3f1033a Mon Sep 17 00:00:00 2001
+From: Marian Buschsieweke <marian.buschsieweke@posteo.net>
+Date: Fri, 25 Dec 2026 21:26:59 +0100
+Subject: [PATCH] Reattach the kernel driver when releasing the debugger on
+ Linux
+
+- dbg_open() detaches the kernel driver (usbhid for CMSIS-DAP v1), but
+  nothing reattached it: the hidraw device stayed gone until the debugger
+  was replugged, so hidraw based tools (e.g. OpenOCD via hidapi) no longer
+  found it after edbg ran
+- reattach it in dbg_close()
+- call dbg_close() also from check(), error_exit() and perror_exit(), so
+  the driver is reattached on errors, too
+- dbg_close() only warns on failure instead of calling check(): nothing
+  can be done about it (e.g. debugger unplugged), and this avoids
+  recursing into the error path
+
+Assisted-by: Claude Code:claude-opus-5-5
+---
+ dbg_lin.c | 16 ++++++++++++++--
+ edbg.c    | 15 ++++++++++++++-
+ 2 files changed, 28 insertions(+), 3 deletions(-)
+
+diff --git a/dbg_lin.c b/dbg_lin.c
+index 110889c..3e5d7ed 100644
+--- a/dbg_lin.c
++++ b/dbg_lin.c
+@@ -264,8 +264,20 @@ void dbg_close(void)
+   int interface = g_debugger->use_v2 ? g_debugger->v2_interface : g_debugger->v1_interface;
+ 
+   { // Release interface
+-    int res = ioctl(g_debugger_fd, USBDEVFS_RELEASEINTERFACE, &interface);
+-    check(res >= 0, "ioctl(RELEASEINTERFACE): %d", res);
++    if (ioctl(g_debugger_fd, USBDEVFS_RELEASEINTERFACE, &interface) < 0)
++      warning("ioctl(RELEASEINTERFACE): %s", strerror(errno));
++  }
++
++  { // Reattach the kernel driver detached by dbg_open(), else e.g. the hidraw
++    // device stays gone and other tools cannot find the debugger until replug
++    struct usbdevfs_ioctl cmd;
++
++    cmd.ifno = interface;
++    cmd.ioctl_code = USBDEVFS_CONNECT;
++    cmd.data = NULL;
++
++    if (ioctl(g_debugger_fd, USBDEVFS_IOCTL, &cmd) < 0)
++      warning("ioctl(CONNECT): %s", strerror(errno));
+   }
+ 
+   close(g_debugger_fd);
+diff --git a/edbg.c b/edbg.c
+index fb29798..b134166 100644
+--- a/edbg.c
++++ b/edbg.c
+@@ -120,6 +120,16 @@ void warning(char *fmt, ...)
+   va_end(args);
+ }
+ 
++//-----------------------------------------------------------------------------
++static void close_debugger(void)
++{
++  if (!g_debugger_open)
++    return;
++
++  g_debugger_open = false;
++  dbg_close();
++}
++
+ //-----------------------------------------------------------------------------
+ void check(bool cond, char *fmt, ...)
+ {
+@@ -134,6 +144,7 @@ void check(bool cond, char *fmt, ...)
+   fprintf(stderr, "\n");
+   va_end(args);
+ 
++  close_debugger();
+   exit(1);
+ }
+ 
+@@ -148,6 +159,7 @@ void error_exit(char *fmt, ...)
+   fprintf(stderr, "\n");
+   va_end(args);
+ 
++  close_debugger();
+   exit(1);
+ }
+ 
+@@ -155,6 +167,7 @@ void error_exit(char *fmt, ...)
+ void perror_exit(char *text)
+ {
+   perror(text);
++  close_debugger();
+   exit(1);
+ }
+ 
+@@ -339,7 +352,7 @@ static void disconnect_debugger(void)
+ {
+   dap_led(0, 0);
+   dap_disconnect();
+-  dbg_close();
++  close_debugger();
+ }
+ 
+ //-----------------------------------------------------------------------------
+-- 
+2.56.1
+
