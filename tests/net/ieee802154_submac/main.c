@@ -20,7 +20,9 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include "sys/uio.h"
+#include "container.h"
 #include "luid.h"
 
 #include "net/netdev.h"
@@ -77,11 +79,15 @@ static const uint8_t payload[] =
 static int print_addr(int argc, char **argv);
 static int txtsnd(int argc, char **argv);
 static int txtsnd_multiple_times(int argc, char **argv);
+static int config_phy(int argc, char **argv);
+static int print_phy(int argc, char **argv);
 
 static const shell_command_t shell_commands[] = {
     { "print_addr", "Print IEEE802.15.4 addresses", print_addr },
     { "txtsnd", "Send IEEE 802.15.4 packet", txtsnd },
     { "txtsnd_n", "Send multiple IEEE 802.15.4 packets", txtsnd_multiple_times },
+    { "config_phy", "Set PHY mode, channel and TX power", config_phy },
+    { "print_phy", "Print PHY mode, channel and TX power", print_phy },
     { NULL, NULL, NULL }
 };
 
@@ -215,6 +221,72 @@ void _print_addr(uint8_t *addr, size_t addr_len)
 /****** Upper layer implementation ******/
 #define IEEE802154_LONG_ADDRESS_LEN_STR_MAX \
     (sizeof("00:00:00:00:00:00:00:00"))
+
+static const char *_phy_str[] = {
+    [IEEE802154_PHY_DISABLED] = "disabled",
+    [IEEE802154_PHY_BPSK] = "bpsk",
+    [IEEE802154_PHY_ASK] = "ask",
+    [IEEE802154_PHY_OQPSK] = "oqpsk",
+    [IEEE802154_PHY_MR_OQPSK] = "mr_oqpsk",
+    [IEEE802154_PHY_MR_OFDM] = "mr_ofdm",
+    [IEEE802154_PHY_MR_FSK] = "mr_fsk",
+};
+
+static int print_phy(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+
+    const ieee802154_phy_conf_t *conf = &submac.phy_conf.common;
+
+    printf("PHY: %s channel: %u TX power: %d dBm\n",
+           _phy_str[conf->phy_mode], conf->channel, conf->pow);
+
+    return 0;
+}
+
+static int config_phy(int argc, char **argv)
+{
+    if (argc < 4) {
+        printf("Usage: %s [disabled|bpsk|ask|oqpsk|mr_oqpsk|mr_ofdm|mr_fsk] "
+               "<channel> <tx_pow>\n", argv[0]);
+
+        return 1;
+    }
+
+    ieee802154_phy_mode_t phy_mode;
+
+    for (phy_mode = 0; phy_mode < ARRAY_SIZE(_phy_str); phy_mode++) {
+        if (strcasecmp(argv[1], _phy_str[phy_mode]) == 0) {
+            break;
+        }
+    }
+
+    if (phy_mode == ARRAY_SIZE(_phy_str)) {
+        puts("invalid phy");
+        return 1;
+    }
+
+    mutex_lock(&lock);
+
+    ieee802154_phy_pib_t conf = submac.phy_conf;
+
+    conf.common.phy_mode = phy_mode;
+    conf.common.channel = atoi(argv[2]);
+    conf.common.pow = atoi(argv[3]);
+
+    int res = ieee802154_set_phy_conf(&submac, &conf.common);
+
+    mutex_unlock(&lock);
+
+    if (res < 0) {
+        printf("config_phy failed: %d\n", res);
+        return 1;
+    }
+
+    puts("Success!");
+    return 0;
+}
 
 static int print_addr(int argc, char **argv)
 {
