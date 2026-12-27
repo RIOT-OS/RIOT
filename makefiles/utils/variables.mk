@@ -2,6 +2,11 @@
 # The variables defined here cover edge cases in make string handling.
 # These functions should help replacing immediate evaluation and global 'export'
 
+define linebreak
+
+
+endef
+
 comma := ,
 blank :=
 space := $(blank) $(blank)
