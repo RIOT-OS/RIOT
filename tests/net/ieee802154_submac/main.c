@@ -237,7 +237,6 @@ static void _ev_set_rx_handler(event_t *event)
 static void submac_tx_done(ieee802154_submac_t *submac, int status,
                            ieee802154_tx_info_t *info)
 {
-    (void)info;
     (void)submac;
     switch (status) {
     case TX_STATUS_SUCCESS:
@@ -254,6 +253,13 @@ static void submac_tx_done(ieee802154_submac_t *submac, int status,
         break;
     default:
         break;
+    }
+
+    if (info->retrans < 0) {
+        puts("Retransmission attempts: unknown");
+    }
+    else {
+        printf("Retransmission attempts: %d\n", info->retrans);
     }
 
     /* Schedule the state change. Calling this function directly in the callback
