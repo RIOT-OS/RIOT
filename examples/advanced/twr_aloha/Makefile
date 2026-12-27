@@ -45,12 +45,10 @@ BOARDS_UNSUPPORTED := xg23-pk6068a
 
 # All uwb-core applications need to enable `-fms-extensions`
 CFLAGS += -fms-extensions
-ifneq (,$(filter llvm,$(TOOLCHAIN)))
-  CFLAGS += -Wno-microsoft-anon-tag
-  # With `-fms-extensions`, clang treats `__wchar_t` as a keyword, which
-  # clashes with the `__wchar_t` typedef in newer newlib headers. Rename the
-  # newlib type to avoid the conflict.
-  CFLAGS += -D__wchar_t=__newlib_wchar_t
-endif
+CFLAGS_llvm += -Wno-microsoft-anon-tag
+# With `-fms-extensions`, clang treats `__wchar_t` as a keyword, which
+# clashes with the `__wchar_t` typedef in newer newlib headers. Rename the
+# newlib type to avoid the conflict.
+CFLAGS_llvm += -D__wchar_t=__newlib_wchar_t
 
 include $(RIOTBASE)/Makefile.include
