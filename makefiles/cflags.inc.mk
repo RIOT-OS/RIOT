@@ -47,10 +47,10 @@ CXXUWFLAGS += -std=%
 CXXUWFLAGS += -Wstrict-prototypes -Wold-style-definition
 
 ifeq ($(filter -std=%,$(CXXEXFLAGS)),)
-  ifeq ($(shell $(CC_gnu) -std=c++14 -E - 2>/dev/null >/dev/null </dev/null ; echo $$?),0)
+  ifeq ($(shell $(CC_gnu) -x c++ -std=c++14 -E - 2>/dev/null >/dev/null </dev/null ; echo $$?),0)
     CXXEXFLAGS_gnu += -std=c++14
   endif
-  ifeq ($(shell $(CC_llvm) -std=c++14 -E - 2>/dev/null >/dev/null </dev/null ; echo $$?),0)
+  ifeq ($(shell $(CC_llvm) -x c++ -std=c++14 -E - 2>/dev/null >/dev/null </dev/null ; echo $$?),0)
     CXXEXFLAGS_llvm += -std=c++14
   endif
 endif
