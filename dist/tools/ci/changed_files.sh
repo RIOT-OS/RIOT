@@ -7,7 +7,7 @@
 
 changed_files() {
     : "${FILEREGEX:=\.([CcHh]|[ch]pp)$}"
-    : "${EXCLUDE:=^(.+/vendor/|dist/tools/coccinelle/include|dist/tools/fixdep/fixdep.c|dist/tools/lpc2k_pgm/src|^rust/)}"
+    : "${EXCLUDE:=^(.+/vendor/|dist/tools/coccinelle/include|dist/tools/fixdep/fixdep.c|dist/tools/lpc2k_pgm/src|^rust/|doc/wiki_archive/)}"
     : "${DIFFFILTER:=ACMR}"
 
     DIFFFILTER="--diff-filter=${DIFFFILTER}"
