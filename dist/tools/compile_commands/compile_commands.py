@@ -313,9 +313,15 @@ if __name__ == '__main__':
                              'options')
     parser.add_argument('--filter-out', type=str, default=[], action='append',
                         help='Drop the given flag, if present (repeatable)')
+    parser.add_argument('--toolchain', choices=['gnu', 'llvm'], default=None,
+                        help='Emit the compile commands for GCC (gnu) or clang (llvm), regardless of ' +
+                             'the TOOLCHAIN used in the build (default: the one used in the build)')
     parser.add_argument('--clangd', default=False, action='store_const', const=True,
-                        help='Emit the compile commands for clang, regardless of the TOOLCHAIN ' +
-                             'used in the build, plus some additional warnings for stricter linting')
+                        help='Shorthand for --toolchain llvm, plus some additional warnings for ' +
+                             'stricter linting')
     _args = parser.parse_args()
-    _args.toolchain = 'llvm' if _args.clangd else None
+    if _args.clangd:
+        if _args.toolchain not in (None, 'llvm'):
+            parser.error('--clangd requires --toolchain llvm')
+        _args.toolchain = 'llvm'
     generate_compile_commands(_args)
