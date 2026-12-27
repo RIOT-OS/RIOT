@@ -1,0 +1,90 @@
+# Clang and its flags. These are provided regardless of the selected TOOLCHAIN,
+# e.g. to generate compile commands for clang (or bindings with libclang)
+# while building with GCC.
+CC_llvm  = clang
+CXX_llvm = clang++
+
+# Include directories from gcc
+#   $1: language <c|c++>
+#
+#   `realpath` is used instead of `abspath` to support Mingw32 which has issues
+#   with windows formatted gcc directories
+#
+# CFLAGS_CPU is used to get the correct multilib include header.
+# GCC_SPECS contains GCC spec files that add include directories (e.g. the
+# ones of picolibc), as clang does not support spec files.
+gcc_include_dirs = $(realpath \
+    $(shell $(PREFIX)g++ $(CFLAGS_CPU) $(GCC_SPECS) -v -x $1 -E /dev/null 2>&1 | \
+        sed \
+        -e '1,/\#include <...> search starts here:/d' \
+        -e '/End of search list./,$$d' \
+        -e 's/^ *//')\
+)
+
+ifneq (,$(TARGET_ARCH))
+  TARGET_ARCH_LLVM ?= $(TARGET_ARCH)
+
+  # Tell clang to cross compile
+  CFLAGS_llvm += -target $(TARGET_ARCH_LLVM)
+  # We currently don't use LLVM for linking (see ../llvm.inc.mk).
+  # LINKFLAGS  += -target $(TARGET_ARCH_LLVM)
+
+  # Clang on Linux uses GCC's C and C++ headers and libstdc++ (installed with GCC)
+
+  # Extract include directories from GCC
+  GCC_C_INCLUDE_DIRS   = $(call memoized,GCC_C_INCLUDE_DIRS,$(call gcc_include_dirs,c))
+  GCC_CXX_INCLUDE_DIRS = $(call memoized,GCC_CXX_INCLUDE_DIRS,$(call gcc_include_dirs,c++))
+
+  # Not all of these directories are usable with clang:
+  # - GCC's own headers in <prefix>/lib/gcc/<target>/<version>/include{,-fixed}
+  #   (e.g. arm_acle.h or stdatomic.h) use GCC builtins unknown to (or different
+  #   in) clang. They are replaced by clang's own builtin headers, which would
+  #   not be found at all otherwise, as newlib adds -nostdinc. For C++ these
+  #   have to come after the libstdc++ headers, as they rely on #include_next.
+  # - With picolibc, the toolchain's own newlib headers (if installed) come
+  #   after the picolibc ones. GCC never reaches them for e.g. stdatomic.h, but
+  #   clang's builtin headers #include_next them. Their location differs
+  #   between distros, so they are detected by content.
+  _clang_resource_dir = $(realpath $(shell $(CC_llvm) -print-resource-dir 2>/dev/null)/include)
+  CLANG_RESOURCE_INCLUDE_DIR = $(call memoized,CLANG_RESOURCE_INCLUDE_DIR,$(_clang_resource_dir))
+  _gcc_dirs     = $(foreach d,$1,$(if $(findstring /lib/gcc/,$d),$d))
+  _is_newlib_dir = $(and $(wildcard $1/_newlib_version.h),$(if $(wildcard $1/picolibc.h),,$1))
+  _newlib_dirs  = $(foreach d,$1,$(call _is_newlib_dir,$d))
+  _drop_dirs    = $(call _gcc_dirs,$1) \
+                  $(if $(filter -specs=picolibc.specs,$(GCC_SPECS)),$(call _newlib_dirs,$1))
+  _libc_dirs    = $(filter-out $(call _drop_dirs,$1),$1)
+  _cxx_dirs     = $(foreach d,$1,$(if $(findstring /c++/,$d),$d))
+  _non_cxx_dirs = $(foreach d,$(call _libc_dirs,$1),$(if $(findstring /c++/,$d),,$d))
+
+  GCC_C_INCLUDES   = $(addprefix -isystem ,$(CLANG_RESOURCE_INCLUDE_DIR) \
+                                           $(call _libc_dirs,$(GCC_C_INCLUDE_DIRS)))
+  GCC_CXX_INCLUDES = $(addprefix -isystem ,$(call _cxx_dirs,$(GCC_CXX_INCLUDE_DIRS)) \
+                                           $(CLANG_RESOURCE_INCLUDE_DIR) \
+                                           $(call _non_cxx_dirs,$(GCC_CXX_INCLUDE_DIRS)))
+
+  INCLUDES_llvm    += $(GCC_C_INCLUDES)
+  CXXINCLUDES_llvm += $(GCC_CXX_INCLUDES)
+endif
+
+# For bare metal targets the performance penalty of atomic operations being
+# implemented with library calls is totally insignificant. In case LTO is
+# is enabled, the overhead compared to manually disabling interrupts is fully
+# optimized out (unless atomic operations could be grouped together to a single
+# critical section). So there is - in our use case - no value in having the
+# warning
+CFLAGS_llvm += -Wno-atomic-alignment
+
+# For compatibility with older clang versions we also disable warnings on
+# unsupported warning flags:
+CFLAGS_llvm += -Wno-unknown-warning-option
+
+# Designated initializers make the code much more readable and are part
+# of the C standard since C99. C++ with C++20 finally caught up.
+# Until we switch to that C++ version, let's disable the annoying
+# warning rather than reducing the code quality for the sake of
+# strict C++ compatibility of our headers.
+CXXEXFLAGS_llvm += -Wno-c99-designator
+
+OPTIONAL_CFLAGS_BLACKLIST_llvm += -fno-delete-null-pointer-checks
+OPTIONAL_CFLAGS_BLACKLIST_llvm += -Wformat-overflow
+OPTIONAL_CFLAGS_BLACKLIST_llvm += -Wformat-truncation

@@ -26,6 +26,8 @@ endif
 OT_COAP ?= ON
 
 OT_C_FLAGS = $(CFLAGS_CPU)
+# e.g. -march=armv6s-m to work around a GCC bug on Cortex-M0(+)
+OT_C_FLAGS += $(filter -march=%,$(CFLAGS_$(TOOLCHAIN_FAMILY)))
 OT_C_FLAGS += -fdata-sections
 OT_C_FLAGS += -ffunction-sections -Os
 OT_C_FLAGS += -ffunction-sections

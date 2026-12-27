@@ -9,14 +9,15 @@ TARGET_ARCH ?= $(TARGET_ARCH_CORTEXM)
 # define build specific options
 CFLAGS_CPU   = -mcpu=$(MCPU) -mlittle-endian -mthumb $(CFLAGS_FPU)
 
-ifneq (llvm,$(TOOLCHAIN))
-  # Clang (observed with v3.7) does not understand  -mno-thumb-interwork, only add if
-  # not building with LLVM
-  CFLAGS += -mno-thumb-interwork
+# Clang (observed with v3.7) does not understand  -mno-thumb-interwork
+CFLAGS_gnu += -mno-thumb-interwork
 
-  # work around https://gcc.gnu.org/bugzilla/show_bug.cgi?id=85606
-  ifeq (armv6m,$(CPU_ARCH))
-    CFLAGS_CPU += -march=armv6s-m
+# work around https://gcc.gnu.org/bugzilla/show_bug.cgi?id=85606
+ifeq (armv6m,$(CPU_ARCH))
+  CFLAGS_gnu += -march=armv6s-m
+  ifneq (llvm,$(TOOLCHAIN))
+    ASFLAGS += -march=armv6s-m
+    LINKFLAGS += -march=armv6s-m
   endif
 endif
 
@@ -24,15 +25,15 @@ CFLAGS_LINK  = -ffunction-sections -fdata-sections -fshort-enums
 CFLAGS_DBG  ?= -ggdb -g3
 # clang's -Os still inlines and unrolls loops a lot more than GCC's -Os does,
 # -Oz is closer to what GCC does with -Os
-ifeq (llvm,$(TOOLCHAIN))
-  CFLAGS_OPT  ?= -Oz
-  # with -Oz clang merges static variables into one section, so a single used
-  # variable keeps all others and everything they reference alive, which
-  # defeats --gc-sections and can pull in unresolvable references
-  CFLAGS_LINK += -mno-global-merge
-else
-  CFLAGS_OPT  ?= -Os
+ifeq (undefined,$(origin CFLAGS_OPT))
+  CFLAGS_gnu  += -Os
+  CFLAGS_llvm += -Oz
+  LINKFLAGS_OPT ?= -Os
 endif
+# with -Oz clang merges static variables into one section, so a single used
+# variable keeps all others and everything they reference alive, which
+# defeats --gc-sections and can pull in unresolvable references
+CFLAGS_llvm += -mno-global-merge
 # The linker driver is always GCC, which only knows -Oz since GCC 12
 LINKFLAGS_OPT ?= $(patsubst -Oz,-Os,$(CFLAGS_OPT))
 
