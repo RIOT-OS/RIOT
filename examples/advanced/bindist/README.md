@@ -10,7 +10,7 @@ This application serves as simple example for "make bindist".
 It consists of an application module (bindist.a) and another example module
 (abc.a).
 
-See https://github.com/RIOT-OS/RIOT/wiki/LGPL-guide for background information.
+See https://guide.riot-os.org/wiki_archive/community/lgpl-guide/ for background information.
 
 ## Instructions
 

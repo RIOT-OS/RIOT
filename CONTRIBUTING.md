@@ -78,7 +78,7 @@ Be sure to read the [general tips] below.
 If you are using AI tools, please also read [our AI Policy][ai-policy].
 
 [open-an-issue]: https://github.com/RIOT-OS/RIOT/issues?q=state:open+type:issue+label:"Type:+bug"
-[labels]: https://github.com/RIOT-OS/RIOT/wiki/RIOT%27s-labeling-system
+[labels]: https://guide.riot-os.org/wiki_archive/community/labeling-system/
 [open-a-pull-request]: https://help.github.com/articles/using-pull-requests
 [ai-policy]: https://doc.riot-os.org/general/ai_policy
 

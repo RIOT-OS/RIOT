@@ -47,7 +47,7 @@ Do the below actions iteratively, generating new release candidates, until all r
       piggyback it with the release note backport to speed things up.
 - [ ] Release either manually or using the release manager script :scroll:
 - [ ] Inform about the release on the forum
-- [ ] Update the [release statistics](https://github.com/RIOT-OS/RIOT/wiki/release-statistics)
+- [ ] Update the [release statistics](/wiki_archive/releases/release-statistics/)
 - [ ] Bump the RIOT version in the [Tutorial](https://github.com/RIOT-OS/Tutorials),
       the [RIOT Course](https://github.com/RIOT-OS/riot-course),
       the [RIOT Exercises](https://github.com/netd-tud/riot-exercises) and
@@ -150,7 +150,7 @@ Create a `VERSION` file in the base of the repository with the release version w
 
     RIOT_VERSION = YYYY.MM
 
-We maintain a Release statistic where you should add numbers from the previously created release. To get these numbers in a formatted way, simply execute [`./dist/tools/release-stats/release-stats.sh <new> [<old>]`](https://github.com/RIOT-OS/RIOT/blob/master/dist/tools/release-stats/release-stats.sh), where `<new>` is the tag for the release and `<old>` is unnecessary. Copy and paste the outcome to the table on our [Release statistics](https://github.com/RIOT-OS/RIOT/wiki/release-statistics) wiki page. You also can use the script to help write the release notes before the release, where `<new>` is the tag for the last RC and `<old>` is the 'devel' tag that started this release.
+We maintain a Release statistic where you should add numbers from the previously created release. To get these numbers in a formatted way, simply execute [`./dist/tools/release-stats/release-stats.sh <new> [<old>]`](https://github.com/RIOT-OS/RIOT/blob/master/dist/tools/release-stats/release-stats.sh), where `<new>` is the tag for the release and `<old>` is unnecessary. Copy and paste the outcome to the table on our [Release statistics](/wiki_archive/releases/release-statistics/) page, which is stored in `doc/wiki_archive/releases/release-statistics.md`. You also can use the script to help write the release notes before the release, where `<new>` is the tag for the last RC and `<old>` is the 'devel' tag that started this release.
 
 After you have released, be sure to inform all RIOTers about the release via mail on all lists and RIOT forum (under Announcements).
 
@@ -191,7 +191,7 @@ A point release for a critical issue is best limited to a small number of change
 | Test automation helper scripts | https://github.com/RIOT-OS/Release-Specs?tab=readme-ov-file#pytest-runner |
 | Pending changes to test automation helper scripts | https://github.com/jia200x/Release-Specs/pulls |
 | Backport automation script | https://github.com/RIOT-OS/RIOT/blob/master/dist/tools/backport_pr |
-| Release statistics wiki | https://github.com/RIOT-OS/RIOT/wiki/release-statistics |
+| Release statistics | [Release statistics](/wiki_archive/releases/release-statistics/) |
 | Release stats script | https://github.com/RIOT-OS/RIOT/blob/master/dist/tools/release-stats |
 | Release management org spreadsheet | https://drive.google.com/open?id=1rKYswFgQGYj4jSA4TBHjg980pAGoaKPj |
 | Release test tracking spreadsheet | https://drive.google.com/open?id=0B384VtEXbD_HRzJSY1NGdnFpWERxb2JFeGdaS09iUjV0TGhN |

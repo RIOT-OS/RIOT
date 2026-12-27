@@ -122,7 +122,7 @@ previously opened GDB server and will also load your corresponding .elf file.
 
 Alternatively you can configure your IDE (e.g. eclipse or similar) to connect
 directly to the GDB server.
-[See here for more information on how to configureEclipse](https://github.com/RIOT-OS/RIOT/wiki/Using-the-Eclipse-IDE-for-C-and-CPP-Developers,-Howto)
+[See here for more information on how to configureEclipse](https://guide.riot-os.org/wiki_archive/howtos/eclipse-ide/)
 
 ### Using UART
 

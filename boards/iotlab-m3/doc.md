@@ -50,12 +50,12 @@
 
 ## Toolchains
 
-See [ARM Family](https://github.com/RIOT-OS/RIOT/wiki/Family:-ARM)
+See [ARM Family](https://guide.riot-os.org/wiki_archive/platforms/family-arm/)
 
 Working:
 
-* [gcc-arm-embedded](https://github.com/RIOT-OS/RIOT/wiki/Family:-ARM#gcc-arm-embedded-toolchain)
-* [gcc-linaro](https://github.com/RIOT-OS/RIOT/wiki/Family:-ARM#linaro-toolchain)
+* [gcc-arm-embedded](https://guide.riot-os.org/wiki_archive/platforms/family-arm/#gcc-arm-embedded-toolchain)
+* [gcc-linaro](https://guide.riot-os.org/wiki_archive/platforms/family-arm/#linaro-toolchain)
 
 ### Programming and Debugging
 
