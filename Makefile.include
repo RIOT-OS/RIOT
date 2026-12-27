@@ -199,8 +199,10 @@ BOARDDIR := $(word 1,$(foreach dir,$(BOARDSDIRS),$(wildcard $(dir)/$(BOARD)/.)))
 BOARDDIR := $(abspath $(BOARDDIR))
 
 ifeq (,$(BOARDDIR))
-  $(info Folders searched for the board: $(BOARDSDIRS))
-  $(error The specified board $(BOARD) does not exist.)
+  ifeq (,$(filter info-boards,$(MAKECMDGOALS)))
+    $(info Folders searched for the board: $(BOARDSDIRS))
+    $(error $(subst @,$(linebreak),$(shell $(RIOTTOOLS)/boards_supported/match_board.py "$(BOARD)" | tr '\n' '@')))
+	endif
 endif
 
 include $(RIOTMAKE)/info.inc.mk
