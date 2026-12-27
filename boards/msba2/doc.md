@@ -4,7 +4,7 @@
 
 ## Overview
 
-![MSBA2 image](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/MSBA2_photo.jpg)
+![MSBA2 image](msba2.jpg)
 
 
 ## Hardware
@@ -18,12 +18,12 @@
 # More info
 
 ## Board Schematics
-![Board schematics](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/MSBA2_layout.png)
+![Board schematics](msba2-layout.png)
 
 ## Circuit Diagrams
-![Circuit Diagram](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/MSBA2_circuit_front.png)
+![Circuit Diagram](msba2-circuit-front.png)
 
-![Circuit Diagram II](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/MSBA2_circuit_back.png)
+![Circuit Diagram II](msba2-circuit-back.png)
 
 [MSB-A2 page @ Freie Universität Berlin/CST](https://www.mi.fu-berlin.de/inf/groups/ag-tech/projects/ScatterWeb/modules/mod_MSB-A2.html)
 

@@ -13,7 +13,7 @@ You can find general information about the Nucleo64 boards on the
 ## Hardware
 
 ![Nucleo64 F334R8](http://www.open-electronics.org/wp-content/uploads/2015/08/Figura2-500x467.png)
-![nucleo-f334 pinout](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/nucleo-f334_pinout.png)
+![nucleo-f334 pinout](nucleo-f334r8-pinout.png)
 
 ## Pinout
 

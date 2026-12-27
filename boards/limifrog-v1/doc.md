@@ -12,7 +12,7 @@ features a variety of sensors as well as an OLED Display and a BLE
 
 ## Hardware
 ![Limifrog-v1](https://www.cnx-software.com/wp-content/uploads/2015/09/Limifrog.jpg)
-![limifrog-v1 pinout](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/limifrog-v1_pinout.png)
+![limifrog-v1 pinout](limifrog-v1-pinout.png)
 
 ### MCU
 | MCU                   | STM32L151RC                               |
@@ -78,8 +78,8 @@ discovery board. See the Hardware subsection in Flashing and Debugging section
 Another way is to use a stand-alone ST-Link V2 programmer as shown in the
 picture.
 
-![limifrog-v1 wiring](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/limifrog-v1_wiring.png)
-![limifrog-v1](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/limifrog-v1_conntected.png)
+![limifrog-v1 wiring](limifrog-v1-wiring.png)
+![limifrog-v1](limifrog-v1-connected.png)
 
 To debug the device you may also want to use a stand-alone UART converter and
 connect it to the pins PC10 and PC11 and keep the programmer plugged.

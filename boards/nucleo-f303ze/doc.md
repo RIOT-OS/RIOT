@@ -10,10 +10,6 @@ STM32F303ZE microcontroller with 64KiB of RAM and 512KiB of ROM.
 You can find general information about the Nucleo144 boards on the
 @ref boards_common_nucleo144 page.
 
-## Hardware
-
-![Nucleo144 F303ZE](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/nucleo144-board.png)
-
 ## Pinout
 
 <img src="nucleo-f303ze.svg" alt="Pinout for the Nucleo-F303ZE (from STM user board manual, M1974, http://www.st.com/resource/en/user_manual/dm00244518.pdf, page 33)" width=55% />

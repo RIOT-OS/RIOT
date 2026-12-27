@@ -17,7 +17,7 @@ Additionally the boards features 2 buttons, a 5x5 LED matrix, a MAG3110
 
 ## Hardware
 
-![micro:bit](https://github.com/RIOT-OS/RIOT/wiki/images/board_microbit.png)
+![micro:bit](microbit.png)
 
 | MCU               | NRF51822QFAA                      |
 |:----------------- |:--------------------------------- |

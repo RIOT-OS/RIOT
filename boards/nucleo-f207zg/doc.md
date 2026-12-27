@@ -10,10 +10,6 @@ Cortex-M3 STM32F207ZG microcontroller with 128KiB of SRAM and 1MiB of ROM Flash.
 You can find general information about the Nucleo144 boards on the
 @ref boards_common_nucleo144 page.
 
-## Hardware
-
-![Nucleo144 F207ZG](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/nucleo144-board.png)
-
 ## Pinout
 
 <img src="nucleo-f207zg-and-more.svg" alt="Pinout for the Nucleo-F207ZG (from STM user manual, UM1974, http://www.st.com/resource/en/user_manual/dm00244518.pdf, page 32)" width=50% />

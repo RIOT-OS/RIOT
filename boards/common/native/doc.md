@@ -15,7 +15,7 @@ and run it as a process. Reasons why you might want to do that are:
 Two different boards are currently available, depending on the host platform: @ref boards_native32
 and @ref boards_native64. Using `BOARD=native` will automatically select the right variant.
 
-![Terminal running RIOT native](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/Native.jpg)
+![Terminal running RIOT native](native.jpg)
 
 # Hardware
 - CPU: Host CPU

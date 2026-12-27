@@ -6,7 +6,7 @@
 
 The MSB-IoT was developed at FU Berlin and is based on a STM32F415RG MCU.
 
-![MSB-IoT](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/msbiot-components.png)
+![MSB-IoT](msbiot-components.png)
 
 ## Hardware
 
@@ -39,7 +39,7 @@ interfaces and features that are listed [here](http://www.st.com/web/catalog/mmc
 
 The following picture shows the easily accessible pins of the board:
 
-![MSB-IoT Pinout](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/msbiot-pinout.png)
+![MSB-IoT Pinout](msbiot-pinout.png)
 
 ### User Interface
 
