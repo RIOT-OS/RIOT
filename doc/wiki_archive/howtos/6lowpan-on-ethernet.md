@@ -25,8 +25,7 @@ lastUpdated: 2015-11-02
 #### Compile
 ```bash
 $ cd examples/gnrc_networking
-$ export USEMODULE="gnrc_zep gnrc_nomac"
-$ export CFLAGS=-DGNRC_NETIF_NUMOF=2
+$ export CFLAGS=-DGNRC_NETIF_NUMOF=2 USEMODULE="gnrc_zep gnrc_nomac"
 $ make all term
 ```
 
@@ -41,8 +40,7 @@ To use ZEP with RIOT you need to include the `gnrc_zep` module and increase the 
 
 ```bash
 $ cd examples/gnrc_networking
-$ export USEMODULE="gnrc_zep gnrc_nomac"
-$ export CFLAGS=-DGNRC_NETIF_NUMOF=2
+$ export CFLAGS=-DGNRC_NETIF_NUMOF=2 USEMODULE="gnrc_zep gnrc_nomac"
 $ make all term
 ```
 ```

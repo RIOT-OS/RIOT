@@ -202,9 +202,7 @@ Install dependencies:
 
 Set up your environment and build:
 ```
-$ export LINK=gcc47
-$ export CC=gcc47
-$ gmake clean all
+$ LINK=gcc47 CC=gcc47 gmake clean all
 ```
 
 ### CentOS
@@ -224,8 +222,7 @@ As of GCC 4.8 has a build-in address sanitizer (see [address sanitizer](#address
 
 ```
 sudo apt-get install llvm-symbolizer-3.4
-export ASAN_SYMBOLIZER_PATH=/usr/bin/llvm-symbolizer-3.4
-export ASAN_OPTIONS=symbolize=1
+ASAN_SYMBOLIZER_PATH=/usr/bin/llvm-symbolizer-3.4 ASAN_OPTIONS=symbolize=1 make term
 ```
 
 ## Profiling

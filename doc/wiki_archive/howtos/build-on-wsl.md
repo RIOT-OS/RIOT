@@ -69,8 +69,7 @@ to enable it immediately you can do:
     sudo mv OpenOCD-20200729-0.10.0 /opt/openocd_pe32
     sudo chmod +x /opt/openocd_pe32/bin/openocd.exe
     sudo chmod 777 /dev/ttyS*
-    echo "export OPENOCD=/opt/openocd_pe32/bin/openocd.exe" >> .bashrc
-    echo "export PORT_LINUX=/dev/ttyS3" >> .bashrc
+    echo "export OPENOCD=/opt/openocd_pe32/bin/openocd.exe PORT_LINUX=/dev/ttyS3" >> .bashrc
     echo "export DISPLAY=:0" >> .bashrc
     source .bashrc
     ln -s /mnt/c`cmd.exe /c "echo %homepath%" 2>/dev/null | tr -d "\r\n" | tr '\\\\' '/'`/Desktop
