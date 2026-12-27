@@ -5,6 +5,7 @@ on:
     paths:
       - 'doc/guides/**'
       - 'doc/starlight/**'
+      - 'doc/wiki_archive/**'
       - 'boards/**/doc*.md'
       - 'cpu/**/doc*.md'
       - 'CODE_OF_CONDUCT.md'
