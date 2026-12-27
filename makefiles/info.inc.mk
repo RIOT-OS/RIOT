@@ -275,7 +275,9 @@ info-rust:
 	@echo "    $(strip --profile $(CARGO_PROFILE) $(CARGO_OPTIONS))"
 	@echo "and export these environment variables:"
 	@echo "    CARGO_BUILD_TARGET=\"$(RUST_TARGET)\""
-	@echo "    RIOT_COMPILE_COMMANDS_JSON=\"$(CARGO_COMPILE_COMMANDS)\""
+	@echo "    RIOT_CC=\"$(CC_llvm)\""
+	@# quoted for the shell of the user, then for the one running this recipe
+	@printf '    RIOT_CFLAGS=%s\n' '$(subst ','\'','$(subst ','\'',$(CARGO_RIOT_CFLAGS))')'
 	@echo "    RIOTBUILD_CONFIG_HEADER_C=\"$(RIOTBUILD_CONFIG_HEADER_C)\""
 	@echo "You can also call cargo related commands with \`make cargo-command CARGO_COMMAND=\"cargo check\"\`."
 	@echo "Beware that the way command line arguments are passed in is not consistent across cargo commands, so adding \`--profile $(CARGO_PROFILE)\` or other flags from above as part of CARGO_COMMAND may be necessary."

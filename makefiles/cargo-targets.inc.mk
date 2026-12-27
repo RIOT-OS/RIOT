@@ -1,5 +1,8 @@
-CARGO_COMPILE_COMMANDS = $(BINDIR)/cargo-compile-commands.json
-CARGO_COMPILE_COMMANDS_FLAGS = --clang
+# riot-sys passes these to bindgen and C2Rust, which both use libclang.
+# Replacing the target triple (see TARGET_ARCH_LLVM in makefiles/arch/riscv.inc.mk)
+# addresses https://github.com/rust-lang/rust-bindgen/issues/1555
+CARGO_RIOT_CFLAGS = $(strip $(patsubst riscv32-none-elf,riscv32,$(patsubst riscv64-none-elf,riscv32,\
+  $(call flags_for_family,CFLAGS,llvm) $(call flags_for_family,INCLUDES,llvm))))
 
 # When an application crate is built, it has to use rust_riotmodules_standalone itself to
 # pull in any Rust modules that might be enabled through RIOT's module system.
@@ -16,28 +19,6 @@ endif
 ifneq (,$(filter shell_democommands,$(USEMODULE)))
   CARGO_OPTIONS += --features rust_riotmodules/riot-module-shell-democommands
 endif
-
-# This is duplicating the compile-commands rule because unlike in the use case
-# when a $(RIOTBASE)/compile_commands.json is built, we *want* this to be
-# per-board and per-application. (The large mechanisms are shared anyway).
-#
-# Changes relative to the compile-commands rule: This uses lazysponge to keep
-# Rust from rebuilding, and uses a custom output file and
-# CARGO_COMPILE_COMMAND_FLAGS.
-$(CARGO_COMPILE_COMMANDS): $(BUILDDEPS)
-	$(Q)DIRS="$(DIRS)" APPLICATION_BLOBS="$(BLOBS)" \
-	  "$(MAKE)" -C $(APPDIR) -f $(RIOTMAKE)/application.inc.mk compile-commands
-	@# replacement addresses https://github.com/rust-lang/rust-bindgen/issues/1555
-	@# Keep triples in sync with makefiles/arch/riscv.inc.mk
-	$(Q)$(RIOTTOOLS)/compile_commands/compile_commands.py $(CARGO_COMPILE_COMMANDS_FLAGS) $(BINDIR) \
-	  | sed -e 's/"riscv32-none-elf"/"riscv32"/g' \
-	        -e 's/"riscv-none-elf"/"riscv32"/g' \
-	        -e 's/"riscv32-unknown-elf"/"riscv32"/g' \
-	        -e 's/"riscv32-elf"/"riscv32"/g' \
-	        -e 's/"riscv64-none-elf"/"riscv32"/g' \
-	        -e 's/"riscv64-unknown-elf"/"riscv32"/g' \
-	        -e 's/"riscv64-elf"/"riscv32"/g' \
-	  | $(LAZYSPONGE) $@
 
 cargo-preflight: FORCE
 	@command -v cargo >/dev/null || ($(COLOR_ECHO) \
@@ -58,10 +39,13 @@ cargo-preflight: FORCE
 		'$(COLOR_RED)Error: No Rust libraries are installed for the board'"'"'s CPU.$(COLOR_RESET) Run\n    $(COLOR_GREEN)$$$(COLOR_RESET) rustup target add $(RUST_TARGET)\nor set `CARGO_OPTIONS=-Zbuild-std=core`.'; \
 		exit 1)
 
-$(CARGO_LIB): cargo-preflight $(RIOTBUILD_CONFIG_HEADER_C) $(BUILDDEPS) $(CARGO_COMPILE_COMMANDS) FORCE
+# Exported rather than passed on the command line to not have them parsed by the shell
+$(CARGO_LIB) cargo-command: export RIOT_CC = $(CC_llvm)
+$(CARGO_LIB) cargo-command: export RIOT_CFLAGS = $(CARGO_RIOT_CFLAGS)
+
+$(CARGO_LIB): cargo-preflight $(RIOTBUILD_CONFIG_HEADER_C) $(BUILDDEPS) FORCE
 	@# mind the "+" to pass down make's jobserver.
 	$(Q)+ CC= CFLAGS= CPPFLAGS= CXXFLAGS= \
-		RIOT_COMPILE_COMMANDS_JSON="$(CARGO_COMPILE_COMMANDS)" \
 		CARGO_BUILD_TARGET="$(RUST_TARGET)" \
 		cargo \
 			build \
@@ -69,11 +53,10 @@ $(CARGO_LIB): cargo-preflight $(RIOTBUILD_CONFIG_HEADER_C) $(BUILDDEPS) $(CARGO_
 			--profile $(CARGO_PROFILE) \
 			$(CARGO_OPTIONS)
 
-cargo-command: cargo-preflight $(RIOTBUILD_CONFIG_HEADER_C) $(CARGO_COMPILE_COMMANDS) FORCE
+cargo-command: cargo-preflight $(RIOTBUILD_CONFIG_HEADER_C) $(BUILDDEPS) FORCE
 	@[ x"$(CARGO_COMMAND)" != x"" ] || ($(COLOR_ECHO) "$(COLOR_RED)Error: Running cargo-command requires a CARGO_COMMAND to be set.$(COLOR_RESET) Set CARGO_COMMAND=\"cargo clippy --release --fix\" or any other cargo command to run with the right RIOT environment."; exit 1)
 	@# mind the "+" to pass down make's jobserver.
 	$(Q)+ CC= CFLAGS= CPPFLAGS= CXXFLAGS= \
-		RIOT_COMPILE_COMMANDS_JSON="$(CARGO_COMPILE_COMMANDS)" \
 		CARGO_BUILD_TARGET="$(RUST_TARGET)" \
 		PROFILE="$(CARGO_PROFILE)" \
 		$(CARGO_COMMAND)
