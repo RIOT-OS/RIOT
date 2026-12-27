@@ -16,8 +16,10 @@ ESP32_SDK_SRC = \
   components/esp_hw_support/esp_clk.c \
   components/esp_hw_support/esp_gpio_reserve.c \
   components/esp_hw_support/esp_memory_utils.c \
+  components/esp_hw_support/mspi/esp_mspi_align/esp_mspi_align.c \
   components/esp_hw_support/mspi/mspi_timing_tuning/mspi_timing_tuning.c \
   components/esp_hw_support/periph_ctrl.c \
+  components/esp_hw_support/port/$(CPU_FAM)/cpu_region_protect.c \
   components/esp_hw_support/port/$(CPU_FAM)/esp_clk_tree.c \
   components/esp_hw_support/port/$(CPU_FAM)/io_mux.c \
   components/esp_hw_support/port/$(CPU_FAM)/rtc_clk.c \
@@ -154,6 +156,7 @@ endif
 
 ifneq (,$(filter xtensa%,$(TARGET_ARCH)))
   ESP32_SDK_SRC += components/esp_hal_gpio/$(CPU_FAM)/rtc_io_periph.c
+  ESP32_SDK_SRC += components/esp_hal_security/mpu_hal.c
   ESP32_SDK_SRC += components/esp_hal_touch_sens/touch_sens_hal.c
 endif
 
@@ -171,6 +174,9 @@ ifneq (,$(filter esp32 esp32s2 esp32s3 esp32c3,$(CPU_FAM)))
   ESP32_SDK_SRC += components/esp_hw_support/port/$(CPU_FAM)/rtc_sleep.c
 else
   ESP32_SDK_SRC += components/esp_hw_support/lowpower/port/$(CPU_FAM)/sleep_clock.c
+  ifeq (esp32c6,$(CPU_FAM))
+    ESP32_SDK_SRC += components/esp_hw_support/lowpower/port/$(CPU_FAM)/sleep_phy.c
+  endif
   ESP32_SDK_SRC += components/esp_hw_support/modem/port/$(CPU_FAM)/modem_clock_impl.c
   ESP32_SDK_SRC += components/esp_hw_support/port/$(CPU_FAM)/peripheral_domain_pd.c
   ESP32_SDK_SRC += components/esp_hal_ana_conv/temperature_sensor_hal.c

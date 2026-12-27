@@ -1,7 +1,7 @@
 PKG_NAME=esp32_sdk_mbedtls
 PKG_URL=https://github.com/espressif/mbedtls.git
 # v4.1.0
-PKG_VERSION=a2b32072ea898afc1ed5b6caf6931e36028c91d6
+PKG_VERSION=ce3f3485a121c100f58f36d700cb35b060f6e866
 PKG_LICENSE=Apache-2.0
 
 include $(RIOTBASE)/pkg/pkg.mk

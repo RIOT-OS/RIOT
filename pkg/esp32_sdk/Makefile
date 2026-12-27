@@ -1,7 +1,7 @@
 PKG_NAME=esp32_sdk
 PKG_URL=https://github.com/espressif/esp-idf
-# v6.1
-PKG_VERSION=fff9895c82d744c7237be8847347bdd1b07c6643
+# v6.1.1
+PKG_VERSION=051e4c4eb20346e043cdd47bc388fde75ff8af63
 PKG_LICENSE=Apache-2.0
 
 # Only check out the components that are actually used by RIOT. The full

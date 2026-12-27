@@ -153,6 +153,7 @@ INCLUDES += -I$(ESP32_SDK_DIR)/components/esp_hw_support/power_supply/include
 INCLUDES += -I$(ESP32_SDK_DIR)/components/esp_hw_support/debug_probe/include
 INCLUDES += -I$(ESP32_SDK_DIR)/components/esp_hw_support/etm/include
 INCLUDES += -I$(ESP32_SDK_DIR)/components/esp_hw_support/modem/include
+INCLUDES += -I$(ESP32_SDK_DIR)/components/esp_hw_support/mspi/esp_mspi_align/include
 INCLUDES += -I$(ESP32_SDK_DIR)/components/esp_hw_support/mspi/mspi_intr/include
 INCLUDES += -I$(ESP32_SDK_DIR)/components/esp_hw_support/mspi/mspi_timing_tuning/include
 INCLUDES += -I$(ESP32_SDK_DIR)/components/esp_hw_support/mspi/mspi_timing_tuning/tuning_scheme_impl/include
