@@ -1,0 +1,7 @@
+USEMODULE += ieee802154
+USEMODULE += ieee802154_submac
+# The soft modules only compile the code in. Whether it is used is decided at
+# run time, based on the capabilities of the mocked radio.
+USEMODULE += ieee802154_submac_soft_ack
+USEMODULE += ieee802154_submac_soft_csma_ca
+USEMODULE += ieee802154_submac_soft_frame_retrans
