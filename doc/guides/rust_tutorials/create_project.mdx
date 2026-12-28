@@ -172,17 +172,18 @@ as it needs to download a massive Docker image.
 The output will look something like this:
 
 ```bash title="Output of make info-rust"
-[ann@ann-laptop13 rust01-hello-world]$ make info-rust
+$ make BOARD=adafruit-feather-nrf52840-sense info-rust
 cargo version
-cargo 1.81.0 (2dbb1af80 2024-08-20)
+cargo 1.101.0 (6b5fa4792 2026-12-16)
 c2rust --version
-C2Rust 0.19.0
+C2Rust 0.22.1
 To use this setup of Rust in an IDE, add these command line arguments to the `cargo check` or `rust-analyzer`:
     --profile release
 and export these environment variables:
     CARGO_BUILD_TARGET="thumbv7em-none-eabihf"
-    RIOT_COMPILE_COMMANDS_JSON="/home/ann/projects/exercises/rust01-hello-world/bin/feather-nrf52840-sense/cargo-compile-commands.json"
-    RIOTBUILD_CONFIG_HEADER_C="/home/ann/projects/exercises/rust01-hello-world/bin/feather-nrf52840-sense/riotbuild/riotbuild.h"
+    RIOT_CC="clang"
+    RIOT_CFLAGS='-DDEVELHELP -Werror -DCPU_FAM_NRF52 -mcpu=cortex-m4 -mlittle-endian -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 [...] -isystem /usr/arm-none-eabi/include'
+    RIOTBUILD_CONFIG_HEADER_C="/home/maribu/Repos/software/RIOT/toolchain-cflags/examples/lang_support/official/rust-hello-world/bin/adafruit-feather-nrf52840-sense/riotbuild/riotbuild.h"
 You can also call cargo related commands with `make cargo-command CARGO_COMMAND="cargo check"`.
 Beware that the way command line arguments are passed in is not consistent across cargo commands, so adding `--profile release` or other flags from above as part of CARGO_COMMAND may be necessary.
 ```

@@ -49,11 +49,7 @@ ifeq (,$(TARGET_ARCH))
   $(error No RISC-V toolchain detected. Make sure a RISC-V toolchain is installed.)
 endif
 
-ifeq ($(TOOLCHAIN),gnu)
-  GCC_DEFAULTS_TO_NEW_RISCV_ISA ?= $(shell echo "typedef int dont_be_pedantic;" | $(TARGET_ARCH)-gcc -march=rv32imac -mabi=ilp32 -misa-spec=2.2 -E - > /dev/null 2>&1 && echo 1 || echo 0)
-endif
-
-GCC_DEFAULTS_TO_NEW_RISCV_ISA ?= 0
+GCC_DEFAULTS_TO_NEW_RISCV_ISA ?= $(shell echo "typedef int dont_be_pedantic;" | $(TARGET_ARCH)-gcc -march=rv32imac -mabi=ilp32 -misa-spec=2.2 -E - > /dev/null 2>&1 && echo 1 || echo 0)
 
 ifeq (rv64,$(CPU_ARCH))
   CFLAGS_CPU := -march=rv64imac -mabi=lp64
@@ -69,7 +65,10 @@ ASFLAGS := $(CFLAGS_CPU)
 # Select the oldest ISA spec in which ZICSR was not yet split out into an
 # extension
 ifeq (1,$(GCC_DEFAULTS_TO_NEW_RISCV_ISA))
-  CFLAGS_CPU += -misa-spec=2.2
+  CFLAGS_gnu += -misa-spec=2.2
+  ifeq (gnu,$(TOOLCHAIN))
+    LINKFLAGS += -misa-spec=2.2
+  endif
 endif
 
 # Always use riscv{32,64}-none-elf as target triple for clang, as some
@@ -79,26 +78,24 @@ ifeq (rv64,$(CPU_ARCH))
 else
   TARGET_ARCH_LLVM := riscv32-none-elf
 endif
-ifneq ($(TOOLCHAIN),llvm)
-  CFLAGS_NO_ASM += -mcmodel=medlow -msmall-data-limit=8
-  # We cannot invoke the compiler on the host system if build in docker.
-  # Instead, hard-code the required flags for the docker toolchain here
-  ifeq (1,$(BUILD_IN_DOCKER))
-    CFLAGS_NO_ASM += -malign-data=natural
-  else
-    ifneq (,$(shell $(TARGET_ARCH)-gcc --help=target | grep '\-malign-data='))
-      CFLAGS_NO_ASM += -malign-data=natural
-    endif
+CFLAGS_gnu += -mcmodel=medlow -msmall-data-limit=8
+# We cannot invoke the compiler on the host system if build in docker.
+# Instead, hard-code the required flags for the docker toolchain here
+ifeq (1,$(BUILD_IN_DOCKER))
+  CFLAGS_gnu += -malign-data=natural
+else
+  ifneq (,$(shell $(TARGET_ARCH)-gcc --help=target | grep '\-malign-data='))
+    CFLAGS_gnu += -malign-data=natural
   endif
 endif
 CFLAGS_LINK  = -ffunction-sections -fdata-sections
 CFLAGS_DBG  ?= -g3
 # clang's -Os still inlines and unrolls loops a lot more than GCC's -Os does,
 # -Oz is closer to what GCC does with -Os
-ifeq (llvm,$(TOOLCHAIN))
-  CFLAGS_OPT  ?= -Oz
-else
-  CFLAGS_OPT  ?= -Os
+ifeq (undefined,$(origin CFLAGS_OPT))
+  CFLAGS_gnu  += -Os
+  CFLAGS_llvm += -Oz
+  LINKFLAGS_OPT ?= -Os
 endif
 # The linker driver is always GCC, which only knows -Oz since GCC 12
 LINKFLAGS_OPT ?= $(patsubst -Oz,-Os,$(CFLAGS_OPT))
@@ -112,7 +109,7 @@ endif
 LINKER_SCRIPT ?= $(CPU_MODEL).ld
 LINKFLAGS += -T$(LINKER_SCRIPT)
 
-CFLAGS += $(CFLAGS_CPU) $(CFLAGS_DBG) $(CFLAGS_OPT) $(CFLAGS_LINK) $(CFLAGS_NO_ASM)
+CFLAGS += $(CFLAGS_CPU) $(CFLAGS_DBG) $(CFLAGS_OPT) $(CFLAGS_LINK)
 ASFLAGS += $(CFLAGS_CPU)
 # export linker flags
 LINKFLAGS += $(CFLAGS_CPU) $(CFLAGS_LINK) $(CFLAGS_DBG) $(LINKFLAGS_OPT) -nostartfiles -Wl,--gc-sections -static -lgcc

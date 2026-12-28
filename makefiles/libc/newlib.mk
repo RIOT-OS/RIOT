@@ -72,22 +72,14 @@ ifeq (,$(NEWLIB_INCLUDE_DIR))
   NEWLIB_INCLUDE_DIR := $(realpath $(wildcard $(dir $(shell command -v $(PREFIX)gcc 2>/dev/null))/../$(TARGET_ARCH)/include))
 endif
 
-ifeq ($(TOOLCHAIN),llvm)
-  # A cross GCC already knows the target libc include path (build-in at compile time)
-  # but Clang, when cross-compiling, needs to be told where to find the headers
-  # for the system being built.
-  # We also add -nostdinc to avoid including the host system headers by mistake
-  # in case some header is missing from the cross tool chain
-  NEWLIB_INCLUDES := -isystem $(NEWLIB_INCLUDE_DIR) -nostdinc
-  NEWLIB_INCLUDES += $(addprefix -isystem ,$(realpath $(wildcard $(dir $(NEWLIB_INCLUDE_DIR))/usr/include)))
-
-  # Newlib includes should go before GCC includes. This is especially important
-  # when using Clang, because Clang will yield compilation errors on some GCC-
-  # bundled headers. Clang compatible versions of those headers are already
-  # provided by Newlib, so placing this directory first will eliminate those problems.
-  # The above problem was observed with LLVM 3.9.1 when building against GCC 6.3.0 headers.
-  INCLUDES := $(NEWLIB_INCLUDES) $(INCLUDES)
-endif
+# A cross GCC already knows the target libc include path (build-in at compile time)
+# but Clang, when cross-compiling, needs to be told where to find the headers
+# for the system being built.
+# We also add -nostdinc to avoid including the host system headers by mistake
+# in case some header is missing from the cross tool chain
+NEWLIB_INCLUDES := -isystem $(NEWLIB_INCLUDE_DIR) -nostdinc
+NEWLIB_INCLUDES += $(addprefix -isystem ,$(realpath $(wildcard $(dir $(NEWLIB_INCLUDE_DIR))/usr/include)))
+INCLUDES_llvm += $(NEWLIB_INCLUDES)
 
 ifeq (1,$(USE_NEWLIB_NANO))
   NEWLIB_NANO_INCLUDE_DIR ?= $(firstword $(wildcard $(NEWLIB_INCLUDE_DIR)/newlib-nano \

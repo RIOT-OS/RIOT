@@ -130,11 +130,12 @@ overwritten using the `COMPILE_COMMANDS_PATH` variable by specifying the full ab
 (including file name) of the `compile_commands.json` instead.
 
 :::note
-By default, the built-in include search directories of GCC will be explicitly added
-and flags incompatible with `clangd` will be dropped. This will allow using `clangd` as language
-server out of the box. If this is not desired, run `export COMPILE_COMMANDS_FLAGS=""` to turn
-modification of the compile commands off. For a list of available flags, run
-`./dist/tools/compile_commands/compile_commands.py --help` in the RIOT base directory.
+By default, the compile commands use clang with the flags the build system would pass to clang,
+even when building with GCC, plus some extra warnings for stricter linting. This will allow using
+`clangd` as language server out of the box. Run `export COMPILE_COMMANDS_FLAGS=""` to get the
+compile commands of the compiler actually used in the build instead, or
+`export COMPILE_COMMANDS_FLAGS="--toolchain gnu"` to get the ones of GCC. For a list of available
+flags, run `./dist/tools/compile_commands/compile_commands.py --help` in the RIOT base directory.
 :::
 
 ## Using VS Code for Development

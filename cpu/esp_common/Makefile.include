@@ -29,13 +29,13 @@ INCLUDES += -I$(RIOTCPU)/esp_common/vendor/esp
 
 CFLAGS += -Wno-unused-parameter
 CFLAGS += -Wformat=0
-CFLAGS += -fstrict-volatile-bitfields
+CFLAGS_gnu += -fstrict-volatile-bitfields
 CFLAGS += -fdata-sections
 CFLAFS += -ffunction-sections
 CFLAGS += -fzero-initialized-in-bss
 
 ifeq (xtensa,$(CPU_ARCH))
-  CFLAGS += -mlongcalls -mtext-section-literals
+  CFLAGS_gnu += -mlongcalls -mtext-section-literals
 endif
 
 # Since there is not yet a working mechanism on ESPs to get the caller address

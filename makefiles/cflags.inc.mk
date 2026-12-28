@@ -47,8 +47,11 @@ CXXUWFLAGS += -std=%
 CXXUWFLAGS += -Wstrict-prototypes -Wold-style-definition
 
 ifeq ($(filter -std=%,$(CXXEXFLAGS)),)
-  ifeq ($(shell $(CC) -std=c++14 -E - 2>/dev/null >/dev/null </dev/null ; echo $$?),0)
-    CXXEXFLAGS += -std=c++14
+  ifeq ($(shell $(CC_gnu) -x c++ -std=c++14 -E - 2>/dev/null >/dev/null </dev/null ; echo $$?),0)
+    CXXEXFLAGS_gnu += -std=c++14
+  endif
+  ifeq ($(shell $(CC_llvm) -x c++ -std=c++14 -E - 2>/dev/null >/dev/null </dev/null ; echo $$?),0)
+    CXXEXFLAGS_llvm += -std=c++14
   endif
 endif
 
@@ -113,7 +116,10 @@ ifeq (,$(filter -DDEVELHELP,$(CFLAGS)))
   endif
 endif
 # Add the optional flags that are not architecture/toolchain blacklisted
-CFLAGS += $(filter-out $(OPTIONAL_CFLAGS_BLACKLIST),$(OPTIONAL_CFLAGS))
+_OPTIONAL_CFLAGS = $(filter-out $(OPTIONAL_CFLAGS_BLACKLIST),$(OPTIONAL_CFLAGS))
+CFLAGS += $(filter-out $(OPTIONAL_CFLAGS_BLACKLIST_gnu) $(OPTIONAL_CFLAGS_BLACKLIST_llvm),$(_OPTIONAL_CFLAGS))
+CFLAGS_gnu += $(filter-out $(OPTIONAL_CFLAGS_BLACKLIST_gnu),$(filter $(OPTIONAL_CFLAGS_BLACKLIST_llvm),$(_OPTIONAL_CFLAGS)))
+CFLAGS_llvm += $(filter-out $(OPTIONAL_CFLAGS_BLACKLIST_llvm),$(filter $(OPTIONAL_CFLAGS_BLACKLIST_gnu),$(_OPTIONAL_CFLAGS)))
 
 # Improve C++ compatibility with our C headers: In C it is both valid and good
 # practise to implicitly initialize struct members with zero by omitting them

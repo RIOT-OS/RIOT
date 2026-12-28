@@ -21,8 +21,13 @@ export INCLUDES              # The extra include paths, set by the various Makef
 export CXXINCLUDES           # The extra include paths for c++, set by the various Makefile.include files.
 export NATIVEINCLUDES        # The native include paths, set by the various native Makefile.include files.
 
-export GCC_C_INCLUDES        # system include dirs implicitly used by GCC's c compiler, only defined with TOOLCHAIN=llvm
-export GCC_CXX_INCLUDES      # system include dirs implicitly used by GCC's c++ compiler, only defined with TOOLCHAIN=llvm
+export INCLUDES_gnu          # Part of INCLUDES only used with GCC, see toolchain/flags/select.inc.mk
+export INCLUDES_llvm         # Part of INCLUDES only used with clang, see toolchain/flags/select.inc.mk
+export CXXINCLUDES_gnu       # Part of CXXINCLUDES only used with GCC, see toolchain/flags/select.inc.mk
+export CXXINCLUDES_llvm      # Part of CXXINCLUDES only used with clang, see toolchain/flags/select.inc.mk
+
+export GCC_C_INCLUDES        # system include dirs implicitly used by GCC's c compiler, for use with clang
+export GCC_CXX_INCLUDES      # system include dirs implicitly used by GCC's c++ compiler, for use with clang
 export GCC_VERSION           # version of GCC if GCC is used, empty otherwise
 
 export USEMODULE             # Sys Module dependencies of the application. Set in the application's Makefile.
@@ -65,16 +70,25 @@ export TOOLCHAIN             # Base build toolchain, i.e. GNU or LLVM
 export TARGET_ARCH           # The target platform name, in GCC triple notation, e.g. "arm-none-eabi", "i686-elf", "avr"
 export TARGET_ARCH_LLVM      # The target platform name, in LLVM triple notation, e.g. "arm-none-eabi"
 export PREFIX                # The prefix of the toolchain commands, usually "$(TARGET_ARCH)-", e.g. "arm-none-eabi-" or "msp430-".
+export TOOLCHAIN_FAMILY      # Compiler family of TOOLCHAIN (gnu/llvm), selects CC_*, CFLAGS_*, ...
 export CC                    # The C compiler to use.
 export CXX                   # The CXX compiler to use.
+export CC_gnu                # The GCC C compiler, regardless of TOOLCHAIN.
+export CXX_gnu               # The GCC CXX compiler, regardless of TOOLCHAIN.
+export CC_llvm               # The clang C compiler, regardless of TOOLCHAIN.
+export CXX_llvm              # The clang CXX compiler, regardless of TOOLCHAIN.
 export CCAS                  # The C compiler to use for assembler files, typically the same as CC.
 export CFLAGS                # The compiler flags. Must only ever be used with `+=`.
+export CFLAGS_gnu            # Part of CFLAGS only used with GCC, see toolchain/flags/select.inc.mk
+export CFLAGS_llvm           # Part of CFLAGS only used with clang, see toolchain/flags/select.inc.mk
 unexport RCFLAGS             # recursively (late) evaluated compiler flags for target specific addition
 export CFLAGS_CPU            # CPU architecture specific compiler flags
 export CFLAGS_STATIC_ANALYSIS# Additional CFLAGS to use when static analysis should be enabled
 export RCFLAGS_WRITE_SARIF	 # recursively evaluated CFLAG to write diagnostic messages to sarif
 export CXXUWFLAGS            # (Patterns of) flags in CFLAGS that should not be passed to CXX.
 export CXXEXFLAGS            # Additional flags that should be passed to CXX.
+export CXXEXFLAGS_gnu        # Part of CXXEXFLAGS only used with GCC, see toolchain/flags/select.inc.mk
+export CXXEXFLAGS_llvm       # Part of CXXEXFLAGS only used with clang, see toolchain/flags/select.inc.mk
 export CCASUWFLAGS           # (Patterns of) flags in CFLAGS that should not be passed to CCAS.
 export CCASEXFLAGS           # Additional flags that should be passed to CCAS.
 export AS                    # The assembler.

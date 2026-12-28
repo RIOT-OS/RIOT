@@ -410,6 +410,12 @@ endif
 # Assume GCC/GNU as supported toolchain if CPU's Makefile.include doesn't
 # provide this macro
 TOOLCHAINS_SUPPORTED ?= gnu
+# Compilers and flags of all toolchains, so that e.g. compile commands for clang
+# can be generated while building with GCC. Flags specific to one compiler go
+# to CFLAGS_gnu / CFLAGS_llvm, the same for INCLUDES, CXXINCLUDES and
+# CXXEXFLAGS, until the ones of TOOLCHAIN_FAMILY are added to CFLAGS etc.
+include $(RIOTMAKE)/toolchain/flags/gnu.inc.mk
+include $(RIOTMAKE)/toolchain/flags/llvm.inc.mk
 # Import all toolchain settings
 include $(RIOTMAKE)/toolchain/$(TOOLCHAIN).inc.mk
 
@@ -480,6 +486,14 @@ CFLAGS += -DCPU_$(CPUDEF)=\"$(CPU)\" -DRIOT_CPU=CPU_$(CPUDEF)
 
 # Feature test default CFLAGS and LINKFLAGS for the set compiled.
 include $(RIOTMAKE)/cflags.inc.mk
+
+# Add the flags specific to the compiler in use as one block each, which
+# flags_for_family replaces to get the flags for the other compiler.
+include $(RIOTMAKE)/toolchain/flags/select.inc.mk
+CFLAGS += $(CFLAGS_$(TOOLCHAIN_FAMILY))
+INCLUDES += $(INCLUDES_$(TOOLCHAIN_FAMILY))
+CXXINCLUDES += $(CXXINCLUDES_$(TOOLCHAIN_FAMILY))
+CXXEXFLAGS += $(CXXEXFLAGS_$(TOOLCHAIN_FAMILY))
 
 # Include VERSION for releases
 -include $(RIOTBASE)/VERSION

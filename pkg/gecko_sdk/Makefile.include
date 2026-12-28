@@ -22,7 +22,5 @@ endif
 # The em_device.h header requires a global define with the cpu model
 CFLAGS += -D$(call uppercase_and_underscore,$(CPU_MODEL))
 
-# Disable specific warning for non-LLVM toolchains
-ifneq (llvm,$(TOOLCHAIN))
-  CFLAGS += -Wno-int-in-bool-context
-endif
+# Disable specific warning for GCC
+CFLAGS_gnu += -Wno-int-in-bool-context

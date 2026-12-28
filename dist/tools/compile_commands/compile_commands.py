@@ -87,35 +87,6 @@ def detect_libstdcxx_includes(compiler, includes, version):
             break
 
 
-def detect_gcc_internal_includes(compiler, flags):
-    """
-    Detect the compiler-internal include directories of GCC.
-
-    These directories contain compiler-specific headers such as arm_acle.h.
-    They must not be passed to clang, as clang has its own versions of these
-    headers and the GCC ones can shadow them (and then fail to parse).
-
-    :param compiler: Name or path of the compiler
-    :type compiler: str
-    :param flags: additional flags affecting the include search directories
-    :type flags: list of str
-
-    :return: Set of compiler-internal include directories
-    :rtype: set
-    """
-    includes = set()
-    for name in ('include', 'include-fixed'):
-        try:
-            output = subprocess.check_output(
-                [compiler, *flags, f'-print-file-name={name}'],
-                stderr=subprocess.DEVNULL, text=True).strip()
-        except (FileNotFoundError, subprocess.CalledProcessError):
-            continue
-        if os.path.isabs(output):
-            includes.add(os.path.abspath(output))
-    return includes
-
-
 def detect_built_in_includes(compiler, args, flags):
     """
     Try to detect the built-in include search directories of the given compiler.
@@ -131,10 +102,6 @@ def detect_built_in_includes(compiler, args, flags):
     """
     if compiler.endswith(('-gcc', '-g++')):
         includes, version = detect_includes_and_version_gcc(compiler, flags)
-        if args.clangd:
-            internal = detect_gcc_internal_includes(compiler, flags)
-            # sort out gcc internals that confuse clang
-            includes = [i for i in includes if i not in internal]
         if compiler.endswith('-g++') and args.add_libstdcxx_includes:
             detect_libstdcxx_includes(compiler, includes, version)
     elif compiler in ('clang', 'clang++', 'gcc', 'g++'):
@@ -156,40 +123,31 @@ class CompilationDetails:  # pylint: disable=too-few-public-methods,too-many-ins
 
     :param path: Path of the module to read compilation details from
     :type path: str
+    :param toolchain: Compiler family to get the details for (`gnu` or `llvm`),
+                      or `None` for the one used in the build
+    :type toolchain: str
     """
 
-    def __init__(self, path):  # pylint: disable=too-many-branches
-        self.rcflags = []
+    def __init__(self, path, toolchain):
+        details = {}
         with open(os.path.join(path, "compile_cmds.txt"), "r") as file:
             for line in file.read().splitlines():
-                if line.startswith("SRC: "):
-                    self.src_c = line.lstrip("SRC: ").split()
-                elif line.startswith("SRC_NO_LTO: "):
-                    self.src_c_no_lto = line.lstrip("SRC_NO_LTO: ").split()
-                elif line.startswith("SRCXX: "):
-                    self.src_cxx = line.lstrip("SRCXX: ").split()
-                elif line.startswith("CURDIR: "):
-                    self.dir = line.lstrip("CURDIR: ").strip()
-                elif line.startswith("CFLAGS: "):
-                    self.cflags = shlex.split(line.lstrip("CFLAGS: "))
-                elif line.startswith("RCFLAGS: "):
-                    self.rcflags = shlex.split(line[len("RCFLAGS: "):])
-                elif line.startswith("LTOFLAGS: "):
-                    self.ltoflags = shlex.split(line.lstrip("LTOFLAGS: "))
-                elif line.startswith("INCLUDES: "):
-                    self.includes = shlex.split(line.lstrip("INCLUDES: "))
-                elif line.startswith("CXXFLAGS: "):
-                    self.cxxflags = shlex.split(line.lstrip("CXXFLAGS: "))
-                elif line.startswith("CXXINCLUDES: "):
-                    self.cxxincludes = shlex.split(line.lstrip("CXXINCLUDES: "))
-                elif line.startswith("CC: "):
-                    self.cc = line.lstrip("CC: ").strip()  # pylint: disable=invalid-name
-                elif line.startswith("CXX: "):
-                    self.cxx = line.lstrip("CXX: ").strip()
-                elif line.startswith("TARGET_ARCH: "):
-                    self.target_arch = line.lstrip("TARGET_ARCH: ").strip()
-                elif line.startswith("TARGET_ARCH_LLVM: "):
-                    self.target_arch_llvm = line.lstrip("TARGET_ARCH_LLVM: ").strip()
+                key, _, value = line.partition(": ")
+                details[key] = value.strip()
+
+        self.toolchain = toolchain or details["TOOLCHAIN_FAMILY"]
+        self.src_c = details["SRC"].split()
+        self.src_c_no_lto = details["SRC_NO_LTO"].split()
+        self.src_cxx = details["SRCXX"].split()
+        self.dir = details["CURDIR"]
+        self.rcflags = shlex.split(details["RCFLAGS"])
+        self.ltoflags = shlex.split(details["LTOFLAGS"])
+        self.cc = details[f"CC_{self.toolchain}"]  # pylint: disable=invalid-name
+        self.cxx = details[f"CXX_{self.toolchain}"]
+        self.cflags = shlex.split(details[f"CFLAGS_{self.toolchain}"])
+        self.cxxflags = shlex.split(details[f"CXXFLAGS_{self.toolchain}"])
+        self.includes = shlex.split(details[f"INCLUDES_{self.toolchain}"])
+        self.cxxincludes = shlex.split(details[f"CXXINCLUDES_{self.toolchain}"])
 
 
 class State:  # pylint: disable=too-few-public-methods
@@ -281,10 +239,7 @@ def generate_module_compile_commands(path, state, args):
     :param state: state of the program
     :param args: command line arguments
     """
-    cdetails = CompilationDetails(path)
-
-    # GCC spec files (e.g. picolibc.specs) add include search directories
-    specs = [flag for flag in cdetails.cflags if flag.startswith('-specs=')]
+    cdetails = CompilationDetails(path, args.toolchain)
 
     for flag in args.filter_out:
         try:
@@ -297,10 +252,6 @@ def generate_module_compile_commands(path, state, args):
             pass
 
     if args.clangd:
-        # clang does not support GCC spec files, the include search directories
-        # added by them are passed via -isystem instead
-        cdetails.cflags = [f for f in cdetails.cflags if not f.startswith('-specs=')]
-        cdetails.cxxflags = [f for f in cdetails.cxxflags if not f.startswith('-specs=')]
         # Inject flags for better user experience if compile commands are
         # intended to be consumed by clangd: We do not care if those are
         # matching 100% what the compiler uses, but rather about best linting
@@ -315,33 +266,24 @@ def generate_module_compile_commands(path, state, args):
     cxx_extra_includes = []
 
     if args.add_built_in_includes:
+        # GCC spec files (e.g. picolibc.specs) add include search directories
+        specs = [flag for flag in cdetails.cflags if flag.startswith('-specs=')]
         c_extra_includes = get_built_in_include_flags(cdetails.cc, state, args, specs)
         cxx_extra_includes = get_built_in_include_flags(cdetails.cxx, state, args, specs)
 
-    if args.clangd:
-        if cdetails.target_arch_llvm:
-            cdetails.cflags += ['-target', cdetails.target_arch_llvm]
-            cdetails.cxxflags += ['-target', cdetails.target_arch_llvm]
-        elif cdetails.target_arch:
-            cdetails.cflags += ['-target', cdetails.target_arch]
-            cdetails.cxxflags += ['-target', cdetails.target_arch]
-
     for src in cdetails.src_c:
-        compiler = 'clang' if args.clangd else cdetails.cc
         flags = cdetails.cflags + cdetails.rcflags + cdetails.ltoflags + cdetails.includes \
             + c_extra_includes
-        write_compile_command(state, compiler, src, flags, cdetails, path)
+        write_compile_command(state, cdetails.cc, src, flags, cdetails, path)
 
     for src in cdetails.src_c_no_lto:
-        compiler = 'clang' if args.clangd else cdetails.cc
         flags = cdetails.cflags + cdetails.rcflags + cdetails.includes + c_extra_includes
-        write_compile_command(state, compiler, src, flags, cdetails, path)
+        write_compile_command(state, cdetails.cc, src, flags, cdetails, path)
 
     for src in cdetails.src_cxx:
-        compiler = 'clang++' if args.clangd else cdetails.cxx
         flags = cdetails.cxxflags + cdetails.rcflags + cdetails.cxxincludes + cdetails.includes \
             + cxx_extra_includes
-        write_compile_command(state, compiler, src, flags, cdetails, path)
+        write_compile_command(state, cdetails.cxx, src, flags, cdetails, path)
 
 
 def generate_compile_commands(args):
@@ -371,33 +313,15 @@ if __name__ == '__main__':
                              'options')
     parser.add_argument('--filter-out', type=str, default=[], action='append',
                         help='Drop the given flag, if present (repeatable)')
+    parser.add_argument('--toolchain', choices=['gnu', 'llvm'], default=None,
+                        help='Emit the compile commands for GCC (gnu) or clang (llvm), regardless of ' +
+                             'the TOOLCHAIN used in the build (default: the one used in the build)')
     parser.add_argument('--clangd', default=False, action='store_const', const=True,
-                        help='Shorthand for --add-built-in-includes --add-libstdxx-includes ' +
-                             'and some CFLAG adjustments throughy --filter-out, and ignores ' +
-                             'unknown warning flags')
+                        help='Shorthand for --toolchain llvm, plus some additional warnings for ' +
+                             'stricter linting')
     _args = parser.parse_args()
     if _args.clangd:
-        _args.add_built_in_includes = True
-        _args.add_libstdcxx_includes = True
-        flags = [
-            '-mno-thumb-interwork',
-            # Only even included for versions of GCC that
-            # support it
-            '-misa-spec=2.2',
-            '-malign-data=natural',
-            # Only supported starting with clang 11
-            '-msmall-data-limit=8',
-            # not supported by clang, see
-            # https://gcc.gnu.org/onlinedocs/gcc-10.2.0/gcc/Xtensa-Options.html
-            '-mtext-section-literals',
-            '-fstrict-volatile-bitfields',
-            # it's called -mlong-calls in LLVM, but we don't need it for clangd
-            # as we do not generate code anyway
-            '-mlongcalls',
-            # GCC specific diagnostics: Tell GCC address space starts at 0
-            '--param=min-pagesize=0',
-            # -fanalyzer is GCC only
-            '-fanalyzer',
-        ]
-        _args.filter_out.extend(flags)
+        if _args.toolchain not in (None, 'llvm'):
+            parser.error('--clangd requires --toolchain llvm')
+        _args.toolchain = 'llvm'
     generate_compile_commands(_args)
