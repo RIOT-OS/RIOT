@@ -265,6 +265,15 @@ void esp_ble_nimble_init(void)
 
     DEBUG("%s: ctrl status=%d\n", __func__, esp_bt_controller_get_status());
 
+#if NIMBLE_OS_MSYS_INIT_IN_CONTROLLER
+    /* The controller registers its memory pools during initialization.
+     * The memory pool list must therefore be initialized before.
+     * The ESP-IDF version of os/os_mempool.h is found first and does not
+     * declare this function of the NimBLE package. */
+    extern void os_mempool_module_init(void);
+    os_mempool_module_init();
+#endif
+
     /* init and enable the Bluetooth LE controller */
     if ((ret = esp_bt_controller_init(&bt_cfg)) != ESP_OK) {
         LOG_TAG_ERROR(LOG_TAG, "Bluetooth controller initialize failed: %d", ret);
