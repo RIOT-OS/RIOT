@@ -162,6 +162,13 @@
       - "sys/include/usb/**/*"
       - "sys/include/usb.h"
 
+"Lang: Rust"
+  - changed-files:
+    - any-glob-to-any-file:
+      - "rust/**/*"
+      - "examples/lang_support/official/rust-*/**/*"
+      - "tests/rust_*/**/*"
+
 "Platform: native":
   - changed-files:
     - any-glob-to-any-file:
