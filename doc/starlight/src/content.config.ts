@@ -73,7 +73,16 @@ const DoxygenDocSchema = z.object({
 
 export const collections = {
   docs: defineCollection({
-    loader: glob({ pattern: "**/*.(md|mdx)", base: "../guides" }),
+    loader: glob({
+      pattern: ["guides/**/*.(md|mdx)", "wiki_archive/**/*.md"],
+      base: "..",
+      // The paths of guides are relative to `doc/guides`, e.g. `misc/ci`. The
+      // pages of the wiki archive keep their directory: `wiki_archive/...`.
+      generateId: ({ entry, data }) =>
+        data.slug
+          ? String(data.slug)
+          : entry.replace(/^guides\//, "").replace(/(\/index)?\.mdx?$/, ""),
+    }),
     schema: docsSchema(),
   }),
   boards: defineCollection({

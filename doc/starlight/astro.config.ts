@@ -12,6 +12,17 @@ import starlightSidebarTopics from "starlight-sidebar-topics";
 import { markdownProcessor } from "./src/lib/markdown_processor.ts";
 import { SOURCE_TREE_URL } from "./config.ts";
 
+/**
+ * Sidebar group with all pages of a directory in `doc/wiki_archive`.
+ * Starlight looks up the directory by file path, not by URL. The path is
+ * relative to `doc/starlight`, therefore it starts with `../`.
+ */
+const wikiArchiveSection = (label: string, directory: string) => ({
+  label,
+  collapsed: true,
+  items: [{ autogenerate: { directory: `../wiki_archive/${directory}` } }],
+});
+
 // https://astro.build/config
 export default defineConfig({
   site: "https://guide.riot-os.org",
@@ -25,7 +36,7 @@ export default defineConfig({
         // Board and CPU documentation is loaded from the doc*.md files in
         // the source tree. Starlight's Markdown plugins (asides, heading
         // links) are only applied to files in these directories.
-        processedDirs: ["../guides", "../../boards", "../../cpu"],
+        processedDirs: ["../guides", "../wiki_archive", "../../boards", "../../cpu"],
       },
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
       routeMiddleware: "./src/routeData.ts",
@@ -73,6 +84,9 @@ export default defineConfig({
         },
       ],
       customCss: ["./src/styles/custom.css", "./src/fonts/font-face.css"],
+      components: {
+        PageTitle: "./src/components/PageTitle.astro",
+      },
       logo: {
         src: "./src/assets/riot-logo.svg",
         replacesTitle: true,
@@ -272,6 +286,19 @@ export default defineConfig({
                   "misc/ci",
                   "misc/release_cycle",
                   "misc/managing-a-release",
+                ],
+              },
+              {
+                label: "Wiki Archive",
+                collapsed: true,
+                items: [
+                  "wiki_archive",
+                  wikiArchiveSection("How-Tos", "howtos"),
+                  wikiArchiveSection("Platforms", "platforms"),
+                  wikiArchiveSection("Design Documents", "design"),
+                  wikiArchiveSection("Community and Processes", "community"),
+                  wikiArchiveSection("Meetings", "meetings"),
+                  wikiArchiveSection("Releases", "releases"),
                 ],
               },
             ],

@@ -4,7 +4,7 @@
 
 ## Hardware
 
-![Stm32f4discovery with RIOT pin names](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/stm32f4discovery_pinout_RIOT.png)
+![Stm32f4discovery with RIOT pin names](stm32f4discovery-pinout.png)
 
 ### MCU
 

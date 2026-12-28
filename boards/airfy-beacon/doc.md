@@ -14,7 +14,7 @@ The board was available via
 
 ## Hardware
 
-![airfy-beacon](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/airfy-beacon.jpg)
+![airfy-beacon](airfy-beacon.jpg)
 
 | MCU                   | NRF51822QFAA                      |
 |:--------------------- |:--------------------------------- |
@@ -115,7 +115,7 @@ SWD data I/O:      SWDIO <-----------> SWDIO (CN3, pin4)
 
 The following image shows the wiring for an SWD flasher board:
 
-![airfy-beacon-flash-connect](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/airfy-beacon-flash-connect.jpg)
+![airfy-beacon-flash-connect](airfy-beacon-flash-connect.jpg)
 
 ### Software
 
@@ -174,7 +174,7 @@ previously opened GDB server and will also load your corresponding .elf file.
 
 Alternatively you can configure your IDE (e.g. eclipse or similar) to connect
 directly to the GDB server. [See here for more information on how to configure
-Eclipse](https://github.com/RIOT-OS/RIOT/wiki/Using-the-Eclipse-IDE-for-C-and-CPP-Developers,-Howto)
+Eclipse](https://guide.riot-os.org/wiki_archive/howtos/eclipse-ide/)
 
 ### Program the device manually
 

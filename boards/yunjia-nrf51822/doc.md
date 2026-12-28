@@ -14,7 +14,7 @@ The board is available for example on ebay or Aliexpress for around 8-10 USD.
 
 ## Hardware
 
-![yunjia-nrf51822](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/yunjia-nrf51822-full.jpg)
+![yunjia-nrf51822](yunjia-nrf51822.jpg)
 
 | MCU        | NRF51822QFAA      |
 |:------------- |:--------------------- |
@@ -68,7 +68,7 @@ SWD data I/O:      SWDIO <-----------> SWDIO (CN3, pin4)
 The following image shows the wiring for an STM32F0-discovery board (although
 not the most beautiful...):
 
-![Connecting the Yunjia module to an STM32F0-discoveryboard](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/yunjia-wiring.jpg)
+![Connecting the Yunjia module to an STM32F0-discoveryboard](yunjia-nrf51822-wiring.jpg)
 
 ### Programming the Device
 
@@ -122,7 +122,7 @@ previously opened GDB server and will also load your corresponding .elf file.
 
 Alternatively you can configure your IDE (e.g. eclipse or similar) to connect
 directly to the GDB server.
-[See here for more information on how to configureEclipse](https://github.com/RIOT-OS/RIOT/wiki/Using-the-Eclipse-IDE-for-C-and-CPP-Developers,-Howto)
+[See here for more information on how to configureEclipse](https://guide.riot-os.org/wiki_archive/howtos/eclipse-ide/)
 
 ### Using UART
 

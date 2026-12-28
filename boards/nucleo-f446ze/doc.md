@@ -10,10 +10,6 @@ STM32F446ZE microcontroller with 128KiB of RAM and 512KiB of ROM Flash.
 You can find general information about the Nucleo144 boards on the
 @ref boards_common_nucleo144 page.
 
-## Hardware
-
-![Nucleo144 F446ZE](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/nucleo144-board.png)
-
 ## Pinout
 
 <img src="nucleo-f446ze-and-f722ze.svg" alt="Pinout for the Nucleo-F446ZE (from STM user manual, UM1974, http://www.st.com/resource/en/user_manual/dm00244518.pdf, page 35)" width=50% />

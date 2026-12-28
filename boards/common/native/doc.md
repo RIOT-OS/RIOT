@@ -10,12 +10,12 @@ and run it as a process. Reasons why you might want to do that are:
 - You want to try out RIOT but don't have one of the supported hardware platforms
 - You are developing an application for RIOT or you are hacking on RIOT itself and
   want to test and debug without the limitations and requirements of debugging on actual hardware
-- You want to experiment with network protocols in a [controlled environment](https://github.com/RIOT-OS/RIOT/wiki/Virtual-riot-network)
+- You want to experiment with network protocols in a [controlled environment](https://guide.riot-os.org/wiki_archive/howtos/virtual-riot-network/)
 
 Two different boards are currently available, depending on the host platform: @ref boards_native32
 and @ref boards_native64. Using `BOARD=native` will automatically select the right variant.
 
-![Terminal running RIOT native](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/Native.jpg)
+![Terminal running RIOT native](native.jpg)
 
 # Hardware
 - CPU: Host CPU

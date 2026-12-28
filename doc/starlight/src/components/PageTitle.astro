@@ -1,0 +1,33 @@
+---
+/*
+ * SPDX-FileCopyrightText: 2026 Tom Hert <git@annsann.eu>
+ * SPDX-License-Identifier: LGPL-2.1-only
+ */
+
+/** Page title, followed by a warning on the articles in `doc/wiki_archive`. */
+
+import StarlightPageTitle from "@astrojs/starlight/components/PageTitle.astro";
+import { Aside } from "@astrojs/starlight/components";
+
+const { entry, lastUpdated } = Astro.locals.starlightRoute;
+const isArchived = entry.id.startsWith("wiki_archive/");
+const lastEdit = lastUpdated?.toLocaleDateString("en", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+---
+
+<StarlightPageTitle />
+{
+  isArchived && (
+    <div data-pagefind-ignore>
+      <Aside type="caution" title="Archived wiki page">
+        <p>
+          {`This article was archived from the old RIOT wiki and can be outdated.`}
+          {lastEdit && ` It was last edited in ${lastEdit}.`}
+        </p>
+      </Aside>
+    </div>
+  )
+}

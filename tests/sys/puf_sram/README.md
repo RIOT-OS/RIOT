@@ -17,7 +17,7 @@ This tool is designed to interface with a test to get the random numbers generat
 5. GND <--> GND
 
 ## Example Setup
-![PUF SRAM test setup](https://raw.githubusercontent.com/wiki/RIOT-OS/RIOT/images/puf-sram-setup.jpg)
+![PUF SRAM test setup](../../../doc/doxygen/src/pinouts/puf-sram-setup.jpg)
 
 
 # Running the test
