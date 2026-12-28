@@ -132,6 +132,13 @@ static const struct intr_handle_data_t _irq_data_table[] = {
 #if SOC_LCDCAM_I80_LCD_SUPPORTED
     { ETS_LCD_CAM_INTR_SOURCE, CPU_INUM_LCDCAM, 2 },
 #endif
+#if defined(MODULE_ESP_LCD) && (CPU_FAM_ESP32 || CPU_FAM_ESP32S2)
+    /* ESP32 and ESP32-S2 use the I2S peripheral for the LCD i80 bus */
+    { ETS_I2S0_INTR_SOURCE, CPU_INUM_LCDCAM, 2 },
+#  if CPU_FAM_ESP32
+    { ETS_I2S1_INTR_SOURCE, CPU_INUM_LCDCAM, 2 },
+#  endif
+#endif
 };
 
 #define IRQ_DATA_TABLE_SIZE        ARRAY_SIZE(_irq_data_table)
