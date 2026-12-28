@@ -162,7 +162,7 @@
       - "sys/include/usb/**/*"
       - "sys/include/usb.h"
 
-"Lang: Rust"
+"Lang: Rust":
   - changed-files:
     - any-glob-to-any-file:
       - "rust/**/*"
