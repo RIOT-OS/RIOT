@@ -349,6 +349,8 @@ static ieee802154_submac_fsm_return_t _tx_end(ieee802154_submac_t *submac, int s
 
     ieee802154_dev_t *dev = &submac->dev;
 
+    info->status = status;
+
     /* The number of the radio only counts if it does the retransmissions and
      * reports them. -1 means unknown */
     if (!ieee802154_radio_has_frame_retrans(dev)) {
