@@ -55,10 +55,19 @@ static const timer_conf_t timer_config[] = {
  {
      .cfg = GPT_CFG_32T,
      .chn = 1,
+ },
+ {
+     .cfg = TIMER_CFG_RTC,
+     .chn = 2,
  }
 };
 
 #define TIMER_NUMOF         ARRAY_SIZE(timer_config)
+
+/**
+ * @brief   Timer that runs from the 32 kHz clock (RTC of the always-on domain)
+ */
+#define TIMER_RTC           TIMER_DEV(4)
 /** @} */
 
 /**
