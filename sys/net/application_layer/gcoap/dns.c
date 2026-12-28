@@ -68,7 +68,7 @@ typedef struct {
      * - -ETIMEDOUT, if CoAP request timed out.
      */
     int res;
-    uint8_t dns_buf_len;    /**< Length of _req_ctx_t::dns_buf */
+    size_t dns_buf_len;     /**< Length of _req_ctx_t::dns_buf */
     int8_t family;          /**< Address family to resolve */
     /**
      * @brief The current block number for block-wise transfer
