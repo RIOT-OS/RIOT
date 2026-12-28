@@ -231,8 +231,8 @@ void pwm_poweroff(pwm_t dev)
      * power off function ensures that the inverted CC[0] is cached correctly
      * when right aligned
      */
-    if (((NRF_GPIOTE->CONFIG[PWM_GPIOTE_CH] & GPIOTE_CONFIG_OUTINIT_Msk) == 0) &
-        (PWM_TIMER->CC[1] != PWM_TIMER->CC[0]) &
+    if (((NRF_GPIOTE->CONFIG[PWM_GPIOTE_CH] & GPIOTE_CONFIG_OUTINIT_Msk) == 0) &&
+        (PWM_TIMER->CC[1] != PWM_TIMER->CC[0]) &&
         (PWM_TIMER->CC[0] != 0)) {
             init_data[0] = ((PWM_TIMER->CC[1] << 16) |
                             (PWM_TIMER->CC[1] - PWM_TIMER->CC[0]));
