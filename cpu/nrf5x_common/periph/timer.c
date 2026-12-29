@@ -202,11 +202,11 @@ int timer_set_periodic(tim_t tim, int chan, unsigned int value, uint8_t flags)
     unsigned irq_state = irq_disable();
     ctx[tim].flags |= (1 << chan);
     ctx[tim].is_periodic |= (1 << chan);
-    irq_restore(irq_state);
     dev(tim)->CC[chan] = value;
     if (flags & TIM_FLAG_RESET_ON_MATCH) {
         dev(tim)->SHORTS |= (1 << chan);
     }
+    irq_restore(irq_state);
     if (flags & TIM_FLAG_RESET_ON_SET) {
         dev(tim)->TASKS_CLEAR = 1;
     }
@@ -233,11 +233,13 @@ int timer_clear(tim_t tim, int chan)
         return -1;
     }
 
+    unsigned irq_state = irq_disable();
     dev(tim)->INTENCLR = (TIMER_INTENSET_COMPARE0_Msk << chan);
     /* Clear out the Compare->Clear flag of this channel */
     dev(tim)->SHORTS &= ~(1 << chan);
     ctx[tim].flags &= ~(1 << chan);
     ctx[tim].is_periodic &= ~(1 << chan);
+    irq_restore(irq_state);
 
     return 0;
 }
