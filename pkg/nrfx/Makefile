@@ -101,4 +101,20 @@ endif
 
 include $(RIOTBASE)/pkg/pkg.mk
 
+# With nrfx 3.x, the vendor headers were copied to a `vendor` folder. External
+# applications may still include them with this path: generate headers there
+# which include the new ones. These headers are deprecated, they will be removed
+# after the 2027.07 release.
+VENDOR_FOLDER = $(PKG_BUILD_DIR)/vendor
+NRFX_MDK_HEADERS = $(patsubst $(NRFX_MDK)/%,%,$(NRFX_HEADERS_$(CPU_FAM)))
+NRFX_VENDOR_HEADERS = $(addprefix $(VENDOR_FOLDER)/,$(notdir $(NRFX_MDK_HEADERS)))
+
+$(PKG_PREPARED): $(NRFX_VENDOR_HEADERS)
+
+$(VENDOR_FOLDER)/%.h: NEW_PATH = $(filter %/$*.h,$(NRFX_MDK_HEADERS))
+$(VENDOR_FOLDER)/%.h: $(PKG_DIR)/Makefile
+	$(Q)mkdir -p $(VENDOR_FOLDER)
+	$(Q)echo '#pragma message "vendor/$*.h is deprecated (removal after 2027.07), include $(NEW_PATH) instead"' > $@
+	$(Q)echo '#include "$(NEW_PATH)"' >> $@
+
 all:

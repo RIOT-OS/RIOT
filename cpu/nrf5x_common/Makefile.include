@@ -8,3 +8,6 @@ LINKER_SCRIPT ?= cortexm.ld
 INCLUDES += -I$(RIOTCPU)/nrf5x_common/include
 # The vendor headers are used in place, from the MDK folder of pkg/nrfx
 INCLUDES += -isystem$(PKGDIRBASE)/nrfx/bsp/stable/mdk
+# The former paths of the vendor headers (vendor/nrf52840.h, ...) still work,
+# but they are deprecated
+INCLUDES += -I$(BINDIR)/pkg-build/nrfx
