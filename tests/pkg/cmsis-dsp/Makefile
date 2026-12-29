@@ -9,7 +9,6 @@ BOARDS_SUPPORTED := \
   arduino-due \
   b-u585i-iot02a \
   cc2538dk \
-  f4vi1 \
   iotlab-m3 \
   mbed_lpc1768 \
   microbit-v2 \
