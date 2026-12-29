@@ -2,7 +2,7 @@ name: pr-labeler
 
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
   merge_group:
 
 jobs:
@@ -12,9 +12,54 @@ jobs:
       pull-requests: write
       issues: write
     runs-on: ubuntu-latest
-    if: github.event_name != 'merge_group'
+    if: github.event_name != 'merge_group' && github.event.action != 'edited'
     steps:
     - uses: actions/labeler@v6
       with:
         repo-token: "${{ secrets.GITHUB_TOKEN }}"
         sync-labels: true
+
+  ai-usage:
+    permissions:
+      pull-requests: write
+      issues: write
+    runs-on: ubuntu-latest
+    if: github.event_name != 'merge_group'
+    steps:
+    - uses: actions/github-script@v9
+      with:
+        script: |
+          const pr = context.payload.pull_request;
+          const lines = (pr.body || '')
+            .replace(/<!--[\s\S]*?-->/g, '')
+            .split(/\r?\n/);
+          const isHeader = (l) => /^#{1,6}\s/.test(l);
+          // must match .github/PULL_REQUEST_TEMPLATE.md
+          const start = lines.findIndex(
+            (l) => l.trim() === '#### LLM (AI) Usage');
+
+          let label = 'AI: Declaration Missing';
+          if (start >= 0) {
+            let end = lines.findIndex((l, i) => i > start && isHeader(l));
+            if (end < 0) {
+              end = lines.length;
+            }
+            const used = lines.slice(start + 1, end)
+              .some((l) => /^\s*[-*+]\s+\[[xX]\]/.test(l));
+            label = used ? 'AI: Used' : 'AI: Not Used';
+          }
+
+          const issue = {
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            issue_number: pr.number,
+          };
+          const managed = ['AI: Used', 'AI: Not Used', 'AI: Declaration Missing'];
+          for (const { name } of pr.labels) {
+            if (managed.includes(name) && name !== label) {
+              await github.rest.issues.removeLabel({ ...issue, name });
+            }
+          }
+          if (!pr.labels.some(({ name }) => name === label)) {
+            await github.rest.issues.addLabels({ ...issue, labels: [label] });
+          }
