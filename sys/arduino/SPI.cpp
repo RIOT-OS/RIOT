@@ -24,7 +24,75 @@ extern "C" {
 #include "assert.h"
 }
 
+#include "mutex.h"
+
 #include "SPI.h"
+
+#if IS_USED(MODULE_PERIPH_SPI_RECONFIGURE)
+/* protects the bitfields below */
+static mutex_t _pins_lock = MUTEX_INIT;
+/* SPI buses whose pins are reserved for SPI by the sketch */
+static uint8_t _pins_reserved;
+/* SPI buses whose pins are used otherwise by the sketch */
+static uint8_t _pins_released;
+
+static_assert(SPI_NUMOF <= 8, "bitfields too small for SPI_NUMOF");
+
+static void _reserve_pins(spi_t bus)
+{
+    uint8_t mask = 1U << (unsigned)bus;
+
+    mutex_lock(&_pins_lock);
+    _pins_reserved |= mask;
+    if (_pins_released & mask) {
+        spi_init_pins(bus);
+        _pins_released &= ~mask;
+    }
+    mutex_unlock(&_pins_lock);
+}
+
+static void _unreserve_pins(spi_t bus)
+{
+    mutex_lock(&_pins_lock);
+    _pins_reserved &= ~(1U << (unsigned)bus);
+    mutex_unlock(&_pins_lock);
+}
+
+/* used in base.cpp, does nothing if the bus is reserved by SPI.begin() */
+void arduino_spi_release_bus(gpio_t pin)
+{
+    if (!gpio_is_valid(pin)) {
+        return;
+    }
+
+    for (unsigned i = 0; i < SPI_NUMOF; i++) {
+        spi_t bus = SPI_DEV(i);
+        uint8_t mask = 1U << i;
+
+        if ((pin != spi_pin_clk(bus)) && (pin != spi_pin_mosi(bus)) &&
+            (pin != spi_pin_miso(bus))) {
+            continue;
+        }
+
+        mutex_lock(&_pins_lock);
+        if (!((_pins_reserved | _pins_released) & mask)) {
+            spi_deinit_pins(bus);
+            _pins_released |= mask;
+        }
+        mutex_unlock(&_pins_lock);
+    }
+}
+#else
+static inline void _reserve_pins(spi_t bus)
+{
+    (void)bus;
+}
+
+static inline void _unreserve_pins(spi_t bus)
+{
+    (void)bus;
+}
+#endif
 
 SPISettings::SPISettings(uint32_t clock_hz, uint8_t bitOrder, uint8_t dataMode)
 {
@@ -76,9 +144,20 @@ SPIClass::SPIClass(spi_t spi_dev)
     rmutex_init(&this->mut);
 }
 
+void SPIClass::begin()
+{
+    _reserve_pins(spi_dev);
+}
+
+void SPIClass::end()
+{
+    _unreserve_pins(spi_dev);
+}
+
 void SPIClass::beginTransaction(SPISettings settings)
 {
     rmutex_lock(&mut);
+    begin();
     /* Call spi_acquire first to prevent data races */
     spi_acquire(spi_dev, SPI_CS_UNDEF, settings.mode, settings.clock);
     is_transaction = true;
@@ -96,6 +175,7 @@ void SPIClass::transfer(void *buf, size_t count)
     rmutex_lock(&mut);
 
     if (!is_transaction) {
+        begin();
         spi_acquire(spi_dev, SPI_CS_UNDEF, settings.mode, settings.clock);
     }
     spi_transfer_bytes(spi_dev, SPI_CS_UNDEF, false, buf, buf, count);

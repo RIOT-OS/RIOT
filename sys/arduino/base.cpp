@@ -27,6 +27,17 @@
 
 #include "arduino.hpp"
 
+/* defined in SPI.cpp */
+void arduino_spi_release_bus(gpio_t pin);
+
+/* release the SPI bus that uses the pin as SCK, MISO or MOSI signal */
+static inline void arduino_spi_release_pin(gpio_t pin)
+{
+    if (IS_USED(MODULE_PERIPH_SPI) && IS_USED(MODULE_PERIPH_SPI_RECONFIGURE)) {
+        arduino_spi_release_bus(pin);
+    }
+}
+
 void pinMode(int pin, int mode)
 {
     if ((pin > ARDUINO_PIN_LAST) || (pin < 0) ||
@@ -43,6 +54,7 @@ void pinMode(int pin, int mode)
         m = GPIO_IN_PU;
     }
 
+    arduino_spi_release_pin(arduino_pinmap[pin]);
     gpio_init(arduino_pinmap[pin], m);
 }
 
@@ -155,6 +167,12 @@ void analogWrite(int pin, int value)
 
     /* Initialization of given PWM pin */
     if (!(pwm_dev_state & (1 << arduino_pwm_list[pin_idx].dev))) {
+        /* pwm_init initializes the pins of all channels of the PWM device */
+        for (unsigned i = 0; i < ARRAY_SIZE(arduino_pwm_list); i++) {
+            if (arduino_pwm_list[i].dev == arduino_pwm_list[pin_idx].dev) {
+                arduino_spi_release_pin(arduino_pinmap[arduino_pwm_list[i].pin]);
+            }
+        }
         if (pwm_init(arduino_pwm_list[pin_idx].dev,
                      ARDUINO_PWM_MODE, ARDUINO_PWM_FREQU, ARDUINO_PWM_STEPS) == 0) {
             return;

@@ -173,14 +173,24 @@ public:
     void transfer(void *buf, size_t count);
 
     /**
-     * @brief   Doesn't do anything, for compatibility only
+     * @brief   Reserve the pins of the SPI interface for SPI
+     *
+     * If the pins were used as GPIO or PWM pins before, they are configured
+     * as SPI pins again. `SPI.beginTransaction()` and `SPI.transfer()` call
+     * this function implicitly.
+     *
+     * @note    Has no effect if the platform doesn't support the feature
+     *          `periph_spi_reconfigure`.
      */
-    void begin() { }
+    void begin();
 
     /**
-     * @brief   Doesn't do anything, for compatibility only
+     * @brief   Allow to use the pins of the SPI interface as GPIO or PWM pins
+     *
+     * The pins remain configured as SPI pins until they are used by
+     * `pinMode()` or `analogWrite()`.
      */
-    void end() { }
+    void end();
 
     /**
      * @brief   Acquires the SPI interface and applies the given settings

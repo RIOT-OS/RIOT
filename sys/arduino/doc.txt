@@ -87,6 +87,23 @@
  * e.g. the peripheral drivers, `xtimer`, etc.
  *
  *
+ * @section sec_spi_pins Using SPI pins as GPIO or PWM pins
+ *
+ * RIOT initializes all SPI buses of a board at startup. If the platform
+ * supports the feature `periph_spi_reconfigure`, a sketch can nevertheless use
+ * the SCK, MISO and MOSI pins of an SPI bus as GPIO or PWM pins:
+ *
+ * - `pinMode()` and `analogWrite()` release all pins of the SPI bus if the pin
+ *   is used by this bus. For `analogWrite()`, this applies to all pins of the
+ *   same PWM device.
+ * - `SPI.begin()`, `SPI.beginTransaction()` and `SPI.transfer()` configure the
+ *   pins as SPI pins again. From then on, they are reserved for SPI until
+ *   `SPI.end()` is called.
+ *
+ * @warning If a sketch uses the pins of an SPI bus that is also used by a RIOT
+ *          driver, the driver blocks as soon as it accesses the bus.
+ *
+ *
  * @section sec_boardsupport Add Arduino support to a board
  *
  * @note    As prerequisite, the board must have support for C++. Support for
