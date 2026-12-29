@@ -15,6 +15,7 @@
  */
 
 #include "cpu.h"
+#include "irq.h"
 
 static inline bool _hf_source_ready(void)
 {
@@ -63,8 +64,13 @@ void osc_hf_source_switch(uint32_t osc)
         DDI_0_OSC->CTL0;
     }
 
-    /* Switch the HF clock source */
+    /* Switch the HF clock source. The clock may stop for a few cycles, and a
+     * read of the flash then could freeze the MCU (TI's driverlib, osc.h). So
+     * it is done from ROM and with the interrupts disabled, as SWCU185G asks in
+     * the note after Table 7-4 */
+    unsigned state = irq_disable();
     rom_hapi_hf_source_safe_switch();
+    irq_restore(state);
 
     /* If target clock source is XOSC, change clock source for DCDC to "auto" */
     if (osc == OSC_XOSC_HF) {
