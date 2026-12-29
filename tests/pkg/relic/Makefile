@@ -14,7 +14,6 @@ BOARDS_UNSUPPORTED :=  arduino-duemilanove \
                     atxmega-a3bu-xplained \
                     derfmega128 \
                     derfmega256 \
-                    f4vi1 \
                     hifive1 \
                     hifive1b \
                     mega-xplained \
