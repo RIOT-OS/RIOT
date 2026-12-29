@@ -18,6 +18,7 @@
 #include <string.h>
 #include <errno.h>
 
+#include "container.h"
 #include "cpu.h"
 #include "nrf_clock.h"
 
@@ -49,14 +50,6 @@
 #  define RADIO_INTENSET_FRAMESTART_Msk RADIO_INTENSET00_FRAMESTART_Msk
 #  define RADIO_INTENSET_CCAIDLE_Msk    RADIO_INTENSET00_CCAIDLE_Msk
 #  define RADIO_INTENSET_CCABUSY_Msk    RADIO_INTENSET00_CCABUSY_Msk
-#endif
-
-#ifdef CPU_FAM_NRF54L
-#  define TX_POWER_MIN      (-46)                               /* in dBm */
-#  define TX_POWER_MAX      (8)                                 /* in dBm */
-#else
-#  define TX_POWER_MIN      (-40)                               /* in dBm */
-#  define TX_POWER_MAX      ((int)RADIO_TXPOWER_TXPOWER_Max)    /* in dBm */
 #endif
 
 /**
@@ -412,89 +405,82 @@ static int set_cca_threshold(ieee802154_dev_t *dev, int8_t threshold)
     return 0;
 }
 
+/**
+ * @brief   TX power levels of the radio, from the highest to the lowest
+ */
+static const struct {
+    int8_t dbm;     /**< level in dBm */
+    uint16_t val;   /**< value of the TXPOWER register */
+} _txpower_lut[] = {
 #ifdef CPU_FAM_NRF54L
-/* on the nRF54L the TXPOWER register holds an encoded value instead of the
- * raw dBm value, so the highest level up to the requested one is looked up */
-static void _set_txpower(int16_t txpower)
-{
-    static const struct {
-        int16_t dbm;
-        uint32_t val;
-    } _txpower_lut[] = {
-        { 8, RADIO_TXPOWER_TXPOWER_Pos8dBm },
-        { 7, RADIO_TXPOWER_TXPOWER_Pos7dBm },
-        { 6, RADIO_TXPOWER_TXPOWER_Pos6dBm },
-        { 5, RADIO_TXPOWER_TXPOWER_Pos5dBm },
-        { 4, RADIO_TXPOWER_TXPOWER_Pos4dBm },
-        { 3, RADIO_TXPOWER_TXPOWER_Pos3dBm },
-        { 2, RADIO_TXPOWER_TXPOWER_Pos2dBm },
-        { 1, RADIO_TXPOWER_TXPOWER_Pos1dBm },
-        { 0, RADIO_TXPOWER_TXPOWER_0dBm },
-        { -1, RADIO_TXPOWER_TXPOWER_Neg1dBm },
-        { -2, RADIO_TXPOWER_TXPOWER_Neg2dBm },
-        { -3, RADIO_TXPOWER_TXPOWER_Neg3dBm },
-        { -4, RADIO_TXPOWER_TXPOWER_Neg4dBm },
-        { -5, RADIO_TXPOWER_TXPOWER_Neg5dBm },
-        { -6, RADIO_TXPOWER_TXPOWER_Neg6dBm },
-        { -7, RADIO_TXPOWER_TXPOWER_Neg7dBm },
-        { -8, RADIO_TXPOWER_TXPOWER_Neg8dBm },
-        { -9, RADIO_TXPOWER_TXPOWER_Neg9dBm },
-        { -10, RADIO_TXPOWER_TXPOWER_Neg10dBm },
-        { -12, RADIO_TXPOWER_TXPOWER_Neg12dBm },
-        { -14, RADIO_TXPOWER_TXPOWER_Neg14dBm },
-        { -16, RADIO_TXPOWER_TXPOWER_Neg16dBm },
-        { -18, RADIO_TXPOWER_TXPOWER_Neg18dBm },
-        { -20, RADIO_TXPOWER_TXPOWER_Neg20dBm },
-        { -22, RADIO_TXPOWER_TXPOWER_Neg22dBm },
-        { -28, RADIO_TXPOWER_TXPOWER_Neg28dBm },
-        { -40, RADIO_TXPOWER_TXPOWER_Neg40dBm },
-        { -46, RADIO_TXPOWER_TXPOWER_Neg46dBm },
-    };
-
-    DEBUG("[nrf802154]: Setting TX power to %i\n", txpower);
-
-    for (unsigned i = 0; i < ARRAY_SIZE(_txpower_lut); i++) {
-        if (txpower >= _txpower_lut[i].dbm) {
-            DEBUG("[nrf802154]: TX power set to %i\n", _txpower_lut[i].dbm);
-            NRF_RADIO->TXPOWER = _txpower_lut[i].val;
-            return;
-        }
-    }
-    NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Neg46dBm;
-}
+    { 8, RADIO_TXPOWER_TXPOWER_Pos8dBm },
+    { 7, RADIO_TXPOWER_TXPOWER_Pos7dBm },
+    { 6, RADIO_TXPOWER_TXPOWER_Pos6dBm },
+    { 5, RADIO_TXPOWER_TXPOWER_Pos5dBm },
+    { 4, RADIO_TXPOWER_TXPOWER_Pos4dBm },
+    { 3, RADIO_TXPOWER_TXPOWER_Pos3dBm },
+    { 2, RADIO_TXPOWER_TXPOWER_Pos2dBm },
+    { 1, RADIO_TXPOWER_TXPOWER_Pos1dBm },
+    { 0, RADIO_TXPOWER_TXPOWER_0dBm },
+    { -1, RADIO_TXPOWER_TXPOWER_Neg1dBm },
+    { -2, RADIO_TXPOWER_TXPOWER_Neg2dBm },
+    { -3, RADIO_TXPOWER_TXPOWER_Neg3dBm },
+    { -4, RADIO_TXPOWER_TXPOWER_Neg4dBm },
+    { -5, RADIO_TXPOWER_TXPOWER_Neg5dBm },
+    { -6, RADIO_TXPOWER_TXPOWER_Neg6dBm },
+    { -7, RADIO_TXPOWER_TXPOWER_Neg7dBm },
+    { -8, RADIO_TXPOWER_TXPOWER_Neg8dBm },
+    { -9, RADIO_TXPOWER_TXPOWER_Neg9dBm },
+    { -10, RADIO_TXPOWER_TXPOWER_Neg10dBm },
+    { -12, RADIO_TXPOWER_TXPOWER_Neg12dBm },
+    { -14, RADIO_TXPOWER_TXPOWER_Neg14dBm },
+    { -16, RADIO_TXPOWER_TXPOWER_Neg16dBm },
+    { -18, RADIO_TXPOWER_TXPOWER_Neg18dBm },
+    { -20, RADIO_TXPOWER_TXPOWER_Neg20dBm },
+    { -22, RADIO_TXPOWER_TXPOWER_Neg22dBm },
+    { -28, RADIO_TXPOWER_TXPOWER_Neg28dBm },
+    { -40, RADIO_TXPOWER_TXPOWER_Neg40dBm },
+    { -46, RADIO_TXPOWER_TXPOWER_Neg46dBm },
 #else
+    /* not all the nRF52 have the levels from 5 to 8 dBm and the 2 dBm one */
+#  ifdef RADIO_TXPOWER_TXPOWER_Pos8dBm
+    { 8, RADIO_TXPOWER_TXPOWER_Pos8dBm },
+    { 7, RADIO_TXPOWER_TXPOWER_Pos7dBm },
+    { 6, RADIO_TXPOWER_TXPOWER_Pos6dBm },
+    { 5, RADIO_TXPOWER_TXPOWER_Pos5dBm },
+#  endif
+    { 4, RADIO_TXPOWER_TXPOWER_Pos4dBm },
+    { 3, RADIO_TXPOWER_TXPOWER_Pos3dBm },
+#  ifdef RADIO_TXPOWER_TXPOWER_Pos2dBm
+    { 2, RADIO_TXPOWER_TXPOWER_Pos2dBm },
+#  endif
+    { 0, RADIO_TXPOWER_TXPOWER_0dBm },
+    { -4, RADIO_TXPOWER_TXPOWER_Neg4dBm },
+    { -8, RADIO_TXPOWER_TXPOWER_Neg8dBm },
+    { -12, RADIO_TXPOWER_TXPOWER_Neg12dBm },
+    { -16, RADIO_TXPOWER_TXPOWER_Neg16dBm },
+    { -20, RADIO_TXPOWER_TXPOWER_Neg20dBm },
+    { -40, RADIO_TXPOWER_TXPOWER_Neg40dBm },
+#endif
+};
+
+#define TX_POWER_MAX        (_txpower_lut[0].dbm)
+#define TX_POWER_MIN        (_txpower_lut[ARRAY_SIZE(_txpower_lut) - 1].dbm)
+
 static void _set_txpower(int16_t txpower)
 {
+    unsigned level = 0;
+
     DEBUG("[nrf802154]: Setting TX power to %i\n", txpower);
-    if (txpower > (int)RADIO_TXPOWER_TXPOWER_Max) {
-        NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Max;
+
+    /* use the highest level which does not exceed the requested power */
+    while ((level < ARRAY_SIZE(_txpower_lut) - 1) && (txpower < _txpower_lut[level].dbm)) {
+        level++;
     }
-    else if (txpower > 1) {
-        NRF_RADIO->TXPOWER = (uint32_t)txpower;
-    }
-    else if (txpower > -1) {
-        NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_0dBm;
-    }
-    else if (txpower > -5) {
-        NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Neg4dBm;
-    }
-    else if (txpower > -9) {
-        NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Neg8dBm;
-    }
-    else if (txpower > -13) {
-        NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Neg12dBm;
-    }
-    else if (txpower > -17) {
-        NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Neg16dBm;
-    }
-    else if (txpower > -21) {
-        NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Neg20dBm;
-    }
-    else {
-        NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Neg40dBm;
-    }
+
+    DEBUG("[nrf802154]: TX power set to %i\n", _txpower_lut[level].dbm);
+    NRF_RADIO->TXPOWER = _txpower_lut[level].val;
 }
-#endif
 
 /**
  * @brief   Set radio into DISABLED state
