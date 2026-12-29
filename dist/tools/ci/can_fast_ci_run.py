@@ -109,6 +109,11 @@ class ChangeSet:
         elif REGEX_PKG.match(file):
             self.__add_module(self.pkgs, file)
         elif REGEX_BOARD.match(file):
+            # assumes a flat layout: boards/<board>/...
+            board_dir = os.path.join(self._riotbase, *file.split("/")[:2])
+            if not os.path.isdir(board_dir):
+                # removed board, nothing to build for it
+                return
             self.__add_module(self.boards, file)
         elif REGEX_APP.match(file):
             self.__add_module(self.apps, file)
