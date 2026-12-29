@@ -22,6 +22,7 @@
 #include <stdlib.h>
 
 #include "assert.h"
+#include "atomic_utils.h"
 #include "board.h"
 #include "cpu.h"
 #include "periph_conf.h"
@@ -142,8 +143,10 @@ int timer_init(tim_t tim, uint32_t freq, timer_cb_t cb, void *arg)
     /* enable the timer clock */
     power_clock_enable_gpt(tim);
 
-    /* disable (and reset) timer */
+    /* stop the timer and disable its channels: a debugger may reset only the
+     * core, and then the ones of the previous firmware are still set */
     dev(tim)->CTL = 0;
+    dev(tim)->IMR = 0;
 
     /* save context */
     isr_ctx[tim].cb = cb;
@@ -217,7 +220,7 @@ int timer_set_absolute(tim_t tim, int channel, unsigned int value)
     }
 
     /* unmask IRQ */
-    dev(tim)->IMR |= chn_isr_cfg[channel].flag;
+    atomic_fetch_or_u32(&dev(tim)->IMR, chn_isr_cfg[channel].flag);
 
     return 0;
 }
@@ -229,7 +232,7 @@ int timer_clear(tim_t tim, int channel)
         return -1;
     }
     /* clear interrupt flags */
-    dev(tim)->IMR &= ~(chn_isr_cfg[channel].flag);
+    atomic_fetch_and_u32(&dev(tim)->IMR, ~chn_isr_cfg[channel].flag);
 
     return 0;
 }
@@ -287,7 +290,7 @@ static void irq_handler(tim_t tim, int channel)
 
     if (mis & chn_isr_cfg[channel].flag) {
         /* Disable further match interrupts for this timer/channel */
-        dev(tim)->IMR &= ~chn_isr_cfg[channel].flag;
+        atomic_fetch_and_u32(&dev(tim)->IMR, ~chn_isr_cfg[channel].flag);
         /* Invoke the callback function */
         isr_ctx[tim].cb(isr_ctx[tim].arg, channel);
     }
