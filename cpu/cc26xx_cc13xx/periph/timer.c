@@ -142,8 +142,10 @@ int timer_init(tim_t tim, uint32_t freq, timer_cb_t cb, void *arg)
     /* enable the timer clock */
     power_clock_enable_gpt(tim);
 
-    /* disable (and reset) timer */
+    /* stop the timer and disable its channels: a debugger may reset only the
+     * core, and then the ones of the previous firmware are still set */
     dev(tim)->CTL = 0;
+    dev(tim)->IMR = 0;
 
     /* save context */
     isr_ctx[tim].cb = cb;
