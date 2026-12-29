@@ -26,6 +26,9 @@ ifeq (1,$(USE_PICOLIBC))
     # clang does not support spec files, the include directories of picolibc
     # are added via GCC_C_INCLUDES instead (see makefiles/toolchain/llvm.inc.mk)
     GCC_SPECS += -specs=picolibc.specs
+    # The spec file also selects this TLS model for GCC. Without it, accessing
+    # errno creates a .got section, which the linker scripts do not handle.
+    CFLAGS += -ftls-model=local-exec
   else
     CFLAGS += -specs=picolibc.specs
   endif
