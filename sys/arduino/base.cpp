@@ -28,14 +28,53 @@
 #include "arduino.hpp"
 
 /* defined in SPI.cpp */
-void arduino_spi_release_bus(gpio_t pin);
+uint8_t arduino_spi_get_buses(gpio_t pin);
+uint8_t arduino_spi_release_bus(gpio_t pin);
+
+#if MODULE_PERIPH_PWM
+/*
+ * Bitfield for the state of the PWM devices.
+ * 0: Not initialized
+ * 1: Successfully initialized
+ */
+static uint8_t pwm_dev_state;
+/* PWM devices to be initialized again since SPI used some of their pins */
+static uint8_t pwm_dev_reinit;
+#endif
+
+#if IS_USED(MODULE_PERIPH_ADC) && defined(ARDUINO_ANALOG_PIN_LAST)
+/*
+ * Bitfield for the state of the ADC-channels.
+ * 0: Not initialized
+ * 1: Successfully initialized
+ */
+static uint16_t adc_line_state;
+#endif
 
 /* release the SPI bus that uses the pin as SCK, MISO or MOSI signal */
-static inline void arduino_spi_release_pin(gpio_t pin)
+static void arduino_spi_release_pin(gpio_t pin)
 {
-    if (IS_USED(MODULE_PERIPH_SPI) && IS_USED(MODULE_PERIPH_SPI_RECONFIGURE)) {
-        arduino_spi_release_bus(pin);
+#if IS_USED(MODULE_PERIPH_SPI) && IS_USED(MODULE_PERIPH_SPI_RECONFIGURE)
+    uint8_t released = arduino_spi_release_bus(pin);
+
+    if (!released) {
+        return;
     }
+
+    /* PWM and ADC pins that were used for SPI have to be initialized again */
+#if MODULE_PERIPH_PWM
+    for (unsigned i = 0; i < ARRAY_SIZE(arduino_pwm_list); i++) {
+        if (arduino_spi_get_buses(arduino_pinmap[arduino_pwm_list[i].pin]) & released) {
+            pwm_dev_reinit |= (1 << arduino_pwm_list[i].dev);
+        }
+    }
+#endif
+#if IS_USED(MODULE_PERIPH_ADC) && defined(ARDUINO_ANALOG_PIN_LAST)
+    adc_line_state = 0;
+#endif
+#else
+    (void)pin;
+#endif
 }
 
 void pinMode(int pin, int mode)
@@ -59,13 +98,6 @@ void pinMode(int pin, int mode)
 }
 
 #if MODULE_PERIPH_PWM
-/*
- * Bitfield for the state of the PWM devices.
- * 0: Not initialized
- * 1: Successfully initialized
- */
-static uint8_t pwm_dev_state;
-
 static int _get_pwm_pin_idx(int pin)
 {
     for (uint8_t i = 0; i < ARRAY_SIZE(arduino_pwm_list); ++i) {
@@ -183,12 +215,6 @@ static gpio_t _get_analog_pin(int arduino_pin)
 
 int analogRead(int arduino_pin)
 {
-    /*
-    * Bitfield for the state of the ADC-channels.
-    * 0: Not initialized
-    * 1: Successfully initialized
-    */
-    static uint16_t adc_line_state;
 #if ARDUINO_ANALOG_PIN_LAST > 15
 #  error "Implementation currently not compatible with more than 16 analog pins"
 #endif
@@ -197,9 +223,10 @@ int analogRead(int arduino_pin)
     /* Check if the ADC line is valid */
     assert((arduino_pin >= 0) && (arduino_pin <= (int)ARDUINO_ANALOG_PIN_LAST));
 
+    arduino_spi_release_pin(_get_analog_pin(arduino_pin));
+
     /* Initialization of given ADC channel */
     if (!(adc_line_state & (1UL << arduino_pin))) {
-        arduino_spi_release_pin(_get_analog_pin(arduino_pin));
         if (adc_init(arduino_analog_map[arduino_pin]) != 0) {
             return -1;
         }
@@ -233,8 +260,10 @@ void analogWrite(int pin, int value)
         return;
     }
 
+    arduino_spi_release_pin(arduino_pinmap[pin]);
+
     /* Initialization of given PWM pin */
-    if (!(pwm_dev_state & (1 << arduino_pwm_list[pin_idx].dev))) {
+    if (!(pwm_dev_state & ~pwm_dev_reinit & (1 << arduino_pwm_list[pin_idx].dev))) {
         /* pwm_init initializes the pins of all channels of the PWM device */
         for (unsigned i = 0; i < ARRAY_SIZE(arduino_pwm_list); i++) {
             if (arduino_pwm_list[i].dev == arduino_pwm_list[pin_idx].dev) {
@@ -247,6 +276,7 @@ void analogWrite(int pin, int value)
         }
         /* The PWM channel is initialized */
         pwm_dev_state |= (1 << arduino_pwm_list[pin_idx].dev);
+        pwm_dev_reinit &= ~(1 << arduino_pwm_list[pin_idx].dev);
     }
 
     /* Write analog value */

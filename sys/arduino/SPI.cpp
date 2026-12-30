@@ -58,29 +58,47 @@ static void _unreserve_pins(spi_t bus)
     mutex_unlock(&_pins_lock);
 }
 
-/* used in base.cpp, does nothing if the bus is reserved by SPI.begin() */
-void arduino_spi_release_bus(gpio_t pin)
+/* used in base.cpp, returns the bitmask of the buses that use the pin */
+uint8_t arduino_spi_get_buses(gpio_t pin)
 {
+    uint8_t buses = 0;
+
     if (!gpio_is_valid(pin)) {
-        return;
+        return 0;
     }
 
     for (unsigned i = 0; i < SPI_NUMOF; i++) {
         spi_t bus = SPI_DEV(i);
-        uint8_t mask = 1U << i;
 
-        if ((pin != spi_pin_clk(bus)) && (pin != spi_pin_mosi(bus)) &&
-            (pin != spi_pin_miso(bus))) {
-            continue;
+        if ((pin == spi_pin_clk(bus)) || (pin == spi_pin_mosi(bus)) ||
+            (pin == spi_pin_miso(bus))) {
+            buses |= 1U << i;
         }
-
-        mutex_lock(&_pins_lock);
-        if (!((_pins_reserved | _pins_released) & mask)) {
-            spi_deinit_pins(bus);
-            _pins_released |= mask;
-        }
-        mutex_unlock(&_pins_lock);
     }
+    return buses;
+}
+
+/* used in base.cpp, does nothing if the bus is reserved by SPI.begin(),
+ * returns the bitmask of the buses that were released */
+uint8_t arduino_spi_release_bus(gpio_t pin)
+{
+    uint8_t buses = arduino_spi_get_buses(pin);
+
+    if (!buses) {
+        return 0;
+    }
+
+    mutex_lock(&_pins_lock);
+    buses &= ~(_pins_reserved | _pins_released);
+    for (unsigned i = 0; i < SPI_NUMOF; i++) {
+        if (buses & (1U << i)) {
+            spi_deinit_pins(SPI_DEV(i));
+        }
+    }
+    _pins_released |= buses;
+    mutex_unlock(&_pins_lock);
+
+    return buses;
 }
 #else
 static inline void _reserve_pins(spi_t bus)
