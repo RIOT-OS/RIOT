@@ -135,22 +135,29 @@ bool crb_peek_bytes(chunk_ringbuf_t *rb, void *dst, size_t offset, size_t len)
         return false;
     }
 
-    if (offset + len > rb->chunk_len[idx]) {
+    if ((offset > rb->chunk_len[idx]) || (len > (rb->chunk_len[idx] - offset))) {
         return false;
     }
 
-    const uint8_t *start = rb->chunk_start[idx];
-    start += offset;
+    if (len == 0) {
+        return true;
+    }
 
-    if (start > rb->buffer_end) {
-        start = ((uint8_t *)rb->buffer) + (start - rb->buffer_end + 1);
-        memcpy(dst, start, len);
-    } else if (start + len <= rb->buffer_end) {
+    size_t avail_to_end = (size_t)(rb->buffer_end - rb->chunk_start[idx]) + 1U;
+    const uint8_t *start;
+
+    if (offset >= avail_to_end) {
+        start = rb->buffer + (offset - avail_to_end);
         memcpy(dst, start, len);
     } else {
-        size_t len_0 = 1 + rb->buffer_end - start;
-        memcpy(dst, start, len_0);
-        memcpy((uint8_t *)dst + len_0, rb->buffer, len - len_0);
+        start = rb->chunk_start[idx] + offset;
+        size_t len_0 = avail_to_end - offset;
+        if (len <= len_0) {
+            memcpy(dst, start, len);
+        } else {
+            memcpy(dst, start, len_0);
+            memcpy((uint8_t *)dst + len_0, rb->buffer, len - len_0);
+        }
     }
 
     return true;
