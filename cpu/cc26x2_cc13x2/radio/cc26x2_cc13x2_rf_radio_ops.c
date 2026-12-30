@@ -1044,17 +1044,13 @@ static int _read(ieee802154_dev_t *dev, void *buf, size_t max_size,
 
     /* the upper layer was told about a frame, so one should be waiting */
     entry = cc26x2_cc13x2_rf_recv();
-    if (entry == NULL) {
-        return -ENOENT;
-    }
+    assert(entry != NULL);
 
     psdu = _entry_psdu(entry);
     psdu_len = _entry_psdu_len(entry);
+    assert(psdu_len > 0);
 
-    if (psdu_len < 0) {
-        res = -ENOENT;
-    }
-    else if (buf == NULL) {
+    if (buf == NULL) {
         res = 0;
     }
     else if (max_size < (size_t)psdu_len) {
@@ -1089,14 +1085,10 @@ static int _len(ieee802154_dev_t *dev)
 
     /* the upper layer was told about a frame, so one should be waiting */
     rfc_data_entry_general_t *entry = cc26x2_cc13x2_rf_recv();
-    if (entry == NULL) {
-        return -ENOENT;
-    }
+    assert(entry != NULL);
 
     int psdu_len = _entry_psdu_len(entry);
-    if (psdu_len < 0) {
-        return -ENOENT;
-    }
+    assert(psdu_len > 0);
 
     return psdu_len;
 }
