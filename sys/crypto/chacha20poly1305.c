@@ -153,16 +153,21 @@ int chacha20poly1305_decrypt(const uint8_t *cipher, size_t cipherlen,
                              const uint8_t *aad, size_t aadlen,
                              const uint8_t *key, const uint8_t *nonce)
 {
-    *msglen = cipherlen - CHACHA20POLY1305_TAG_BYTES;
-    uint8_t mac[16];
-    _poly1305_gentag(mac, key, nonce, cipher,
-                     cipherlen - CHACHA20POLY1305_TAG_BYTES, aad, aadlen);
-    if (crypto_equals(cipher+*msglen, mac, CHACHA20POLY1305_TAG_BYTES) == 0) {
+    if (cipherlen < CHACHA20POLY1305_TAG_BYTES) {
         return 0;
     }
+
+    size_t plainlen = cipherlen - CHACHA20POLY1305_TAG_BYTES;
+    uint8_t mac[16];
+    _poly1305_gentag(mac, key, nonce, cipher, plainlen, aad, aadlen);
+    if (crypto_equals(cipher + plainlen, mac, CHACHA20POLY1305_TAG_BYTES) == 0) {
+        return 0;
+    }
+    *msglen = plainlen;
     chacha20poly1305_ctx_t ctx;
     /* Number of full blocks */
-    _xcrypt(&ctx, key, nonce, cipher, msg, *msglen, 1);
+    _xcrypt(&ctx, key, nonce, cipher, msg, plainlen, 1);
+    crypto_secure_wipe(&ctx, sizeof(ctx));
     return 1;
 }
 
