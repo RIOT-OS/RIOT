@@ -446,15 +446,6 @@ static int _recv(netdev_t *dev, void *buf, size_t len, void *info)
     return res;
 }
 
-static uint8_t _load_state(const dose_t *ctx)
-{
-    unsigned irq_state = irq_disable();
-    uint8_t current_state = ctx->state;
-
-    irq_restore(irq_state);
-    return current_state;
-}
-
 static uint8_t wait_for_state(dose_t *ctx, uint8_t state)
 {
     uint8_t current_state;
@@ -464,7 +455,6 @@ static uint8_t wait_for_state(dose_t *ctx, uint8_t state)
          * after every state transition */
         mutex_lock(&ctx->state_mtx);
         unsigned irq_state = irq_disable();
-
         current_state = ctx->state;
         irq_restore(irq_state);
     } while (state != DOSE_STATE_ANY && current_state != state);
@@ -556,8 +546,9 @@ static int _send(netdev_t *dev, const iolist_t *iolist)
     size_t pktlen;
     uint16_t crc;
 
-    /* One snapshot. The UART ISR stores ctx->state from state(). */
-    uint8_t current_state = _load_state(ctx);
+    unsigned irq_state = irq_disable();
+    uint8_t current_state = ctx->state;
+    irq_restore(irq_state);
 
     /* discard data when interface is in SLEEP mode */
     if (current_state == DOSE_STATE_SLEEP) {
@@ -695,27 +686,34 @@ static void _poweron(dose_t *ctx)
 
 static void _poweroff(dose_t *ctx, dose_state_t sleep_state)
 {
-    uint8_t current_state = _load_state(ctx);
+    while (1) {
+        unsigned irq_state = irq_disable();
 
-    /* interface is already powered off - do nothing */
-    if (current_state == DOSE_STATE_STANDBY ||
-        current_state == DOSE_STATE_SLEEP) {
+        /* interface is already powered off - do nothing */
+        if (ctx->state == DOSE_STATE_STANDBY ||
+            ctx->state == DOSE_STATE_SLEEP) {
+            irq_restore(irq_state);
+            return;
+        }
+
+        /* allow powering off without a state transition */
+        if (ctx->state != DOSE_STATE_IDLE) {
+            irq_restore(irq_state);
+            wait_for_state(ctx, DOSE_STATE_IDLE);
+            continue;
+        }
+
+        ctx->state = sleep_state;
+        irq_restore(irq_state);
+
+        if (gpio_is_valid(ctx->standby_pin)) {
+            gpio_set(ctx->standby_pin);
+        }
+
+        _disable_sense(ctx);
+        uart_poweroff(ctx->uart);
         return;
     }
-
-    /* allow powering off without a state transition */
-    if (current_state != DOSE_STATE_IDLE) {
-        wait_for_state(ctx, DOSE_STATE_IDLE);
-    }
-
-    if (gpio_is_valid(ctx->standby_pin)) {
-        gpio_set(ctx->standby_pin);
-    }
-
-    _disable_sense(ctx);
-    uart_poweroff(ctx->uart);
-
-    ctx->state = sleep_state;
 }
 
 static int _set_state(dose_t *ctx, netopt_state_t state)
