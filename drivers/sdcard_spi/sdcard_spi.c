@@ -860,7 +860,9 @@ sd_rw_response_t _read_cid(sdcard_spi_t *card)
     uint8_t crc7 = _crc_7(&(cid_raw_data[0]), SD_SIZE_OF_CID_AND_CSD_REG - 1);
 
     if (nbl == SD_BLOCKS_FOR_REG_READ) {
-        if (crc7 == cid_raw_data[SD_SIZE_OF_CID_AND_CSD_REG - 1]) {
+        /* some cards don't set the CRC7 in SPI mode, the CRC16 was already checked */
+        if ((crc7 == cid_raw_data[SD_SIZE_OF_CID_AND_CSD_REG - 1]) ||
+            (cid_raw_data[SD_SIZE_OF_CID_AND_CSD_REG - 1] == 0x01)) {
             card->cid.MID = cid_raw_data[0];
             memcpy(&card->cid.OID[0], &cid_raw_data[1], SD_SIZE_OF_OID);
             memcpy(&card->cid.PNM[0], &cid_raw_data[2], SD_SIZE_OF_PNM);
@@ -895,7 +897,9 @@ sd_rw_response_t _read_csd(sdcard_spi_t *card)
     DEBUG("\n");
 
     if (read_resu == SD_BLOCKS_FOR_REG_READ) {
-        if (_crc_7(c, SD_SIZE_OF_CID_AND_CSD_REG - 1) == c[SD_SIZE_OF_CID_AND_CSD_REG - 1]) {
+        /* some cards don't set the CRC7 in SPI mode, the CRC16 was already checked */
+        if ((_crc_7(c, SD_SIZE_OF_CID_AND_CSD_REG - 1) == c[SD_SIZE_OF_CID_AND_CSD_REG - 1]) ||
+            (c[SD_SIZE_OF_CID_AND_CSD_REG - 1] == 0x01)) {
             if (SD_GET_CSD_STRUCTURE(c) == SD_CSD_V1) {
                 card->csd.v1.CSD_STRUCTURE = c[0] >> 6;
                 card->csd.v1.TAAC = c[1];
