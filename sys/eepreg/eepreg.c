@@ -203,11 +203,16 @@ static inline int _new_entry(const char *name, uint32_t data_len)
     uint32_t last_loc = _get_last_loc(reg_end);
     uint32_t free_space = _calc_free_space(reg_end, last_loc);
 
-    uint8_t name_len = (uint8_t)strlen(name);
+    size_t raw_name_len = strlen(name);
+    if (raw_name_len > (UINT8_MAX - ENT_LEN_SIZ - EEPREG_PTR_LEN)) {
+        return -ENOSPC;
+    }
+
+    uint8_t name_len = (uint8_t)raw_name_len;
     uint8_t meta_len = ENT_LEN_SIZ + name_len + EEPREG_PTR_LEN;
 
-    /* check to see if there is enough room */
-    if (free_space < meta_len + data_len) {
+    /* check to see if there is enough room without uint32_t overflow */
+    if (free_space < meta_len || data_len > (free_space - meta_len)) {
         return -ENOSPC;
     }
 
@@ -237,7 +242,7 @@ static inline void _move_data(uint32_t oldpos, uint32_t newpos, uint32_t len)
         }
         else {
             /* move from end of data */
-            offset = len - count;
+            offset = len - 1 - count;
         }
 
         uint8_t byte = eeprom_read_byte(oldpos + offset);
@@ -308,8 +313,6 @@ int eepreg_read(uint32_t *pos, const char *name)
 
 int eepreg_write(uint32_t *pos, const char *name, uint32_t len)
 {
-    uint32_t reg_end = _get_reg_end();
-
     int ret = eepreg_check();
     if (ret == -ENOENT) {
         /* reg does not exist, so make a new one */
@@ -319,6 +322,8 @@ int eepreg_write(uint32_t *pos, const char *name, uint32_t len)
         DEBUG("[eepreg_write] eepreg_check failed\n");
         return ret;
     }
+
+    uint32_t reg_end = _get_reg_end();
 
     /* location of the new data */
     *pos = _get_last_loc(reg_end) - len;
