@@ -26,6 +26,7 @@
 #include "log.h"
 #include "periph/gpio.h"
 #include "syscalls.h"
+#include "timex.h"
 #include "ztimer.h"
 
 #include "sdmmc/sdmmc.h"
@@ -57,7 +58,9 @@
 #define GPIO_NUM_NC     (GPIO_UNDEF)
 
 /* debounce time for CD pin */
-#define CONFIG_CD_PIN_DEBOUNCE_US   25000
+#ifndef CONFIG_CD_PIN_DEBOUNCE_US
+#  define CONFIG_CD_PIN_DEBOUNCE_US 25000
+#endif
 
 /* limit the Default and High Speed clock rates for debugging */
 #if CONFIG_SDMMC_CLK_MAX_400KHZ
@@ -76,11 +79,13 @@
 
 /* millisecond timer definitions dependent on active ztimer backend */
 #if IS_USED(MODULE_ZTIMER_MSEC)
-#define _ZTIMER_SLEEP_MS(n)     ztimer_sleep(ZTIMER_MSEC, n)
+#  define _ZTIMER_SLEEP_MS(n)   ztimer_sleep(ZTIMER_MSEC, n)
+#  define _ZTIMER_SET_MS(t, n)  ztimer_set(ZTIMER_MSEC, t, n)
 #elif IS_USED(MODULE_ZTIMER_USEC)
-#define _ZTIMER_SLEEP_MS(n)     ztimer_sleep(ZTIMER_USEC, n * US_PER_MS)
+#  define _ZTIMER_SLEEP_MS(n)   ztimer_sleep(ZTIMER_USEC, n * US_PER_MS)
+#  define _ZTIMER_SET_MS(t, n)  ztimer_set(ZTIMER_USEC, t, (n) * US_PER_MS)
 #else
-#error "Either ztimer_msec or ztimer_usec is needed"
+#  error "Either ztimer_msec or ztimer_usec is needed"
 #endif
 
 /* forward declaration of _driver */
@@ -90,7 +95,7 @@ static const sdmmc_driver_t _driver;
 typedef struct {
     sdmmc_dev_t sdmmc_dev;      /**< Inherited sdmmc_dev_t struct */
     const sdmmc_conf_t *config; /**< SDIO/SD/MMC peripheral config   */
-    uint32_t last_cd_pin_irq;   /**< Last CD Pin IRQ time for debouncing */
+    ztimer_t cd_timer;          /**< Timer for debouncing the CD pin */
     bool data_transfer;         /**< Transfer active */
 } esp32_sdmmc_dev_t;
 
@@ -127,6 +132,7 @@ XFA_CONST(sdmmc_dev_t * const, sdmmc_devs, 0) _sdmmc_1 = (sdmmc_dev_t * const)&_
 /* forward declaration of internal functions */
 static int _esp_err_to_sdmmc_err_code(esp_err_t code);
 static void _isr_cd_pin(void *arg);
+static void _cd_timer_cb(void *arg);
 
 static void _init(sdmmc_dev_t *sdmmc_dev)
 {
@@ -219,7 +225,8 @@ static void _init(sdmmc_dev_t *sdmmc_dev)
     }
 
     if (gpio_is_valid(conf->cd)) {
-        dev->last_cd_pin_irq = system_get_time();
+        dev->cd_timer.callback = _cd_timer_cb;
+        dev->cd_timer.arg = dev;
 
         gpio_init_int(conf->cd, GPIO_IN, GPIO_BOTH, _isr_cd_pin, sdmmc_dev);
         sdmmc_dev->present = gpio_read(conf->cd) == 0;
@@ -505,28 +512,32 @@ static int _esp_err_to_sdmmc_err_code(esp_err_t error)
 
 static void _isr_cd_pin(void *arg)
 {
-    uint32_t state = irq_disable();
-
     esp32_sdmmc_dev_t *dev = arg;
     assert(dev);
 
-    /* for debouncing handle only the first CD Pin interrupts and ignore further
-     * interrupts that happen within the debouncing time interval */
-    if ((system_get_time() - dev->last_cd_pin_irq) > CONFIG_CD_PIN_DEBOUNCE_US) {
-        dev->last_cd_pin_irq = system_get_time();
+    /* for debouncing (re)start the timer with each CD pin interrupt and
+     * evaluate the CD pin level when it is stable */
+    _ZTIMER_SET_MS(&dev->cd_timer, CONFIG_CD_PIN_DEBOUNCE_US / US_PER_MS);
+}
 
-        sdmmc_dev_t *sdmmc_dev = &dev->sdmmc_dev;
+static void _cd_timer_cb(void *arg)
+{
+    esp32_sdmmc_dev_t *dev = arg;
+    assert(dev);
 
-        sdmmc_dev->present = !sdmmc_dev->present;
+    sdmmc_dev_t *sdmmc_dev = &dev->sdmmc_dev;
+    bool present = gpio_read(dev->config->cd) == 0;
+
+    if (present != sdmmc_dev->present) {
+        sdmmc_dev->present = present;
         sdmmc_dev->init_done = false;
 
         if (sdmmc_dev->event_cb) {
             sdmmc_dev->event_cb(sdmmc_dev,
-                                sdmmc_dev->present ? SDMMC_EVENT_CARD_INSERTED
-                                                   : SDMMC_EVENT_CARD_REMOVED);
+                                present ? SDMMC_EVENT_CARD_INSERTED
+                                        : SDMMC_EVENT_CARD_REMOVED);
         }
     }
-    irq_restore(state);
 }
 
 static const sdmmc_driver_t _driver = {
