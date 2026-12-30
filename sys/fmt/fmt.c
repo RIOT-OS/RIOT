@@ -350,7 +350,7 @@ size_t fmt_s32_dfp(char *out, int32_t val, int scale)
         scale = -scale;
         char buf[10]; /* "2147483648" */
         int negative = val < 0;
-        uint32_t uval = negative ? -val : val;
+        uint32_t uval = negative ? -((uint32_t)val) : (uint32_t)val;
         int len = fmt_u32_dec(buf, uval);
         if (negative) {
             if (out) {
