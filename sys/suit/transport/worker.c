@@ -244,7 +244,7 @@ void suit_worker_trigger_prepared(const uint8_t *buffer, size_t size)
     /* As we're being handed the data and the lock (and not just any manifest),
      * we can only accept what was handed out in suit_worker_try_prepare. */
     (void)buffer;
-    assert(buffer = _manifest_buf);
+    assert(buffer == _manifest_buf);
 
     if (!_worker_reap()) {
         return;
