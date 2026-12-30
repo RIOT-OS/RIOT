@@ -58,10 +58,40 @@ void pinMode(int pin, int mode)
     gpio_init(arduino_pinmap[pin], m);
 }
 
+#if MODULE_PERIPH_PWM
+/*
+ * Bitfield for the state of the PWM devices.
+ * 0: Not initialized
+ * 1: Successfully initialized
+ */
+static uint8_t pwm_dev_state;
+
+static int _get_pwm_pin_idx(int pin)
+{
+    for (uint8_t i = 0; i < ARRAY_SIZE(arduino_pwm_list); ++i) {
+        if (arduino_pwm_list[i].pin == pin) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+#endif
+
 void digitalWrite(int pin, int state)
 {
     assert(gpio_is_valid(arduino_pinmap[pin]));
     gpio_write(arduino_pinmap[pin], state);
+
+#if MODULE_PERIPH_PWM
+    /* the pin is still controlled by the PWM device if it is initialized */
+    int pin_idx = pwm_dev_state ? _get_pwm_pin_idx(pin) : -1;
+    if ((pin_idx != -1) &&
+        (pwm_dev_state & (1 << arduino_pwm_list[pin_idx].dev))) {
+        pwm_set(arduino_pwm_list[pin_idx].dev, arduino_pwm_list[pin_idx].chan,
+                state ? ARDUINO_PWM_STEPS : 0);
+    }
+#endif
 }
 
 int digitalRead(int pin)
@@ -129,26 +159,8 @@ int analogRead(int arduino_pin)
 #endif
 
 #if MODULE_PERIPH_PWM
-static int _get_pwm_pin_idx(int pin)
-{
-    for (uint8_t i = 0; i < ARRAY_SIZE(arduino_pwm_list); ++i) {
-        if (arduino_pwm_list[i].pin == pin) {
-            return i;
-        }
-    }
-
-    return -1;
-}
-
 void analogWrite(int pin, int value)
 {
-    /*
-    * Bitfield for the state of the PWM devices.
-    * 0: Not initialized
-    * 1: Successfully initialized
-    */
-    static uint8_t pwm_dev_state;
-
     /* Clamp given value within bounds */
     if (value < 0) {
         value = 0;
