@@ -126,6 +126,61 @@ unsigned long millis()
 }
 
 #if IS_USED(MODULE_PERIPH_ADC) && defined(ARDUINO_ANALOG_PIN_LAST)
+static gpio_t _get_analog_pin(int arduino_pin)
+{
+    switch (arduino_pin) {
+#ifdef ARDUINO_PIN_A0
+        case 0: return ARDUINO_PIN_A0;
+#endif
+#ifdef ARDUINO_PIN_A1
+        case 1: return ARDUINO_PIN_A1;
+#endif
+#ifdef ARDUINO_PIN_A2
+        case 2: return ARDUINO_PIN_A2;
+#endif
+#ifdef ARDUINO_PIN_A3
+        case 3: return ARDUINO_PIN_A3;
+#endif
+#ifdef ARDUINO_PIN_A4
+        case 4: return ARDUINO_PIN_A4;
+#endif
+#ifdef ARDUINO_PIN_A5
+        case 5: return ARDUINO_PIN_A5;
+#endif
+#ifdef ARDUINO_PIN_A6
+        case 6: return ARDUINO_PIN_A6;
+#endif
+#ifdef ARDUINO_PIN_A7
+        case 7: return ARDUINO_PIN_A7;
+#endif
+#ifdef ARDUINO_PIN_A8
+        case 8: return ARDUINO_PIN_A8;
+#endif
+#ifdef ARDUINO_PIN_A9
+        case 9: return ARDUINO_PIN_A9;
+#endif
+#ifdef ARDUINO_PIN_A10
+        case 10: return ARDUINO_PIN_A10;
+#endif
+#ifdef ARDUINO_PIN_A11
+        case 11: return ARDUINO_PIN_A11;
+#endif
+#ifdef ARDUINO_PIN_A12
+        case 12: return ARDUINO_PIN_A12;
+#endif
+#ifdef ARDUINO_PIN_A13
+        case 13: return ARDUINO_PIN_A13;
+#endif
+#ifdef ARDUINO_PIN_A14
+        case 14: return ARDUINO_PIN_A14;
+#endif
+#ifdef ARDUINO_PIN_A15
+        case 15: return ARDUINO_PIN_A15;
+#endif
+        default: return GPIO_UNDEF;
+    }
+}
+
 int analogRead(int arduino_pin)
 {
     /*
@@ -144,6 +199,7 @@ int analogRead(int arduino_pin)
 
     /* Initialization of given ADC channel */
     if (!(adc_line_state & (1UL << arduino_pin))) {
+        arduino_spi_release_pin(_get_analog_pin(arduino_pin));
         if (adc_init(arduino_analog_map[arduino_pin]) != 0) {
             return -1;
         }

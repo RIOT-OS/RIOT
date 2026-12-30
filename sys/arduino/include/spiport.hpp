@@ -185,10 +185,10 @@ public:
     void begin();
 
     /**
-     * @brief   Allow to use the pins of the SPI interface as GPIO or PWM pins
+     * @brief   Allow to use the pins of the SPI interface for other purposes
      *
      * The pins remain configured as SPI pins until they are used by
-     * `pinMode()` or `analogWrite()`.
+     * `pinMode()`, `analogRead()` or `analogWrite()`.
      */
     void end();
 
