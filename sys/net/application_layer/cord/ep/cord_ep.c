@@ -172,17 +172,17 @@ static void _on_discover(const gcoap_request_memo_t *memo, coap_pkt_t *pdu,
         char *start = (char *)pdu->payload;
         char *end;
         char *limit = (char *)(pdu->payload + pdu->payload_len);
-        while ((*start != '<') && (start < limit)) {
+        while ((start < limit) && (*start != '<')) {
             start++;
         }
-        if (*start != '<') {
+        if (start >= limit) {
             goto end;
         }
         end = ++start;
-        while ((*end != '>') && (end < limit)) {
+        while ((end < limit) && (*end != '>')) {
             end++;
         }
-        if (*end != '>') {
+        if (end >= limit) {
             goto end;
         }
         /* TODO: verify size of interface resource identifier */
