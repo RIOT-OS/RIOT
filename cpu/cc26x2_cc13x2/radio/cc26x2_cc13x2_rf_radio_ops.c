@@ -176,12 +176,6 @@ static volatile bool _cca_pending;
  */
 static volatile bool _rx_open;
 
-/**
- * The frame of the open reception did not fit in the buffer of _read(). It
- * stays until it is read or discarded, or until RX is requested.
- */
-static bool _rx_too_long;
-
 typedef enum {
     TX_STATE_IDLE,         /**< Nothing is being transmitted */
     TX_STATE_TX,           /**< A frame of the upper layer is on its way:
@@ -1056,7 +1050,6 @@ static int _read(ieee802154_dev_t *dev, void *buf, size_t max_size,
     else if (max_size < (size_t)psdu_len) {
         DEBUG("[cc26x2_cc13x2_rf]: buffer is too small\n");
         /* radio.h: nothing is consumed, the reception stays open */
-        _rx_too_long = true;
         return -ENOBUFS;
     }
     else {
@@ -1074,7 +1067,6 @@ static int _read(ieee802154_dev_t *dev, void *buf, size_t max_size,
     }
     cc26x2_cc13x2_rf_rx_release(entry);
     _rx_open = false;
-    _rx_too_long = false;
 
     return res;
 }
@@ -1118,7 +1110,6 @@ static int _off(ieee802154_dev_t *dev)
     _rx_stopping = false;
     _cca_pending = false;
     _rx_open = false;
-    _rx_too_long = false;
     _tx_report = false;
     _events = 0;
     _csma_cancel();
@@ -1280,13 +1271,6 @@ static int _request_set_rx(void)
 
     /* an interrupt between the steps must not start an ACK unseen */
     key = irq_disable();
-    if (_rx_too_long) {
-        /* the upper layer goes on without the frame that did not fit:
-         * its reception is closed and it is not indicated again */
-        _rx_too_long = false;
-        _rx_open = false;
-        cc26x2_cc13x2_rf_rx_release(cc26x2_cc13x2_rf_recv());
-    }
     if (_ack_pending() || _cca_pending) {
         /* RX is started again when the ACK has been sent or the carrier
          * sense of the CCA has ended */
