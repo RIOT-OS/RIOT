@@ -15,6 +15,7 @@
  * @}
  */
 #define ENABLE_DEBUG 0
+#include "byteorder.h"
 #include "debug.h"
 #include "sdcard_spi_internal.h"
 #include "sdcard_spi.h"
@@ -865,10 +866,10 @@ sd_rw_response_t _read_cid(sdcard_spi_t *card)
             (cid_raw_data[SD_SIZE_OF_CID_AND_CSD_REG - 1] == 0x01)) {
             card->cid.MID = cid_raw_data[0];
             memcpy(&card->cid.OID[0], &cid_raw_data[1], SD_SIZE_OF_OID);
-            memcpy(&card->cid.PNM[0], &cid_raw_data[2], SD_SIZE_OF_PNM);
+            memcpy(&card->cid.PNM[0], &cid_raw_data[3], SD_SIZE_OF_PNM);
             card->cid.PRV = cid_raw_data[8];
-            memcpy((uint8_t *)&card->cid.PSN, &cid_raw_data[9], 4);
-            card->cid.MDT = (cid_raw_data[13] << 4) | cid_raw_data[14];
+            card->cid.PSN = byteorder_bebuftohl(&cid_raw_data[9]);
+            card->cid.MDT = ((cid_raw_data[13] & 0x0F) << 8) | cid_raw_data[14];
             card->cid.CID_CRC = cid_raw_data[15];
             DEBUG("_read_cid: [OK]\n");
             return SD_RW_OK;
