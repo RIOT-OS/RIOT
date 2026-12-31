@@ -19,6 +19,7 @@
 #include "periph/gpio.h"
 #include "periph_cpu.h"
 #include "cpu.h"
+#include "irq.h"
 #include "clic.h"
 #include "pm_layered.h"
 
@@ -125,17 +126,17 @@ int uart_mode(uart_t uart, uart_data_bits_t data_bits, uart_parity_t parity,
 {
     assert(uart < UART_NUMOF);
 
-    isr_ctx[uart].data_mask = 0xFF;
+    uint8_t data_mask = 0xFF;
 
     if (parity) {
         switch (data_bits) {
         case UART_DATA_BITS_6:
             data_bits = UART_DATA_BITS_7;
-            isr_ctx[uart].data_mask = 0x3F;
+            data_mask = 0x3F;
             break;
         case UART_DATA_BITS_7:
             data_bits = UART_DATA_BITS_8;
-            isr_ctx[uart].data_mask = 0x7F;
+            data_mask = 0x7F;
             break;
         case UART_DATA_BITS_8:
 #ifdef USART_CTL0_M0
@@ -156,6 +157,12 @@ int uart_mode(uart_t uart, uart_data_bits_t data_bits, uart_parity_t parity,
     if (!(dev(uart)->ISR & USART_ISR_TC)) {
         return UART_INTERR;
     }
+#endif
+
+    unsigned irq_state = irq_disable();
+    isr_ctx[uart].data_mask = data_mask;
+
+#ifdef USART_CTL0_M1
     dev(uart)->CTL0 &= ~(USART_CTL0_UEN_Msk | USART_CTL0_TEN_Msk);
 #endif
 
@@ -164,6 +171,7 @@ int uart_mode(uart_t uart, uart_data_bits_t data_bits, uart_parity_t parity,
 
     dev(uart)->CTL1 |= stop_bits;
     dev(uart)->CTL0 |= (USART_CTL0_UE | USART_CTL0_TE | data_bits | parity);
+    irq_restore(irq_state);
 
     return UART_OK;
 }
