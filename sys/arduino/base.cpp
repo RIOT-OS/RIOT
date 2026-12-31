@@ -265,7 +265,7 @@ void analogWrite(int pin, int value)
     /* Initialization of given PWM pin */
     if (!(pwm_dev_state & ~pwm_dev_reinit & (1 << arduino_pwm_list[pin_idx].dev))) {
         /* pwm_init initializes the pins of all channels of the PWM device */
-        for (unsigned i = 0; i < ARRAY_SIZE(arduino_pwm_list); i++) {
+        for (uint8_t i = 0; i < ARRAY_SIZE(arduino_pwm_list); i++) {
             if (arduino_pwm_list[i].dev == arduino_pwm_list[pin_idx].dev) {
                 arduino_spi_release_pin(arduino_pinmap[arduino_pwm_list[i].pin]);
             }

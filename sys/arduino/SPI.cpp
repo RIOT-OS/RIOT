@@ -36,7 +36,8 @@ static uint8_t _pins_reserved;
 /* SPI buses whose pins are used otherwise by the sketch */
 static uint8_t _pins_released;
 
-static_assert(SPI_NUMOF <= 8, "bitfields too small for SPI_NUMOF");
+/* the bitfields above have 8 bits, so only 8 SPI buses can be managed */
+static_assert(SPI_NUMOF <= 8, "Devices with SPI_NUMOF > 8 are not supported!");
 
 static void _reserve_pins(spi_t bus)
 {
@@ -67,7 +68,7 @@ uint8_t arduino_spi_get_buses(gpio_t pin)
         return 0;
     }
 
-    for (unsigned i = 0; i < SPI_NUMOF; i++) {
+    for (uint8_t i = 0; i < SPI_NUMOF; i++) {
         spi_t bus = SPI_DEV(i);
 
         if ((pin == spi_pin_clk(bus)) || (pin == spi_pin_mosi(bus)) ||
