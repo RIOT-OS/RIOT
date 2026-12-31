@@ -196,10 +196,6 @@ static volatile uint8_t _events;
  *  the RF Core, see _tx_submit() */
 static bool _tx_cca;
 
-/** The frame of the transmission in progress is followed by the wait for its
- *  ACK, see cc26x2_cc13x2_rf_cmd_prop_rx_ack */
-static bool _tx_wait_ack;
-
 /** The frame given to _write() requests an ACK */
 static bool _tx_ack_req;
 
@@ -525,6 +521,16 @@ static bool _ack_pending(void)
 }
 
 /*
+ * Whether the transmission in progress is followed by the wait for its ACK. The
+ * commands given to the RF Core tell it: _tx_ack_req may already belong to
+ * another frame, see _write().
+ */
+static bool _tx_wait_ack(void)
+{
+    return cc26x2_cc13x2_rf_cmd_prop_tx_adv.next_op != NULL;
+}
+
+/*
  * Whether the end of a transmission or of a CCA is awaited. LAST_COMMAND_DONE
  * is only disabled when nothing awaits it, also on paths where nothing can: an
  * operation that misses its interrupt never ends, and the radio stays deaf.
@@ -641,9 +647,8 @@ static void _ack_send(ieee802154_dev_t *dev, uint32_t start_time)
      * waiting for a retransmission in the other one */
     cc26x2_cc13x2_rf_write_ack(&iolist);
 
-    /* an ACK is sent without CCA and is not acknowledged */
+    /* an ACK is sent without CCA */
     _tx_cca = false;
-    _tx_wait_ack = false;
     _tx_state = TX_STATE_TX_ACK;
     _last_cmd_irq_wait();
 
@@ -700,11 +705,10 @@ static int _tx_submit(bool cca)
         _tx_cca = (res < 0);
     }
 
-    _tx_wait_ack = _tx_ack_req;
     _tx_state = TX_STATE_TX;
     _last_cmd_irq_wait();
 
-    if ((res = cc26x2_cc13x2_rf_request_transmit(_tx_cca, _tx_wait_ack)) != 0) {
+    if ((res = cc26x2_cc13x2_rf_request_transmit(_tx_cca, _tx_ack_req)) != 0) {
         DEBUG("[cc26x2_cc13x2_rf]: failed to transmit\n");
         _tx_state = TX_STATE_IDLE;
         _last_cmd_irq_release();
@@ -860,7 +864,7 @@ static int _rx_stop_unless_receiving(void)
  */
 static void _tx_done(ieee802154_dev_t *dev)
 {
-    int res = cc26x2_cc13x2_rf_tx_chain_state(_tx_cca, _tx_wait_ack);
+    int res = cc26x2_cc13x2_rf_tx_chain_state(_tx_cca, _tx_wait_ack());
     bool sent = (res == 0);
     tx_state_t tx_state = _tx_state;
 
@@ -879,7 +883,7 @@ static void _tx_done(ieee802154_dev_t *dev)
         _csma_active = false;
     }
 
-    if (sent && _tx_wait_ack && !_tx_ack_received(dev)) {
+    if (sent && _tx_wait_ack() && !_tx_ack_received(dev)) {
         res = -ETIMEDOUT;
     }
 
@@ -982,7 +986,7 @@ void cc26x2_cc13x2_rfc_isr(void)
         RFC_DBELL_NONBUF->RFCPEIFG = ~CPE_IRQ_LAST_COMMAND_DONE;
 
         if (_tx_running() &&
-            (cc26x2_cc13x2_rf_tx_chain_state(_tx_cca, _tx_wait_ack) != -EAGAIN)) {
+            (cc26x2_cc13x2_rf_tx_chain_state(_tx_cca, _tx_wait_ack()) != -EAGAIN)) {
             RFC_DBELL_NONBUF->RFCPEIEN &= ~CPE_IRQ_LAST_COMMAND_DONE;
             _tx_done(dev);
         }
@@ -1311,7 +1315,7 @@ static void _tx_abort(ieee802154_dev_t *dev)
         return;
     }
 
-    int res = cc26x2_cc13x2_rf_abort_transmit(_tx_cca, _tx_wait_ack);
+    int res = cc26x2_cc13x2_rf_abort_transmit(_tx_cca, _tx_wait_ack());
     if (res == -EAGAIN) {
         /* the RF Core does not answer: the interrupt tells the end */
         return;
@@ -1327,7 +1331,7 @@ static void _tx_abort(ieee802154_dev_t *dev)
     if (res == 0) {
         /* the frame was out, and its ACK may have come in */
         _set_ifs_timer();
-        if (_tx_wait_ack) {
+        if (_tx_wait_ack()) {
             _tx_ack_received(dev);
         }
     }
