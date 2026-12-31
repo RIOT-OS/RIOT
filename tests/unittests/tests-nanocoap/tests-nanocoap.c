@@ -1492,6 +1492,47 @@ static void test_nanocoap__coap_get_block2(void)
     TEST_ASSERT_EQUAL_INT(-EBADMSG, coap_get_block2(&pkt, &block2));
 }
 
+/* Test that the No-Response option suppresses responses, but not RST messages */
+static void test_nanocoap__no_response(void)
+{
+    uint8_t request[] = {
+        /* version = 1, type = CON, Token Len = 3 */
+        (COAP_V1 << 6) | (COAP_TYPE_CON << 4) | 3,
+        COAP_METHOD_GET,
+        0x13, 0x37, /* Message ID = 0x1337 */
+        0xca, 0xfe, 0x42, /* Token = 0xcafe42 */
+        /* Option Delta: 258 (258 + 0 = 258 = No-Response), which is encoded as
+         * 13 followed by the remainder in an extra byte
+         * Option Length: 1 */
+        (13 << 4) | (1),
+        COAP_OPT_NO_RESPONSE - 13,
+        (2 | 8 | 16), /* not interested in 2.xx, 4.xx, and 5.xx responses */
+    };
+    const uint8_t rst_expected[] = {
+        /* version = 1, type = RST, Token Len = 0 */
+        (COAP_V1 << 6) | (COAP_TYPE_RST << 4),
+        COAP_CODE_EMPTY,
+        0x13, 0x37, /* Message ID = 0x1337 */
+    };
+    uint8_t buf[16];
+
+    coap_pkt_t pkt;
+    TEST_ASSERT_EQUAL_INT(sizeof(request), coap_parse_udp(&pkt, request,
+                                                          sizeof(request)));
+
+    /* an actual response is suppressed ... */
+    TEST_ASSERT_EQUAL_INT(-ECANCELED,
+                          coap_build_reply(&pkt, COAP_CODE_CONTENT, buf, sizeof(buf), 0));
+
+    /* ... but a RST is not a response, so it must not be suppressed */
+    memset(buf, 0x55, sizeof(buf));
+    TEST_ASSERT_EQUAL_INT(sizeof(rst_expected),
+                          coap_build_reply(&pkt, COAP_CODE_EMPTY, buf, sizeof(buf), 0));
+    TEST_ASSERT(0 == memcmp(rst_expected, buf, sizeof(rst_expected)));
+    /* did it write past the expected bytes? */
+    TEST_ASSERT_EQUAL_INT(0x55, buf[sizeof(rst_expected)]);
+}
+
 static Test *tests_nanocoap_tests(void)
 {
     EMB_UNIT_TESTFIXTURES(fixtures) {
@@ -1535,6 +1576,7 @@ static Test *tests_nanocoap_tests(void)
         new_TestFixture(test_nanocoap__coap_build_reply_header),
         new_TestFixture(test_nanocoap__coap_szx2size),
         new_TestFixture(test_nanocoap__coap_get_block2),
+        new_TestFixture(test_nanocoap__no_response),
     };
 
     EMB_UNIT_TESTCALLER(nanocoap_tests, NULL, NULL, fixtures);

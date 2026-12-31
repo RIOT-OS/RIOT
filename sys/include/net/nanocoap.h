@@ -2390,6 +2390,9 @@ ssize_t coap_build_udp_hdr(void *buf, size_t buf_len, uint8_t type, const void *
  * @param[in]   rlen            size of @p rbuf
  * @param[in]   max_data_len    Length of additional CoAP options, the payload marker and payload
  *
+ * @pre         @p code is either @ref COAP_CODE_EMPTY (to send a RST) or a response code, but
+ *              not a request code
+ *
  * @warning     CoAP request handlers *must* check the return value for being
  *              negative. If it is, they must stop further processing of the
  *              request and pass on the return value unmodified.
