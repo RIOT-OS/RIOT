@@ -1,0 +1,44 @@
+From a60bffe953d20e08f2b542c3af9cf2bd07d519b4 Mon Sep 17 00:00:00 2001
+From: Gunar Schorcht <gunar@schorcht.net>
+Date: Mon, 28 Dec 2026 19:04:06 +0100
+Subject: [PATCH] fix(i80_lcd): enable DMA equal mode for I2S LCD on ESP32-S2
+
+The I2S LCD driver checks SOC_MODULE_SUPPORT(I2S, DMA_EQUAL), which is not defined for any target. Therefore the DMA equal mode is not enabled on ESP32-S2 and only every second byte is output on the parallel bus.
+
+This is a backport of the relevant part of upstream commit 9135a4ca7a0c ("fix(i80_lcd): clean up and fix broken i2s_lcd on esp32s2").
+
+Assisted-by: Claude Code Opus 5.5
+---
+ components/esp_hal_i2s/esp32s2/include/hal/i2s_ll.h | 2 ++
+ components/esp_lcd/i80/esp_lcd_panel_io_i2s.c       | 2 +-
+ 2 files changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/components/esp_hal_i2s/esp32s2/include/hal/i2s_ll.h b/components/esp_hal_i2s/esp32s2/include/hal/i2s_ll.h
+index 654f52454e..6629615a48 100644
+--- a/components/esp_hal_i2s/esp32s2/include/hal/i2s_ll.h
++++ b/components/esp_hal_i2s/esp32s2/include/hal/i2s_ll.h
+@@ -27,6 +27,8 @@
+ #define I2S_LL_SUPPORT(_feat)   I2S_LL_SUPPORT_ ## _feat
+ #define I2S_LL_BUS_WIDTH        24
+ #define I2S_LL_INST_NUM         1
++// LCD mode requires the parallel data bus to mirror the DMA buffer
++#define I2S_LL_SUPPORT_DMA_EQUAL 1
+ 
+ #ifdef __cplusplus
+ extern "C" {
+diff --git a/components/esp_lcd/i80/esp_lcd_panel_io_i2s.c b/components/esp_lcd/i80/esp_lcd_panel_io_i2s.c
+index 6fd4fa0138..a9853022e4 100644
+--- a/components/esp_lcd/i80/esp_lcd_panel_io_i2s.c
++++ b/components/esp_lcd/i80/esp_lcd_panel_io_i2s.c
+@@ -171,7 +171,7 @@ esp_err_t esp_lcd_new_i80_bus(const esp_lcd_i80_bus_config_t *bus_config, esp_lc
+     i2s_ll_tx_select_std_slot(bus->hal.dev, I2S_STD_SLOT_BOTH, true); // copy mono
+     bus->bus_width = bus_config->bus_width;
+     i2s_ll_tx_enable_right_first(bus->hal.dev, true);
+-#if SOC_MODULE_SUPPORT(I2S, DMA_EQUAL)
++#if I2S_LL_SUPPORT(DMA_EQUAL)
+     i2s_ll_tx_enable_dma_equal(bus->hal.dev, true);
+ #endif
+     // enable trans done interrupt
+-- 
+2.43.0
+

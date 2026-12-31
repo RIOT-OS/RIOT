@@ -60,7 +60,7 @@
 #include "esp_cpu.h"
 #include "esp_private/periph_ctrl.h"
 #include "esp_rom_gpio.h"
-#include "esp_rom_uart.h"
+#include "esp_rom_serial_output.h"
 #include "hal/clk_tree_ll.h"
 #include "hal/uart_ll.h"
 #include "soc/clk_tree_defs.h"

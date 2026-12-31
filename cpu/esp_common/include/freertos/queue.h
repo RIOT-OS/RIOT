@@ -136,6 +136,10 @@ UBaseType_t uxQueueMessagesWaiting( QueueHandle_t xQueue );
         xQueueGenericReceive( ( xQueue ), ( pvBuffer ), ( xTicksToWait ), \
                               pdFALSE )
 
+#define xQueuePeek( xQueue, pvBuffer, xTicksToWait ) \
+        xQueueGenericReceive( ( xQueue ), ( pvBuffer ), ( xTicksToWait ), \
+                              pdTRUE )
+
 #define xQueueSend( xQueue, pvItemToQueue, xTicksToWait ) \
         xQueueGenericSend( ( xQueue ), ( pvItemToQueue ), ( xTicksToWait ), \
                            queueSEND_TO_BACK )

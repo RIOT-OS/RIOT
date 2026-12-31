@@ -24,6 +24,9 @@ CFLAGS += -Wno-old-style-declaration
 # required for esp_idf_wpa_supplicant
 CFLAGS += -Wno-old-style-definition
 
+# required for esp_idf_common (components/esp_phy/src/phy_common.c)
+CFLAGS += -Wno-strict-prototypes
+
 # required for esp_idf_common (components/bootloader_support/src/bootloader_flash.c)
 CFLAGS += -Wno-unused-variable
 
