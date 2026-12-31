@@ -35,15 +35,14 @@
 #ifdef CPU_FAM_NRF54L
 /* Compatibility wrapper for the nRF54L family: the radio peripheral has two
  * interrupt lines (the application core uses line 0), the MODECNF0 register
- * was renamed to TIMING, MHRMATCHMAS to MHRMATCHMASK and the POWER register
- * was removed. The END event only tells that the memory access is completed,
- * 18 us before the end of a transmission: the PHYEND event is used instead.
- * At the end of a reception, both events come at the same time */
+ * was renamed to TIMING and the POWER register was removed. The END event
+ * only tells that the memory access is completed, 18 us before the end of a
+ * transmission: the PHYEND event is used instead. At the end of a reception,
+ * both events come at the same time */
 #  define RADIO_IRQn                    RADIO_0_IRQn
 #  define isr_radio                     isr_radio_0
 #  define INTENSET                      INTENSET00
 #  define MODECNF0                      TIMING
-#  define MHRMATCHMAS                   MHRMATCHMASK
 #  define EVENTS_END                    EVENTS_PHYEND
 #  define RADIO_MODECNF0_RU_Msk         RADIO_TIMING_RU_Msk
 #  define RADIO_INTENSET_END_Msk        RADIO_INTENSET00_PHYEND_Msk
@@ -615,9 +614,14 @@ static int _request_on(ieee802154_dev_t *dev)
     NRF_RADIO->PCNF1 = IEEE802154_FRAME_LEN_MAX;
     /* set start frame delimiter */
     NRF_RADIO->SFD = IEEE802154_SFD;
+    /* nRF54L excluded: since nrfx 4.5.0, these two registers are no longer
+     * defined for the nRF54L15. The driver doesn't use the MHRMATCH event, so
+     * it works without them */
+#ifndef CPU_FAM_NRF54L
     /* set MHR filters */
     NRF_RADIO->MHRMATCHCONF = 0;              /* Search Pattern Configuration */
     NRF_RADIO->MHRMATCHMAS = 0xff0007ff;      /* Pattern mask */
+#endif
     /* configure CRC conform to IEEE802154 */
     NRF_RADIO->CRCCNF = ((RADIO_CRCCNF_LEN_Two << RADIO_CRCCNF_LEN_Pos) |
                          (RADIO_CRCCNF_SKIPADDR_Ieee802154 << RADIO_CRCCNF_SKIPADDR_Pos));
