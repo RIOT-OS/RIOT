@@ -21,22 +21,22 @@
 #ifdef MODULE_PERIPH_SPI
 
 extern "C" {
-#include "assert.h"
+#  include "assert.h"
 }
 
-#include "mutex.h"
+#  include "mutex.h"
 
-#include "SPI.h"
+#  include "SPI.h"
 
-#if IS_USED(MODULE_PERIPH_SPI_RECONFIGURE)
-/* protects the bitfields below */
+#  if MODULE_PERIPH_SPI_RECONFIGURE
+/* protects the variables below */
 static mutex_t _pins_lock = MUTEX_INIT;
-/* SPI buses whose pins are reserved for SPI by the sketch */
-static uint8_t _pins_reserved;
+/* number of SPI.begin() calls without SPI.end() for each SPI bus */
+static uint8_t _pins_reserved[SPI_NUMOF];
 /* SPI buses whose pins are used otherwise by the sketch */
 static uint8_t _pins_released;
 
-/* the bitfields above have 8 bits, so only 8 SPI buses can be managed */
+/* the bitfield above has 8 bits, so only 8 SPI buses can be managed */
 static_assert(SPI_NUMOF <= 8, "Devices with SPI_NUMOF > 8 are not supported!");
 
 static void _reserve_pins(spi_t bus)
@@ -44,7 +44,7 @@ static void _reserve_pins(spi_t bus)
     uint8_t mask = 1U << (unsigned)bus;
 
     mutex_lock(&_pins_lock);
-    _pins_reserved |= mask;
+    _pins_reserved[bus]++;
     if (_pins_released & mask) {
         spi_init_pins(bus);
         _pins_released &= ~mask;
@@ -55,8 +55,15 @@ static void _reserve_pins(spi_t bus)
 static void _unreserve_pins(spi_t bus)
 {
     mutex_lock(&_pins_lock);
-    _pins_reserved &= ~(1U << (unsigned)bus);
+    if (_pins_reserved[bus]) {
+        _pins_reserved[bus]--;
+    }
     mutex_unlock(&_pins_lock);
+}
+
+static inline bool _is_reserved(spi_t bus)
+{
+    return _pins_reserved[bus] > 0;
 }
 
 /* used in base.cpp, returns the bitmask of the buses that use the pin */
@@ -79,9 +86,22 @@ uint8_t arduino_spi_get_buses(gpio_t pin)
     return buses;
 }
 
+/* used in base.cpp, returns true if the pin is reserved by SPI.begin() */
+bool arduino_spi_is_reserved(gpio_t pin)
+{
+    uint8_t buses = arduino_spi_get_buses(pin);
+
+    for (uint8_t i = 0; i < SPI_NUMOF; i++) {
+        if ((buses & (1U << i)) && _is_reserved(SPI_DEV(i))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* used in base.cpp, does nothing if the bus is reserved by SPI.begin(),
  * returns the bitmask of the buses that were released */
-uint8_t arduino_spi_release_bus(gpio_t pin)
+uint8_t arduino_spi_release_buses(gpio_t pin)
 {
     uint8_t buses = arduino_spi_get_buses(pin);
 
@@ -90,8 +110,11 @@ uint8_t arduino_spi_release_bus(gpio_t pin)
     }
 
     mutex_lock(&_pins_lock);
-    buses &= ~(_pins_reserved | _pins_released);
-    for (unsigned i = 0; i < SPI_NUMOF; i++) {
+    buses &= ~_pins_released;
+    for (uint8_t i = 0; i < SPI_NUMOF; i++) {
+        if (_pins_reserved[i]) {
+            buses &= ~(1U << i);
+        }
         if (buses & (1U << i)) {
             spi_deinit_pins(SPI_DEV(i));
         }
@@ -101,7 +124,7 @@ uint8_t arduino_spi_release_bus(gpio_t pin)
 
     return buses;
 }
-#else
+#  else
 static inline void _reserve_pins(spi_t bus)
 {
     (void)bus;
@@ -111,7 +134,13 @@ static inline void _unreserve_pins(spi_t bus)
 {
     (void)bus;
 }
-#endif
+
+static inline bool _is_reserved(spi_t bus)
+{
+    (void)bus;
+    return true;
+}
+#  endif
 
 SPISettings::SPISettings(uint32_t clock_hz, uint8_t bitOrder, uint8_t dataMode)
 {
@@ -175,8 +204,9 @@ void SPIClass::end()
 
 void SPIClass::beginTransaction(SPISettings settings)
 {
+    /* SPI.begin() has to be called before */
+    assert(_is_reserved(spi_dev));
     rmutex_lock(&mut);
-    begin();
     /* Call spi_acquire first to prevent data races */
     spi_acquire(spi_dev, SPI_CS_UNDEF, settings.mode, settings.clock);
     is_transaction = true;
@@ -191,10 +221,11 @@ void SPIClass::endTransaction()
 
 void SPIClass::transfer(void *buf, size_t count)
 {
+    /* SPI.begin() has to be called before */
+    assert(_is_reserved(spi_dev));
     rmutex_lock(&mut);
 
     if (!is_transaction) {
-        begin();
         spi_acquire(spi_dev, SPI_CS_UNDEF, settings.mode, settings.clock);
     }
     spi_transfer_bytes(spi_dev, SPI_CS_UNDEF, false, buf, buf, count);

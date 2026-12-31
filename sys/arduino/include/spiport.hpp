@@ -176,8 +176,8 @@ public:
      * @brief   Reserve the pins of the SPI interface for SPI
      *
      * If the pins were used as GPIO or PWM pins before, they are configured
-     * as SPI pins again. `SPI.beginTransaction()` and `SPI.transfer()` call
-     * this function implicitly.
+     * as SPI pins again. Until `SPI.end()` is called, `pinMode()` and
+     * `analogWrite()` have no effect on the pins, and `analogRead()` returns -1.
      *
      * @note    Has no effect if the platform doesn't support the feature
      *          `periph_spi_reconfigure`.

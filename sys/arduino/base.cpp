@@ -27,9 +27,13 @@
 
 #include "arduino.hpp"
 
+#define ENABLE_DEBUG 0
+#include "debug.h"
+
 /* defined in SPI.cpp */
 uint8_t arduino_spi_get_buses(gpio_t pin);
-uint8_t arduino_spi_release_bus(gpio_t pin);
+uint8_t arduino_spi_release_buses(gpio_t pin);
+bool arduino_spi_is_reserved(gpio_t pin);
 
 #if MODULE_PERIPH_PWM
 /*
@@ -38,43 +42,51 @@ uint8_t arduino_spi_release_bus(gpio_t pin);
  * 1: Successfully initialized
  */
 static uint8_t pwm_dev_state;
-/* PWM devices to be initialized again since SPI used some of their pins */
-static uint8_t pwm_dev_reinit;
 #endif
 
-#if IS_USED(MODULE_PERIPH_ADC) && defined(ARDUINO_ANALOG_PIN_LAST)
+/* PWM devices to be initialized again since SPI used some of their pins */
+static uint8_t pwm_dev_reinit;
+
 /*
  * Bitfield for the state of the ADC-channels.
  * 0: Not initialized
  * 1: Successfully initialized
  */
 static uint16_t adc_line_state;
-#endif
 
-/* release the SPI bus that uses the pin as SCK, MISO or MOSI signal */
+/* as on the Arduino Uno, SPI has priority from SPI.begin() to SPI.end() */
+static bool _is_reserved_for_spi(gpio_t pin)
+{
+    if (IS_USED(MODULE_PERIPH_SPI) && IS_USED(MODULE_PERIPH_SPI_RECONFIGURE) &&
+        arduino_spi_is_reserved(pin)) {
+        DEBUG("[arduino] GPIO 0x%x is reserved for SPI, access ignored\n", (unsigned)pin);
+        return true;
+    }
+    return false;
+}
+
+/* release the SPI buses that use the pin as SCK, MISO or MOSI signal */
 static void arduino_spi_release_pin(gpio_t pin)
 {
-#if IS_USED(MODULE_PERIPH_SPI) && IS_USED(MODULE_PERIPH_SPI_RECONFIGURE)
-    uint8_t released = arduino_spi_release_bus(pin);
+    if (IS_USED(MODULE_PERIPH_SPI) && IS_USED(MODULE_PERIPH_SPI_RECONFIGURE)) {
+        uint8_t released = arduino_spi_release_buses(pin);
 
-    if (!released) {
-        return;
-    }
+        if (!released) {
+            return;
+        }
 
-    /* PWM and ADC pins that were used for SPI have to be initialized again */
-#if MODULE_PERIPH_PWM
-    for (unsigned i = 0; i < ARRAY_SIZE(arduino_pwm_list); i++) {
-        if (arduino_spi_get_buses(arduino_pinmap[arduino_pwm_list[i].pin]) & released) {
-            pwm_dev_reinit |= (1 << arduino_pwm_list[i].dev);
+        /* PWM and ADC pins that were used for SPI have to be initialized again */
+        if (IS_USED(MODULE_PERIPH_PWM)) {
+            for (uint8_t i = 0; i < ARRAY_SIZE(arduino_pwm_list); i++) {
+                if (arduino_spi_get_buses(arduino_pinmap[arduino_pwm_list[i].pin]) & released) {
+                    pwm_dev_reinit |= (1 << arduino_pwm_list[i].dev);
+                }
+            }
+        }
+        if (IS_USED(MODULE_PERIPH_ADC)) {
+            adc_line_state = 0;
         }
     }
-#endif
-#if IS_USED(MODULE_PERIPH_ADC) && defined(ARDUINO_ANALOG_PIN_LAST)
-    adc_line_state = 0;
-#endif
-#else
-    (void)pin;
-#endif
 }
 
 void pinMode(int pin, int mode)
@@ -91,6 +103,10 @@ void pinMode(int pin, int mode)
     }
     else if (mode == INPUT_PULLUP) {
         m = GPIO_IN_PU;
+    }
+
+    if (_is_reserved_for_spi(arduino_pinmap[pin])) {
+        return;
     }
 
     arduino_spi_release_pin(arduino_pinmap[pin]);
@@ -158,61 +174,6 @@ unsigned long millis()
 }
 
 #if IS_USED(MODULE_PERIPH_ADC) && defined(ARDUINO_ANALOG_PIN_LAST)
-static gpio_t _get_analog_pin(int arduino_pin)
-{
-    switch (arduino_pin) {
-#  ifdef ARDUINO_PIN_A0
-    case 0: return ARDUINO_PIN_A0;
-#  endif
-#  ifdef ARDUINO_PIN_A1
-    case 1: return ARDUINO_PIN_A1;
-#  endif
-#  ifdef ARDUINO_PIN_A2
-    case 2: return ARDUINO_PIN_A2;
-#  endif
-#  ifdef ARDUINO_PIN_A3
-    case 3: return ARDUINO_PIN_A3;
-#  endif
-#  ifdef ARDUINO_PIN_A4
-    case 4: return ARDUINO_PIN_A4;
-#  endif
-#  ifdef ARDUINO_PIN_A5
-    case 5: return ARDUINO_PIN_A5;
-#  endif
-#  ifdef ARDUINO_PIN_A6
-    case 6: return ARDUINO_PIN_A6;
-#  endif
-#  ifdef ARDUINO_PIN_A7
-    case 7: return ARDUINO_PIN_A7;
-#  endif
-#  ifdef ARDUINO_PIN_A8
-    case 8: return ARDUINO_PIN_A8;
-#  endif
-#  ifdef ARDUINO_PIN_A9
-    case 9: return ARDUINO_PIN_A9;
-#  endif
-#  ifdef ARDUINO_PIN_A10
-    case 10: return ARDUINO_PIN_A10;
-#  endif
-#  ifdef ARDUINO_PIN_A11
-    case 11: return ARDUINO_PIN_A11;
-#  endif
-#  ifdef ARDUINO_PIN_A12
-    case 12: return ARDUINO_PIN_A12;
-#  endif
-#  ifdef ARDUINO_PIN_A13
-    case 13: return ARDUINO_PIN_A13;
-#  endif
-#  ifdef ARDUINO_PIN_A14
-    case 14: return ARDUINO_PIN_A14;
-#  endif
-#  ifdef ARDUINO_PIN_A15
-    case 15: return ARDUINO_PIN_A15;
-#  endif
-    default: return GPIO_UNDEF;
-    }
-}
-
 int analogRead(int arduino_pin)
 {
 #if ARDUINO_ANALOG_PIN_LAST > 15
@@ -223,7 +184,11 @@ int analogRead(int arduino_pin)
     /* Check if the ADC line is valid */
     assert((arduino_pin >= 0) && (arduino_pin <= (int)ARDUINO_ANALOG_PIN_LAST));
 
-    arduino_spi_release_pin(_get_analog_pin(arduino_pin));
+    if (_is_reserved_for_spi(arduino_analog_pinmap[arduino_pin])) {
+        return -1;
+    }
+
+    arduino_spi_release_pin(arduino_analog_pinmap[arduino_pin]);
 
     /* Initialization of given ADC channel */
     if (!(adc_line_state & (1UL << arduino_pin))) {
@@ -260,6 +225,10 @@ void analogWrite(int pin, int value)
         return;
     }
 
+    if (_is_reserved_for_spi(arduino_pinmap[pin])) {
+        return;
+    }
+
     arduino_spi_release_pin(arduino_pinmap[pin]);
 
     /* Initialization of given PWM pin */
@@ -267,6 +236,9 @@ void analogWrite(int pin, int value)
         /* pwm_init initializes the pins of all channels of the PWM device */
         for (uint8_t i = 0; i < ARRAY_SIZE(arduino_pwm_list); i++) {
             if (arduino_pwm_list[i].dev == arduino_pwm_list[pin_idx].dev) {
+                if (_is_reserved_for_spi(arduino_pinmap[arduino_pwm_list[i].pin])) {
+                    return;
+                }
                 arduino_spi_release_pin(arduino_pinmap[arduino_pwm_list[i].pin]);
             }
         }

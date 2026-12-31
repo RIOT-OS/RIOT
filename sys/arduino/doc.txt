@@ -93,12 +93,17 @@
  * supports the feature `periph_spi_reconfigure`, a sketch can nevertheless use
  * the SCK, MISO and MOSI pins of an SPI bus as GPIO, PWM or analog pins:
  *
- * - `SPI.begin()`, `SPI.beginTransaction()` and `SPI.transfer()` configure the
- *   pins of the bus as SPI pins and reserve them for SPI until `SPI.end()` is
- *   called.
+ * - `SPI.begin()` configures the pins of the bus as SPI pins and reserves them
+ *   for SPI until `SPI.end()` is called. In between, `pinMode()` and
+ *   `analogWrite()` have no effect on these pins, and `analogRead()` returns
+ *   -1. `analogWrite()` also has no effect on the other pins of a PWM device
+ *   that uses one of these pins, unless it was called for the PWM device before
+ *   `SPI.begin()`.
  * - As long as the pins are not reserved for SPI, calling `pinMode()`,
  *   `analogRead()` or `analogWrite()` for one of them releases all pins of the
  *   bus. For `analogWrite()`, this applies to all pins of the same PWM device.
+ * - `SPI.begin()` has to be called before `SPI.beginTransaction()` and
+ *   `SPI.transfer()`, as required by the Arduino API.
  *
  * @warning If a sketch uses the pins of an SPI bus that is also used by a RIOT
  *          driver, the driver blocks as soon as it tries to access the bus, even
