@@ -63,6 +63,14 @@ PKG_SPARSE_PATHS += components/usb
 PKG_SPARSE_PATHS += components/wpa_supplicant
 PKG_SPARSE_PATHS += components/xtensa
 
+# Exclude the files of ESP32x SoCs that are not supported by RIOT
+PKG_SPARSE_PATHS += !components/**/esp32c2/
+PKG_SPARSE_PATHS += !components/**/esp32c61/
+PKG_SPARSE_PATHS += !components/**/esp32h21/
+PKG_SPARSE_PATHS += !components/**/esp32h4/
+PKG_SPARSE_PATHS += !components/**/esp32p4/
+PKG_SPARSE_PATHS += !components/**/esp32s31/
+
 include $(RIOTBASE)/pkg/pkg.mk
 
 ESP32_SDK_VER_FILE = $(PKG_SOURCE_DIR)/components/esp_idf_ver.h
