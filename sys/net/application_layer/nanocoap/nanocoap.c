@@ -679,6 +679,9 @@ ssize_t coap_build_empty_ack(const coap_pkt_t *pkt, coap_udp_hdr_t *ack)
 ssize_t coap_build_reply(coap_pkt_t *pkt, unsigned code,
                          uint8_t *rbuf, unsigned rlen, unsigned max_data_len)
 {
+    /* a request code is not valid in a reply */
+    assume((code == COAP_CODE_EMPTY) || ((code >> 5) != COAP_CLASS_REQ));
+
     unsigned tkl = coap_get_token_len(pkt);
     unsigned type = COAP_TYPE_NON;
     unsigned len = coap_get_total_hdr_len(pkt);
@@ -699,7 +702,8 @@ ssize_t coap_build_reply(coap_pkt_t *pkt, unsigned code,
     }
 
     uint32_t no_response;
-    if (coap_opt_get_uint(pkt, COAP_OPT_NO_RESPONSE, &no_response) == 0) {
+    if ((code != COAP_CODE_EMPTY) &&
+        (coap_opt_get_uint(pkt, COAP_OPT_NO_RESPONSE, &no_response) == 0)) {
 
         const uint8_t no_response_index = (code >> 5) - 1;
         /* If the handler code misbehaved here, we'd face UB otherwise */
