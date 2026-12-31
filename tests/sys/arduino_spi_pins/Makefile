@@ -2,6 +2,9 @@ BOARD ?= nucleo-f411re
 
 include ../Makefile.sys_common
 
+# the sketch waits for the start of the test itself
+DISABLE_MODULE += test_utils_interactive_sync
+
 USEMODULE += arduino
 # use the console for Serial also if it is not connected to UART_DEV(0)
 USEMODULE += arduino_serial_stdio
@@ -24,6 +27,9 @@ PIN_CS ?= 10
 PIN_MOSI ?= 11
 PIN_MISO ?= 12
 
+TEST_ANALOG ?= 1
+TEST_PWM ?= 1
+
 # boards that don't have the Arduino pins D11 and D12
 BOARDS_UNSUPPORTED += \
   seeedstudio-xiao-esp32c3 \
@@ -34,6 +40,8 @@ BOARDS_UNSUPPORTED += \
 CFLAGS += -DPIN_CS=$(PIN_CS)
 CFLAGS += -DPIN_MOSI=$(PIN_MOSI)
 CFLAGS += -DPIN_MISO=$(PIN_MISO)
+CFLAGS += -DTEST_ANALOG=$(TEST_ANALOG)
+CFLAGS += -DTEST_PWM=$(TEST_PWM)
 
 FEATURES_REQUIRED += periph_spi
 FEATURES_REQUIRED += periph_spi_reconfigure
