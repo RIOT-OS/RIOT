@@ -67,7 +67,6 @@
           pexpect
           psutil
           pyserial
-          twisted
           scapy
           (ps.callPackage ./dist/nix/python/riotctrl.nix { })
           (ps.callPackage ./dist/nix/python/pyhsslms.nix { })
