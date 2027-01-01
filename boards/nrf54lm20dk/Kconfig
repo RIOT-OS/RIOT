@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Inria
+# SPDX-License-Identifier: LGPL-2.1-only
+
+config BOARD
+    default "nrf54lm20dk" if BOARD_NRF54LM20DK
+
+config BOARD_NRF54LM20DK
+    bool
+    default y
+    select CPU_MODEL_NRF54LM20BXXAA
+
+    # Put other features for this board (in alphabetical order)

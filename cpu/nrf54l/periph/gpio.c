@@ -11,11 +11,12 @@
  * @file
  * @brief       Low-level GPIO driver implementation for the nRF54L family
  *
- * The nRF54L family provides three GPIO ports located in different power
- * domains, hence with non-contiguous base addresses. External interrupts are
- * provided by two GPIOTE instances: GPIOTE20 serves port P1 (8 channels) and
- * GPIOTE30 serves port P0 (4 channels). Port P2 has no GPIOTE instance, so
- * pins on this port cannot be configured as external interrupts.
+ * The nRF54L family provides three GPIO ports (four on the nRF54LM20B) located
+ * in different power domains, hence with non-contiguous base addresses.
+ * External interrupts are provided by two GPIOTE instances: GPIOTE20 serves
+ * port P1 and port P3, if available (8 channels) and GPIOTE30 serves port P0
+ * (4 channels). Port P2 has no GPIOTE instance, so pins on this port cannot be
+ * configured as external interrupts.
  *
  * @author      Alexandre Abadie <alexandre.abadie@inria.fr>
  *
@@ -39,6 +40,9 @@ static NRF_GPIO_Type *const _port[GPIO_COUNT] = {
     NRF_P0,
     NRF_P1,
     NRF_P2,
+#if GPIO_COUNT > 3
+    NRF_P3,
+#endif
 };
 
 /**
@@ -152,6 +156,9 @@ static gpiote_state_t *gpiote(gpio_t pin)
     case 0:
         return &_gpiote[0];
     case 1:
+#if GPIO_COUNT > 3
+    case 3:
+#endif
         return &_gpiote[1];
     default:
         return NULL;

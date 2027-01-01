@@ -35,6 +35,9 @@ ifneq (,$(filter nrf52840xxaa,$(CPU_MODEL)))
   RAM_LEN ?= 0x40000
 endif
 
+# Select the CPU model in the vendor header files
+CFLAGS += -D$(call uppercase,$(subst xx,_xx,$(CPU_MODEL)))
+
 # Set the target for the JLink programmer for flashing, JLINK expects an
 # underscore in the target, like "nrf52832_xxaa".
 # Boards that do not use a JLink ignore the flag.

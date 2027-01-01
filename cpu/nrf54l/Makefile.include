@@ -1,9 +1,21 @@
-# The nRF54L15 provides 1524 KiB of RRAM (used as flash) and 256 KiB of SRAM
-ROM_LEN ?= 0x17D000
-RAM_LEN ?= 0x40000
+ifeq (nrf54l15xxaa,$(CPU_MODEL))
+  # The nRF54L15 provides 1524 KiB of RRAM (used as flash) and 256 KiB of SRAM
+  ROM_LEN ?= 0x17D000
+  RAM_LEN ?= 0x40000
+  JLINK_DEVICE = NRF54L15_M33
+  # Select the nRF54L15 in the vendor header files
+  CFLAGS += -DNRF54L15_XXAA
+else ifeq (nrf54lm20bxxaa,$(CPU_MODEL))
+  # The nRF54LM20B provides 2036 KiB of RRAM (used as flash) and 512 KiB of
+  # SRAM. The last KiB of SRAM is left out, as in the Zephyr memory map
+  ROM_LEN ?= 0x1FD000
+  RAM_LEN ?= 0x7FC00
+  JLINK_DEVICE = NRF54LM20B_M33
+  # Select the nRF54LM20B in the vendor header files
+  CFLAGS += -DNRF54LM20B_XXAA
+endif
 
 PROGRAMMER ?= jlink
-JLINK_DEVICE = NRF54L15_M33
 
 # Select the application core in the vendor header files: it enables the
 # interrupt numbers and the CMSIS core header of the application core
