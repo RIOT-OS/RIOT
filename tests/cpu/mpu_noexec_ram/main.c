@@ -36,7 +36,7 @@ int main(void)
     uint32_t buf[JMPBUF_SIZE];
 
     /* The RAM must still allow the exclusive accesses of the atomics. Use the
-     * middle of it, the RAM of the STM32F7 starts with the DTCM, where they
+     * middle of it, as it can start with the TCM of the Cortex-M7, where they
      * always work */
     atomic_uint *counter = (atomic_uint *)(CPU_RAM_BASE + CPU_RAM_SIZE / 2);
     atomic_init(counter, 0);
