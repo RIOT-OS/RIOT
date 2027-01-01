@@ -28,6 +28,13 @@
 #include <string.h>
 #include "byteorder.h"
 
+#ifdef __APPLE__
+/* The host has its own uuid_t, which is used by its unistd.h. Include it before
+ * renaming ours. */
+#  include <unistd.h>
+#  define uuid_t riot_uuid_t
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif

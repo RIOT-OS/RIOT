@@ -24,6 +24,9 @@ void panic_arch(void)
     _native_retval = EINVAL;
 
 #ifdef DEVELHELP
+#  ifdef __APPLE__
+    _native_drain_stdout();
+#  endif
     /* since we're atop an Unix-like platform,
        just use the (developer-)friendly core-dump feature */
     kill(_native_pid, SIGTRAP);

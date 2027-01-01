@@ -12,10 +12,13 @@
  */
 
 #include <err.h>
+#include <errno.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/wait.h>
 
+#include "irq.h"
 #include "periph/pm.h"
 #include "native_internal.h"
 #include "async_read.h"
@@ -47,14 +50,14 @@ static void _native_sleep(void)
      * blocked, and let sigsuspend() unblock and wait atomically, so no
      * signal can be recorded between the check and the wait. */
     sigfillset(&all);
-    if (sigprocmask(SIG_SETMASK, &all, &prev) == -1) {
-        err(EXIT_FAILURE, "_native_sleep: sigprocmask");
+    if (pthread_sigmask(SIG_SETMASK, &all, &prev) != 0) {
+        errx(EXIT_FAILURE, "_native_sleep: pthread_sigmask");
     }
     if (!native_irq_is_pending()) {
         sigsuspend(&prev);
     }
-    if (sigprocmask(SIG_SETMASK, &prev, NULL) == -1) {
-        err(EXIT_FAILURE, "_native_sleep: sigprocmask");
+    if (pthread_sigmask(SIG_SETMASK, &prev, NULL) != 0) {
+        errx(EXIT_FAILURE, "_native_sleep: pthread_sigmask");
     }
 
     _native_pending_syscalls_down();
@@ -110,6 +113,24 @@ void pm_reboot(void)
     extern void auto_unmount_vfs(void);
     auto_unmount_vfs();
 #endif
+
+    if ((real_execve(_native_argv[0], _native_argv, NULL) == -1) && (errno != ENOTSUP)) {
+        err(EXIT_FAILURE, "reboot: execve");
+    }
+
+    /* Before version 10.6, Mac OS X refuses execve() in processes with multiple
+     * threads. Do it in a child, which only has one, and stay around as its
+     * parent process. */
+    irq_disable();
+    pid_t child = real_fork();
+    if (child == -1) {
+        err(EXIT_FAILURE, "reboot: fork");
+    }
+    if (child != 0) {
+        int status;
+        while ((waitpid(child, &status, 0) == -1) && (errno == EINTR)) {}
+        real_exit(WIFEXITED(status) ? WEXITSTATUS(status) : EXIT_FAILURE);
+    }
 
     if (real_execve(_native_argv[0], _native_argv, NULL) == -1) {
         err(EXIT_FAILURE, "reboot: execve");

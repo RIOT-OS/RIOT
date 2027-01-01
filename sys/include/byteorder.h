@@ -20,6 +20,16 @@
 #include <endian.h>
 #include "unaligned.h"
 
+#ifdef __APPLE__
+/* the host headers define these as macros */
+#  undef htons
+#  undef htonl
+#  undef htonll
+#  undef ntohs
+#  undef ntohl
+#  undef ntohll
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif

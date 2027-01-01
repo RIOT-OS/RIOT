@@ -26,6 +26,10 @@
 #define ENABLE_DEBUG 0
 #include "debug.h"
 
+#ifndef O_CLOEXEC
+#  define O_CLOEXEC 0   /* missing before Mac OS X 10.7, FD_CLOEXEC is set below */
+#endif
+
 static int initialized = 0;
 static int dev_random = -1;
 
@@ -104,6 +108,9 @@ void _native_rng_init_hq(void)
         if (dev_random == -1) {
             err(EXIT_FAILURE, "_native_rng_init_hq: open(/dev/urandom|/dev/random)");
         }
+    }
+    if (O_CLOEXEC == 0) {
+        real_fcntl(dev_random, F_SETFD, FD_CLOEXEC);
     }
     _native_syscall_leave();
 }

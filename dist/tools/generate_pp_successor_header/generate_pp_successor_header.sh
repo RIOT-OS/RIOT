@@ -17,9 +17,11 @@ extern "C" {
 EOF
 
 gen_successors() {
-  for n in $(seq 0 "${RIOT_PP_SUCCESSOR_MAX}")
+  n=0
+  while [ "${n}" -le "${RIOT_PP_SUCCESSOR_MAX}" ]
   do
     echo "#define RIOT_PP_SUCCESSOR_${n} $(( n + 1 ))"
+    n=$(( n + 1 ))
   done
 }
 

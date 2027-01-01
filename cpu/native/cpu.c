@@ -40,6 +40,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/select.h>
 #include <unistd.h>
 
 #include "cpu.h"
@@ -90,6 +91,9 @@ typedef struct {
     void *stack;                    /**< stack for the host thread */
     size_t stack_size;              /**< size of @ref stack */
     bool started;                   /**< host thread has been created */
+#ifdef NATIVE_TLS_COMPAT
+    native_tls_t tls;               /**< replacement for thread local variables */
+#endif
 } native_thread_t;
 
 /**
@@ -108,18 +112,90 @@ static int (*real_pthread_attr_init)(pthread_attr_t *attr);
 static int (*real_pthread_attr_setstack)(pthread_attr_t *attr, void *stackaddr,
                                          size_t stacksize);
 static int (*real_pthread_attr_destroy)(pthread_attr_t *attr);
+#ifdef __APPLE__
+static int (*real_pthread_kill)(pthread_t thread, int sig);
+#endif
 /** @} */
 
 /**
  * @brief   Host thread of the calling host thread, NULL for the main host thread
  */
+#ifndef NATIVE_TLS_COMPAT
 static __thread native_thread_t *_self;
+#else
+#  define _self (*(native_thread_t **)&_native_tls()->self)
+#endif
 
 /**
  * @brief   Host thread of the last RIOT thread that exited, still to be joined
  */
 static pthread_t _zombie;
 static bool _have_zombie; /**< True if _zombie currently points to a zombie thread */
+
+#ifdef __APPLE__
+/**
+ * @brief   Host thread of the CPU owner
+ */
+static volatile pthread_t _cpu_owner;
+
+/**
+ * @brief   Shutdown signal received by the main host thread
+ */
+static volatile sig_atomic_t _shutdown_signal;
+
+/**
+ * @brief   The main host thread is only receiving signals
+ */
+static bool _receiving;
+
+bool _native_forward_shutdown(int sig)
+{
+    if (!_receiving || (_self != NULL)) {
+        return false;
+    }
+    _shutdown_signal = sig;
+    return true;
+}
+
+void _native_notify_cpu_owner(void)
+{
+    /* pairs with the fence after changing the CPU owner: Either it is the
+     * new one here, or the new one sees the pending signal */
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+
+    /* There is no owner before the first thread runs. Don't wait for the main
+     * host thread to accept signals: other host threads may do so earlier. */
+    pthread_t owner = _cpu_owner;
+    if ((owner != NULL) && !_native_is_cpu_owner()) {
+        real_pthread_kill(owner, NATIVE_SIG_NOTIFY);
+    }
+}
+
+/* If all host threads block a signal, Darwin doesn't keep it pending for the
+ * process. It assigns it to one of the threads instead and it is lost if that
+ * thread never unblocks it. Therefore, the main host thread accepts all signals
+ * at any time and notifies the CPU owner.
+ *
+ * This is not sufficient if signals arrive in quick succession, as Darwin skips
+ * a thread which is just waking up due to a signal. So threads waiting for the
+ * CPU accept interrupts as well, see _accept_interrupts(). */
+__attribute__((noreturn)) static void _receive_signals(void)
+{
+    sigset_t none;
+
+    sigemptyset(&none);
+    _receiving = true;
+    while (1) {
+        sigsuspend(&none);
+        while (_shutdown_signal) {
+            /* repeat this, the CPU owner might have changed meanwhile */
+            struct timeval interval = { .tv_usec = 10000 };
+            real_pthread_kill(_cpu_owner, _shutdown_signal);
+            real_select(0, NULL, NULL, NULL, &interval);
+        }
+    }
+}
+#endif
 
 /**
  * @brief   Number of host thread management calls in progress on the calling
@@ -130,13 +206,21 @@ static bool _have_zombie; /**< True if _zombie currently points to a zombie thre
  * modified concurrently, and allocations of the new CPU owner would wrongly be
  * treated as host internal.
  */
+#ifndef NATIVE_TLS_COMPAT
 static __thread unsigned _host_calls;
+#else
+#  define _host_calls (_native_tls()->host_calls)
+#endif
 
 /**
  * @brief   The calling host thread has left its RIOT thread and is only
  *          running host libc exit code
  */
+#ifndef NATIVE_TLS_COMPAT
 static __thread bool _exited;
+#else
+#  define _exited (_native_tls()->exited)
+#endif
 
 static inline native_thread_t *_native_thread(thread_t *thread)
 {
@@ -227,6 +311,23 @@ static void _schedule(native_thread_t *next)
     }
 }
 
+#ifdef __APPLE__
+/* Let the calling host thread accept interrupts while it is not the CPU owner */
+static void _accept_interrupts(void)
+{
+    static const int others[] = { SIGINT, SIGTERM, SIGHUP, NATIVE_SIG_NOTIFY };
+    sigset_t mask = _native_sig_set;
+
+    /* leave these to the main host thread or the CPU owner */
+    for (unsigned i = 0; i < ARRAY_SIZE(others); i++) {
+        sigaddset(&mask, others[i]);
+    }
+    if (pthread_sigmask(SIG_SETMASK, &mask, NULL) != 0) {
+        errx(EXIT_FAILURE, "native: pthread_sigmask() failed");
+    }
+}
+#endif
+
 /* Block until the calling host thread is the CPU owner again. Must be called
  * with all signals masked. */
 static void _wait_for_cpu(native_thread_t *self)
@@ -234,13 +335,24 @@ static void _wait_for_cpu(native_thread_t *self)
     char token;
     ssize_t res;
 
+#ifdef __APPLE__
+    _accept_interrupts();
+#endif
     do {
         res = real_read(self->pipe_fd[0], &token, 1);
     } while ((res == -1) && (errno == EINTR));
+#ifdef __APPLE__
+    _block_all_signals(NULL);
+#endif
 
     if (res != 1) {
         err(EXIT_FAILURE, "native: failed to wait for CPU");
     }
+
+#ifdef __APPLE__
+    _cpu_owner = self->pthread;
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+#endif
 
     _reap_zombie();
 }
@@ -315,6 +427,14 @@ void cpu_switch_context_exit(void)
          * RIOT thread and let the main host thread sleep forever */
         DEBUG_CPU("cpu_switch_context_exit: starting first thread\n");
         _schedule(next);
+#ifdef __APPLE__
+        while (_cpu_owner == NULL) {
+            /* the first thread is just starting */
+            struct timeval interval = { .tv_usec = 1000 };
+            real_select(0, NULL, NULL, NULL, &interval);
+        }
+        _receive_signals();
+#endif
         while (1) {
             pause();
         }
@@ -357,6 +477,9 @@ void native_cpu_init(void)
         { (void **)&real_pthread_attr_init, "pthread_attr_init" },
         { (void **)&real_pthread_attr_setstack, "pthread_attr_setstack" },
         { (void **)&real_pthread_attr_destroy, "pthread_attr_destroy" },
+#ifdef __APPLE__
+        { (void **)&real_pthread_kill, "pthread_kill" },
+#endif
     };
 
     for (unsigned i = 0; i < ARRAY_SIZE(lookups); i++) {
@@ -379,6 +502,10 @@ void native_cpu_init(void)
 
         *lookups[i].fn = fn;
     }
+
+#ifdef NATIVE_TLS_COMPAT
+    _native_tls_init();
+#endif
 
     DEBUG_CPU("RIOT native cpu initialized.\n");
 }
@@ -408,9 +535,17 @@ static void *_thread_entry(void *arg)
 {
     native_thread_t *self = arg;
 
+#ifdef NATIVE_TLS_COMPAT
+    _native_tls_set(&self->tls);
+#endif
+
     /* the host thread starts out as CPU owner */
     self->pthread = real_pthread_self();
     _self = self;
+#ifdef __APPLE__
+    _cpu_owner = self->pthread;
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+#endif
 
     _reap_zombie();
 
@@ -444,8 +579,14 @@ char *thread_stack_init(thread_task_func_t task_func, void *arg, void *stack_sta
     ctx->task_func = task_func;
     ctx->arg = arg;
 
-    uintptr_t bottom = ((uintptr_t)stack_start + _Alignof(max_align_t) - 1)
-                       & ~(uintptr_t)(_Alignof(max_align_t) - 1);
+#ifdef __APPLE__
+    /* pthread_attr_setstack() rejects stacks which are not page aligned */
+    const uintptr_t align = getpagesize();
+    top &= ~(align - 1);
+#else
+    const uintptr_t align = _Alignof(max_align_t);
+#endif
+    uintptr_t bottom = ((uintptr_t)stack_start + align - 1) & ~(align - 1);
     ctx->stack = (void *)bottom;
     ctx->stack_size = top - bottom;
 

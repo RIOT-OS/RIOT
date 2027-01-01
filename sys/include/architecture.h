@@ -162,6 +162,9 @@ typedef uintptr_t   uinttxtptr_t;
  * @brief   Architecture specific modifier used for printing sizes
  */
 #define PRI_SIZE_T_MODIFIER /* implementation defined */
+#elif defined(__APPLE__)
+/* always unsigned long on Darwin, even where that has the size of an int */
+#define PRI_SIZE_T_MODIFIER "l"
 #elif (UINT_MAX == SIZE_MAX)
 #define PRI_SIZE_T_MODIFIER ""
 #elif (ULONG_MAX == SIZE_MAX)

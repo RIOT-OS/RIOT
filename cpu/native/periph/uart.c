@@ -150,6 +150,7 @@ int uart_init(uart_t uart, uint32_t baudrate, uart_rx_cb_t rx_cb, void *arg)
     case 57600: speed = B57600; break;
     case 115200: speed = B115200; break;
     case 230400: speed = B230400; break;
+#ifdef B460800 /* macOS has no constants for higher rates */
     case 460800: speed = B460800; break;
     case 500000: speed = B500000; break;
     case 576000: speed = B576000; break;
@@ -162,6 +163,8 @@ int uart_init(uart_t uart, uint32_t baudrate, uart_rx_cb_t rx_cb, void *arg)
     case 3000000: speed = B3000000; break;
     case 3500000: speed = B3500000; break;
     case 4000000: speed = B4000000; break;
+#endif
+
     default:
         DEBUG("[uart_init] Error: unsupported baudrate %" PRIu32 "\n", baudrate);
         return UART_NOBAUD;

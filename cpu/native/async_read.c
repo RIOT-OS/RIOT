@@ -20,6 +20,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <sys/select.h>
 
 #include "async_read.h"
 #include "native_internal.h"
@@ -30,8 +31,40 @@ static async_read_t pollers[ASYNC_READ_NUMOF];
 
 static void _sigio_child(int fd);
 
+#ifdef __APPLE__
+/* poll() of macOS doesn't support devices like terminals. This also applies to
+ * current versions, see its man page:
+ * https://github.com/apple-oss-distributions/xnu/blob/rel/xnu-12377/bsd/man/man2/poll.2#L211-L212
+ */
+static int _poll(struct pollfd *fds, int numof, int timeout)
+{
+    fd_set readable;
+    int max = -1;
+    struct timeval tv = {
+        .tv_sec = timeout / 1000,
+        .tv_usec = (timeout % 1000) * 1000,
+    };
+
+    FD_ZERO(&readable);
+    for (int i = 0; i < numof; i++) {
+        FD_SET(fds[i].fd, &readable);
+        if (fds[i].fd > max) {
+            max = fds[i].fd;
+        }
+    }
+
+    int res = real_select(max + 1, &readable, NULL, NULL, (timeout < 0) ? NULL : &tv);
+    for (int i = 0; i < numof; i++) {
+        fds[i].revents = ((res > 0) && FD_ISSET(fds[i].fd, &readable)) ? POLLIN : 0;
+    }
+    return res;
+}
+#else
+#  define _poll real_poll
+#endif
+
 static void _async_io_isr(void) {
-    if (real_poll(_fds, _next_index, 0) > 0) {
+    if (_poll(_fds, _next_index, 0) > 0) {
         for (int i = 0; i < _next_index; i++) {
             /* handle if one of the events has happened */
             if (_fds[i].revents & _fds[i].events) {
@@ -161,7 +194,7 @@ static void _sigio_child(int index)
     /* watch tap interface and signal parent process if data is
      * available */
     while (1) {
-        if (real_poll(&fds, 1, -1) == 1) {
+        if (_poll(&fds, 1, -1) == 1) {
             kill(parent, SIGIO);
         }
         else {

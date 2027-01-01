@@ -166,6 +166,10 @@ extern "C" {
 #  if (__SIZEOF_POINTER__ == 8)
 #    define LITTLEFS2_VFS_DIR_BUFFER_SIZE  (56)
 #    define LITTLEFS2_VFS_FILE_BUFFER_SIZE (104)
+#  elif defined(__APPLE__) && defined(__ppc__)
+/* bool has a size of four bytes there */
+#    define LITTLEFS2_VFS_DIR_BUFFER_SIZE  (60)
+#    define LITTLEFS2_VFS_FILE_BUFFER_SIZE (92)
 #  else
 #    define LITTLEFS2_VFS_DIR_BUFFER_SIZE  (52)
 #    define LITTLEFS2_VFS_FILE_BUFFER_SIZE (84)

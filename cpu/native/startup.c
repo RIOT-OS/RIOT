@@ -17,7 +17,9 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
-#include <features.h>
+#ifndef __APPLE__
+#  include <features.h>
+#endif
 #include <getopt.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -110,12 +112,12 @@ static const char short_opts[] = ":hi:s:deEoc:"
 #endif
     "";
 
-#if __GLIBC__
+#if defined(__GLIBC__) || defined(__APPLE__)
 /* glibc and Apple's libSystem pass argc, argv, and envp to init_fini handlers */
-# define _HAVE_INIT_FINIT_PROGRAM_ARGUMENTS 1
+#  define _HAVE_INIT_FINIT_PROGRAM_ARGUMENTS 1
 #else
 /* otherwise, not guaranteed */
-# define _HAVE_INIT_FINIT_PROGRAM_ARGUMENTS 0
+#  define _HAVE_INIT_FINIT_PROGRAM_ARGUMENTS 0
 #endif
 
 static const struct option long_opts[] = {
@@ -442,7 +444,9 @@ static void _zep_params_setup(char *zep_str, int zep)
 
 /** @brief Initialization function pointer type */
 typedef void (*init_func_t)(int argc, char **argv, char **envp);
-#ifdef __APPLE__
+#if defined(__APPLE__) && defined(__ppc__)
+#  include "init_array_ppc.h"
+#elif defined(__APPLE__)
 /* Taken from the sources of Apple's dyld launcher
  * https://github.com/opensource-apple/dyld/blob/3f928f32597888c5eac6003b9199d972d49857b5/src/dyldInitialization.cpp#L85-L104
  */

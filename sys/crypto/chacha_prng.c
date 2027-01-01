@@ -26,6 +26,7 @@
  *  - You should not use this code to run a nuclear power plant without a proper review.
  */
 
+#include "byteorder.h"
 #include "crypto/chacha.h"
 #include "mutex.h"
 
@@ -57,7 +58,7 @@ uint32_t chacha_prng_next(void)
         _chacha_prng_pos = 15;
         chacha_keystream_bytes(&_chacha_prng_ctx, _chacha_prng_data);
     }
-    uint32_t result = _chacha_prng_data[_chacha_prng_pos];
+    uint32_t result = le32toh(_chacha_prng_data[_chacha_prng_pos]);
 
     mutex_unlock(&_chacha_prng_mutex);
     return result;

@@ -3,6 +3,11 @@ NATIVEINCLUDES += -DNATIVE_INCLUDES
 # headers, inject some ugly hacks, and do an `#include_next`
 NATIVEINCLUDES += -I$(RIOTCPU)/native/include/
 INCLUDES := -I$(RIOTCPU)/native/include/ $(INCLUDES)
+ifeq ($(OS),Darwin)
+  # the same applies to the wrappers adding what is missing on macOS
+  NATIVEINCLUDES += -I$(RIOTCPU)/native/darwin_compat/include/
+  INCLUDES := -I$(RIOTCPU)/native/darwin_compat/include/ $(INCLUDES)
+endif
 NATIVEINCLUDES += -I$(RIOTBASE)/core/lib/include/
 NATIVEINCLUDES += -I$(RIOTBASE)/core/include/
 NATIVEINCLUDES += -I$(RIOTBASE)/sys/include/
@@ -63,10 +68,16 @@ ifeq ($(OS),FreeBSD)
 endif
 ifeq ($(OS),Darwin)
   CFLAGS += -Wno-deprecated-declarations
+  # compressed debug sections are specific to ELF
+  OPTIONAL_CFLAGS_BLACKLIST += -gz
 endif
 
-ifneq ($(filter $(OS),Darwin FreeBSD),)
+ifeq ($(OS),FreeBSD)
   CFLAGS += -D_XOPEN_SOURCE
+else ifeq ($(OS),Darwin)
+  # same value as used by packages, _DARWIN_C_SOURCE is needed to not hide
+  # everything that is not part of POSIX
+  CFLAGS += -D_XOPEN_SOURCE=600 -D_DARWIN_C_SOURCE
 else
   CFLAGS += -D_GNU_SOURCE
 endif
@@ -74,6 +85,10 @@ endif
 # unwanted (CXXUWFLAGS) and extra (CXXEXFLAGS) flags for c++
 CXXUWFLAGS +=
 CXXEXFLAGS +=
+ifeq ($(OS) $(OS_ARCH),Darwin Power)
+  # GCC can't evaluate the default 128 bit type at compile time, breaks std::chrono
+  CXXEXFLAGS += -mlong-double-64
+endif
 
 ifeq ($(OS),FreeBSD)
   LINKFLAGS += -L $(BINDIR)
@@ -82,14 +97,18 @@ else
 endif
 
 # XFA (cross file array) support
-LINKFLAGS += -T$(RIOTBASE)/cpu/native/ldscripts/xfa.ld
+ifneq ($(OS),Darwin) # see cpu/native/dist/xfa_darwin.sh there
+  LINKFLAGS += -T$(RIOTBASE)/cpu/native/ldscripts/xfa.ld
+endif
 
 # fix this warning:
 # ```
 # /usr/bin/ld: examples/basic/hello-world/bin/native/cpu/tramp.o: warning: relocation against `_native_saved_eip' in read-only section `.text'
 # /usr/bin/ld: warning: creating DT_TEXTREL in a PIE
 # ```
-LINKFLAGS += -no-pie
+ifneq ($(OS),Darwin) # done when linking there, if required
+  LINKFLAGS += -no-pie
+endif
 
 # clean up unused functions
 CFLAGS += -ffunction-sections -fdata-sections
@@ -125,8 +144,11 @@ all-valgrind: NATIVEINCLUDES += $(shell pkg-config valgrind --cflags)
 all-gprof: CFLAGS += -pg
 all-gprof: LINKFLAGS += -pg
 
-CFLAGS_ASAN += -fsanitize=address -fno-omit-frame-pointer -DNATIVE_MEMORY
-LINKFLAGS_ASAN += -fsanitize=address -fno-omit-frame-pointer
+# not supported by GCC on PowerPC Macs
+ifneq ($(OS) $(OS_ARCH),Darwin Power)
+  CFLAGS_ASAN += -fsanitize=address -fno-omit-frame-pointer -DNATIVE_MEMORY
+  LINKFLAGS_ASAN += -fsanitize=address -fno-omit-frame-pointer
+endif
 all-asan: CFLAGS += $(CFLAGS_ASAN)
 all-asan: LINKFLAGS += $(LINKFLAGS_ASAN)
 all-asan: export AFL_USE_ASAN=1

@@ -2,6 +2,10 @@ MODULE = cpu
 
 DIRS += periph
 
+ifneq (,$(filter native_darwin_compat,$(USEMODULE)))
+  DIRS += darwin_compat
+endif
+
 ifneq (,$(filter native_vfs,$(USEMODULE)))
   DIRS += vfs
 endif

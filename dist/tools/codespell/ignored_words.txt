@@ -201,3 +201,6 @@ implementor
 
 # application/vnd.as207960.vas.config+uper
 uper
+
+# member of mach_timebase_info_data_t on macOS
+numer

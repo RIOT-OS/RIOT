@@ -27,6 +27,9 @@ extern "C" {
 
 #include "net/ethernet/hdr.h"
 
+#ifdef __APPLE__
+#  include <sys/socket.h>  /* needed by net/if.h */
+#endif
 #include "net/if.h"
 
 /* MARK: - Low-level ethernet driver for native tap interfaces */

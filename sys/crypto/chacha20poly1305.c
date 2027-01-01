@@ -20,16 +20,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "byteorder.h"
 #include "crypto/helper.h"
 #include "crypto/chacha20poly1305.h"
 #include "crypto/poly1305.h"
-#include "unaligned.h"
-
-/* Missing operations to convert numbers to little endian prevents this from
- * working on big endian systems */
-#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
-#   error "This code is implementented in a way that it will only work for little-endian systems!"
-#endif
 
 /* Nothing to hide here, Literally "expand 32-byte k" */
 static const uint32_t constant[] = {0x61707865,
@@ -55,12 +49,12 @@ static void _add_initial(chacha20poly1305_ctx_t *ctx, const uint8_t *key,
         ctx->state[i] += constant[i];
     }
     for (unsigned i = 0; i < 8; i++) {
-        ctx->state[i+4] += unaligned_get_u32(key + 4*i);
+        ctx->state[i+4] += byteorder_lebuftohl(key + 4*i);
     }
-    ctx->state[12] += unaligned_get_u32((uint8_t*)&blk);
-    ctx->state[13] += unaligned_get_u32(nonce);
-    ctx->state[14] += unaligned_get_u32(nonce+4);
-    ctx->state[15] += unaligned_get_u32(nonce+8);
+    ctx->state[12] += blk;
+    ctx->state[13] += byteorder_lebuftohl(nonce);
+    ctx->state[14] += byteorder_lebuftohl(nonce+4);
+    ctx->state[15] += byteorder_lebuftohl(nonce+8);
 }
 
 static void _keystream(chacha20poly1305_ctx_t *ctx, const uint8_t *key,
@@ -83,6 +77,11 @@ static void _keystream(chacha20poly1305_ctx_t *ctx, const uint8_t *key,
     }
     /* add initial state */
     _add_initial(ctx, key, nonce, blk);
+
+    /* the key stream is defined as little endian words */
+    for (unsigned i = 0; i < 16; i++) {
+        ctx->state[i] = htole32(ctx->state[i]);
+    }
 }
 
 static void _xcrypt(chacha20poly1305_ctx_t *ctx, const uint8_t *key,
@@ -129,7 +128,7 @@ static void _poly1305_gentag(uint8_t *mac, const uint8_t *key, const uint8_t *no
     /* Add ciphertext */
     _poly1305_padded(&ctx.poly, cipher, cipherlen);
     /* Add aad length */
-    const uint64_t lengths[2] = {aadlen, cipherlen};
+    const uint64_t lengths[2] = {htole64(aadlen), htole64(cipherlen)};
     poly1305_update(&ctx.poly, (uint8_t*)lengths, sizeof(lengths));
     poly1305_finish(&ctx.poly, mac);
     crypto_secure_wipe(&ctx, sizeof(ctx));
