@@ -8,6 +8,7 @@ from testrunner import run
 
 
 def testfunc(child):
+    child.expect_exact("Atomic counter in RAM = 1\r\n")
     child.expect_exact("MEM MANAGE HANDLER\r\n")
 
 

@@ -17,6 +17,7 @@
 
 #include <stdio.h>
 #include <stdint.h>
+#include <stdatomic.h>
 
 #include "cpu.h"
 #include "mpu.h"
@@ -33,6 +34,14 @@
 int main(void)
 {
     uint32_t buf[JMPBUF_SIZE];
+
+    /* The RAM must still allow the exclusive accesses of the atomics. Use the
+     * middle of it, as it can start with the TCM of the Cortex-M7, where they
+     * always work */
+    atomic_uint *counter = (atomic_uint *)(CPU_RAM_BASE + CPU_RAM_SIZE / 2);
+    atomic_init(counter, 0);
+    atomic_fetch_add(counter, 1);
+    printf("Atomic counter in RAM = %u\n", atomic_load(counter));
 
     /* Fill the buffer with invalid instructions */
     for (unsigned i = 0; i < JMPBUF_SIZE; i++) {

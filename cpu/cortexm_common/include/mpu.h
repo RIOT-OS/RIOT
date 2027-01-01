@@ -92,7 +92,7 @@ enum {
  * @param[in]   tex     Type Extension Field
  * @param[in]   c       Cacheable bit
  * @param[in]   b       Bufferable bit
- * @param[in]   s       Sub-Region Disable (SRD) field
+ * @param[in]   s       Shareable bit
  * @param[in]   size    region size code, e.g. MPU_SIZE_32B
  *
  * @return combined region attribute word
