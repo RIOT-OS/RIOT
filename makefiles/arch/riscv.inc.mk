@@ -21,6 +21,12 @@ _TRIPLES_TO_TEST := \
     riscv64-unknown-elf \
     riscv64-elf
 
+# A Nix shell keeps the PATH of the host, which may have a toolchain with a more
+# correct triple installed. Test for the toolchain of the Nix shell first.
+ifeq (1,$(INSIDE_NIX))
+  _TRIPLES_TO_TEST := riscv-none-elf $(_TRIPLES_TO_TEST)
+endif
+
 # Do not test at run time if building with docker: The host may have no
 # RISC-V toolchain installed or a different one
 ifeq (1,$(BUILD_IN_DOCKER))

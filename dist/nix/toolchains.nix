@@ -76,11 +76,11 @@ in
   # that riotdocker pins.
   riscv = stdenv.mkDerivation rec {
     pname = "xpack-riscv-none-elf-gcc";
-    version = "13.2.0-2";
+    version = "15.2.0-1";
 
     src = fetchurl {
       url = "https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/download/v${version}/xpack-riscv-none-elf-gcc-${version}-linux-x64.tar.gz";
-      hash = "sha256-UlRa+5ACAPv2X+BffOcJC4pCxkCR9PXUPK5rto6iQ0o=";
+      hash = "sha256-qqqAYMkUhRo+XuG6gsw9b4CXL5BjigXG6COjdVejN1g=";
     };
 
     nativeBuildInputs = [
