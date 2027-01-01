@@ -447,12 +447,21 @@ static inline size_t _compose_oro_opt(dhcpv6_opt_oro_t *oro, uint16_t *opts,
 }
 
 static inline size_t _compose_ia_pd_opt(dhcpv6_opt_ia_pd_t *ia_pd,
-                                        const pfx_lease_t *lease)
+                                        const pfx_lease_t *lease,
+                                        uint8_t type)
 {
     uint16_t len = 12;
+    /* A SOLICIT only carries the wanted prefix length as a hint. All other
+     * messages carry the prefix that was advertised or delegated by the
+     * server, if there is one. A prefix-length hint with an unspecified
+     * prefix must not be sent in those messages: servers may check the prefix
+     * against the link, e.g. odhcpd as of 2019-01-30@edc5fb0 at the latest
+     * answers such a REQUEST with NotOnLink. */
+    bool hint_only = (type == DHCPV6_SOLICIT);
+    bool has_pfx = !ipv6_addr_is_unspecified(&lease->pfx);
 
-    /* add IA Prefix Option if length was given*/
-    if (lease->pfx_len != 0) {
+    /* add IA Prefix Option if length was given */
+    if ((lease->pfx_len != 0) && (hint_only || has_pfx)) {
         dhcpv6_opt_iapfx_t *iapfx = (dhcpv6_opt_iapfx_t *)ia_pd->opts;
         uint16_t iapfx_len = 25;
 
@@ -462,6 +471,9 @@ static inline size_t _compose_ia_pd_opt(dhcpv6_opt_ia_pd_t *ia_pd,
         iapfx->type = byteorder_htons(DHCPV6_OPT_IAPFX);
         iapfx->len = byteorder_htons(iapfx_len);
         iapfx->pfx_len = lease->pfx_len;
+        if (!hint_only) {
+            memcpy(&iapfx->pfx, &lease->pfx, sizeof(iapfx->pfx));
+        }
 
         len += iapfx_len + sizeof(dhcpv6_opt_t);
     }
@@ -518,7 +530,8 @@ static inline size_t _add_ia_na(uint8_t *buf, size_t len_max)
     return msg_len;
 }
 
-static inline size_t _add_ia_pd_from_config(uint8_t *buf, size_t len_max)
+static inline size_t _add_ia_pd_from_config(uint8_t *buf, size_t len_max,
+                                            uint8_t type)
 {
     if (!IS_USED(MODULE_DHCPV6_CLIENT_IA_PD)) {
         return 0;
@@ -535,7 +548,7 @@ static inline size_t _add_ia_pd_from_config(uint8_t *buf, size_t len_max)
 
         /* add Identity Association for Prefix Delegation Option */
         dhcpv6_opt_ia_pd_t *ia_pd = (dhcpv6_opt_ia_pd_t *)(&buf[msg_len]);
-        msg_len += _compose_ia_pd_opt(ia_pd, lease);
+        msg_len += _compose_ia_pd_opt(ia_pd, lease, type);
     }
 
     if (msg_len > len_max) {
@@ -840,11 +853,16 @@ static void _parse_advertise(uint8_t *adv, size_t len)
                     size_t ia_pd_len = byteorder_ntohs(ia_pd->len) -
                                        (sizeof(dhcpv6_opt_ia_pd_t) - sizeof(dhcpv6_opt_t));
                     size_t ia_pd_orig_len = ia_pd_len;
+                    pfx_lease_t *lease = &pfx_leases[i];
+                    bool pfx_found = false;
 
-                    if (pfx_leases[i].parent.ia_id.id != ia_id) {
+                    if (lease->parent.ia_id.id != ia_id) {
                         continue;
                     }
-                    /* check for status */
+                    /* forget the prefix of an earlier ADVERTISE or lease, the
+                     * REQUEST must only ask for a prefix this server offers */
+                    memset(&lease->pfx, 0, sizeof(lease->pfx));
+                    /* check for status and advertised prefix */
                     for (dhcpv6_opt_t *ia_pd_opt = (dhcpv6_opt_t *)(ia_pd + 1);
                          ia_pd_len > 0;
                          ia_pd_len -= _opt_len(ia_pd_opt),
@@ -858,6 +876,25 @@ static void _parse_advertise(uint8_t *adv, size_t len)
                             case DHCPV6_OPT_STATUS: {
                                 if (!_check_status_opt((dhcpv6_opt_status_t *)ia_pd_opt)) {
                                     continue;
+                                }
+                                break;
+                            }
+                            case DHCPV6_OPT_IAPFX: {
+                                dhcpv6_opt_iapfx_t *iapfx = (dhcpv6_opt_iapfx_t *)ia_pd_opt;
+
+                                /* remember the first advertised prefix, so
+                                 * that the REQUEST asks for it instead of
+                                 * repeating the prefix-length hint */
+                                if (!pfx_found &&
+                                    (ia_pd_len >= sizeof(dhcpv6_opt_iapfx_t)) &&
+                                    (_opt_len(ia_pd_opt) >= sizeof(dhcpv6_opt_iapfx_t)) &&
+                                    (iapfx->pfx_len > 0) &&
+                                    (iapfx->pfx_len <= IPV6_ADDR_BIT_LEN) &&
+                                    (byteorder_ntohl(iapfx->valid) > 0)) {
+                                    lease->pfx_len = iapfx->pfx_len;
+                                    ipv6_addr_init_prefix(&lease->pfx, &iapfx->pfx,
+                                                          iapfx->pfx_len);
+                                    pfx_found = true;
                                 }
                                 break;
                             }
@@ -1199,7 +1236,8 @@ static size_t _compose_message(dhcpv6_msg_t *msg, uint8_t type, bool reconfigure
     }
 
     msg_len += _add_ia_na(&send_buf[msg_len], sizeof(send_buf) - msg_len);
-    msg_len += _add_ia_pd_from_config(&send_buf[msg_len], sizeof(send_buf) - msg_len);
+    msg_len += _add_ia_pd_from_config(&send_buf[msg_len], sizeof(send_buf) - msg_len,
+                                      type);
 
     return msg_len;
 }
