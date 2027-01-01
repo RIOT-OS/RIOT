@@ -1839,6 +1839,35 @@ def testfunc(child):
             ],
             "Non-initial Fragment header with illegal NHC after fragment header",
         ),
+        (
+            [   # IPHC dispatch, all possible fields elided, except
+                #   NH: IPv6,
+                #   full source and destination addresses carried inline
+                0b01111011, 0b00000000,
+                41,                     # Next Header: 41 (IPv6)
+                # in-line source address
+                0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
+                0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
+                # in-line destination address
+                0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22,
+                0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22,
+                0xaa,                   # only one byte of inner IPv6 header
+            ],
+            [
+                "PKTDUMP: data received:",
+                "IPHC dispatch",
+                "NH: inline",
+                "Stateless source address compression: 128 bits inline",
+                "Stateless destination address compression: 128 bits inline",
+                "00000000  29  11  11  11  11  11  11  11  "
+                "11  11  11  11  11  11  11  11",
+                "00000010  11  22  22  22  22  22  22  22  "
+                "22  22  22  22  22  22  22  22",
+                "00000020  22  AA",
+                "No IPv6 packets received (queue capacity: 4)",
+            ],
+            "Truncated inner IPv6 header",
+        ),
     ]:
         print(f"\033[1;34m=== Testing {name} ===\033[00m")
         inject(child, byts)
