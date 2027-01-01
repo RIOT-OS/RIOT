@@ -70,6 +70,17 @@ static icmpv6_hdr_t *icmpv6 = (icmpv6_hdr_t *)&_buffer[sizeof(ipv6_hdr_t)];
 
 static inline size_t ceil8(size_t size);
 
+static unsigned _pio_cb_calls;
+
+void gnrc_ipv6_nib_rtr_adv_pio_cb(gnrc_netif_t *netif, const ndp_opt_pi_t *pio,
+                                  const ipv6_addr_t *src)
+{
+    (void)netif;
+    (void)pio;
+    (void)src;
+    _pio_cb_calls++;
+}
+
 static void _set_up(void)
 {
     _common_set_up();
@@ -80,6 +91,7 @@ static void _set_up(void)
     gnrc_netif_ipv6_addr_remove_internal(_mock_netif, &_loc_gb);
     gnrc_netif_release(_mock_netif);
     memset(_buffer, 0, sizeof(_buffer));
+    _pio_cb_calls = 0;
     gnrc_pktbuf_init();
     /* remove messages */
     while (msg_avail()) {
@@ -1124,6 +1136,28 @@ static void test_handle_pkt__rtr_adv__invalid_opt_len(void)
     TEST_ASSERT_EQUAL_INT(0, msg_avail());
 }
 
+static void test_handle_pkt__rtr_adv__invalid_pio_len(void)
+{
+    gnrc_ipv6_nib_pl_t prefix;
+    void *state = NULL;
+    size_t icmpv6_len = _set_rtr_adv(&_rem_ll,
+                                     NDP_HOP_LIMIT, 0U, true, 0U,
+                                     _REACH_TIME, _RTR_LTIME,
+                                     NULL, 0U, 0U, &_loc_gb, _LOC_GB_PFX_LEN,
+                                     NDP_OPT_PI_FLAGS_L | NDP_OPT_PI_FLAGS_A,
+                                     _PIO_PFX_LTIME, _PIO_PFX_LTIME);
+    ndp_opt_pi_t *pio = (ndp_opt_pi_t *)((ndp_rtr_adv_t *)icmpv6 + 1);
+
+    /* truncate the PIO, the last option, to 8 bytes */
+    pio->len = 1U;
+    icmpv6_len -= sizeof(ndp_opt_pi_t) - 8U;
+
+    gnrc_ipv6_nib_handle_pkt(_mock_netif, ipv6, icmpv6, icmpv6_len);
+    TEST_ASSERT_MESSAGE(!gnrc_ipv6_nib_pl_iter(0, &state, &prefix),
+                        "There is an unexpected prefix list entry");
+    TEST_ASSERT_EQUAL_INT(0, _pio_cb_calls);
+}
+
 static void test_handle_pkt__rtr_adv__options_success(bool sl2ao, bool mtuo, bool pio,
                                                       uint8_t pio_flags, unsigned exp_addr_count,
                                                       _netif_exp_t exp_netif);
@@ -1194,6 +1228,7 @@ static void test_handle_pkt__rtr_adv__success(uint8_t rtr_adv_flags,
     _get_netif_exp(_mock_netif, &exp_netif);
     TEST_ASSERT(gnrc_netif_ipv6_addr_idx(_mock_netif, &_loc_gb) < 0);
     gnrc_ipv6_nib_handle_pkt(_mock_netif, ipv6, icmpv6, icmpv6_len);
+    TEST_ASSERT_EQUAL_INT((pio) ? 1 : 0, _pio_cb_calls);
     if (set_rtr_adv_fields) {
         while (gnrc_ipv6_nib_ft_iter(NULL, 0, &state, &route)) {
             /* is default route */
@@ -1562,6 +1597,7 @@ static Test *tests_gnrc_ipv6_nib(void)
         new_TestFixture(test_handle_pkt__rtr_adv__invalid_code),
         new_TestFixture(test_handle_pkt__rtr_adv__invalid_icmpv6_len),
         new_TestFixture(test_handle_pkt__rtr_adv__invalid_opt_len),
+        new_TestFixture(test_handle_pkt__rtr_adv__invalid_pio_len),
         new_TestFixture(test_handle_pkt__rtr_adv__success_all_zero),
         new_TestFixture(test_handle_pkt__rtr_adv__success_no_flags_no_opt),
         new_TestFixture(test_handle_pkt__rtr_adv__success_no_opt),

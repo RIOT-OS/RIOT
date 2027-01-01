@@ -2,6 +2,7 @@ include ../Makefile.net_common
 
 USEMODULE += gnrc_ipv6
 USEMODULE += gnrc_ipv6_nib
+USEMODULE += gnrc_ipv6_nib_rtr_adv_pio_cb
 USEMODULE += gnrc_netif
 USEMODULE += embunit
 USEMODULE += netdev_eth
