@@ -71,6 +71,13 @@ groups:
   - title: CPU Capabilities
     help: These correspond to features/capabilities provided by certain CPUs
     groups:
+    - title: Multi-Core Features
+      help: These features are only available on CPUs with multiple cores
+      features:
+      - name: cpu_smp
+        help: The CPU has multiple cores and supports scheduling threads on
+              all of them (symmetric multiprocessing) via the `core_smp`
+              module.
     - title: Cortex M Specific Features
       help: These features are only available on (some) ARM Cortex M MCUs
       features:

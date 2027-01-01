@@ -106,6 +106,26 @@ extern "C" {
 #endif
 /** @} */
 
+/* MARK: - Multi-core support */
+/**
+ * @name Multi-core support
+ * @{
+ */
+/**
+ * @brief Maximum number of emulated CPU cores (module `core_smp`)
+ */
+#define CPU_CORE_NUMOF_MAX                    (8)
+
+/**
+ * @brief Number of emulated CPU cores used by default
+ *
+ * Override with e.g. `CFLAGS += -DCONFIG_CORE_SMP_NUMOF=4`.
+ */
+#if !defined(CONFIG_CORE_SMP_NUMOF) || defined(DOXYGEN)
+#  define CONFIG_CORE_SMP_NUMOF               (2)
+#endif
+/** @} */
+
 /* MARK: - Networking constants */
 /**
  * @name Networking constants

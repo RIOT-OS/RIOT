@@ -17,6 +17,7 @@
 
 #include <stdint.h>
 
+#include "modules.h"
 #include "vectors_cortexm.h"
 
 void dummy_handler(void) {
@@ -56,7 +57,11 @@ WEAK_DEFAULT void isr_swi3(void);
 WEAK_DEFAULT void isr_swi4(void);
 WEAK_DEFAULT void isr_swi5(void);
 
-ISR_VECTOR(1) const isr_t vector_cpu[CPU_IRQ_NUMOF] = {
+/* With core_smp, the hardware vector table of smp.c calls these handlers */
+#if !IS_USED(MODULE_CORE_SMP)
+ISR_VECTOR(1)
+#endif
+const isr_t vector_cpu[CPU_IRQ_NUMOF] = {
     isr_timer0,
     isr_timer1,
     isr_timer2,

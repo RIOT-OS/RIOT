@@ -46,7 +46,18 @@
 extern int main(void);
 
 static char main_stack[THREAD_STACKSIZE_MAIN];
+#if IS_USED(MODULE_CORE_SMP)
+#  include "sched.h"
+#  include "smp.h"
+
+/* one idle thread per core, idle_stack is the one of core 0 */
+static char idle_stacks[SMP_CORE_NUMOF][THREAD_STACKSIZE_IDLE];
+#  define idle_stack    (idle_stacks[0])
+static const char *const idle_names[] = { "idle", "idle1", "idle2", "idle3",
+                                          "idle4", "idle5", "idle6", "idle7" };
+#else
 static char idle_stack[THREAD_STACKSIZE_IDLE];
+#endif
 
 static void *main_trampoline(void *arg)
 {
@@ -113,20 +124,50 @@ void kernel_init(void)
 
     irq_disable();
 
+#if IS_USED(MODULE_CORE_SMP)
+    sched_cores_online = 1;
+
+    for (unsigned core = 0; core < SMP_CORE_NUMOF; core++) {
+        kernel_pid_t pid = thread_create(idle_stacks[core], sizeof(idle_stacks[core]),
+                                         THREAD_PRIORITY_IDLE,
+                                         THREAD_CREATE_WOUT_YIELD,
+                                         idle_thread, NULL, idle_names[core]);
+        sched_set_core_mask(thread_get(pid), 1U << core);
+    }
+#else
     if (IS_USED(MODULE_CORE_IDLE_THREAD)) {
         thread_create(idle_stack, sizeof(idle_stack),
                       THREAD_PRIORITY_IDLE,
                       THREAD_CREATE_WOUT_YIELD,
                       idle_thread, NULL, "idle");
     }
+#endif
 
     thread_create(main_stack, sizeof(main_stack),
                   THREAD_PRIORITY_MAIN,
                   THREAD_CREATE_WOUT_YIELD,
                   main_trampoline, NULL, "main");
 
+#if IS_USED(MODULE_CORE_SMP)
+    for (unsigned core = 1; core < SMP_CORE_NUMOF; core++) {
+        smp_arch_core_start(core);
+    }
+#endif
+
     cpu_switch_context_exit();
 }
+
+#if IS_USED(MODULE_CORE_SMP)
+void kernel_init_secondary(unsigned core)
+{
+    /* waits until core 0 has started its first thread */
+    irq_disable();
+
+    sched_cores_online |= 1U << core;
+
+    cpu_switch_context_exit();
+}
+#endif
 
 void early_init(void)
 {

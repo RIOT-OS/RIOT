@@ -17,6 +17,7 @@
 #include <stdint.h>
 
 #include "cpu_conf.h"
+#include "modules.h"
 #include "panic.h"
 
 #ifdef RP2350_USE_RISCV
@@ -93,8 +94,9 @@ WEAK_DEFAULT void isr_spareirq_5(void);
 /** CPU specific interrupt vector table
  * @see 3.2 Interrupts and IRQn_Type in RP2350.h
  */
-#ifdef RP2350_USE_ARM
-/* Cortex-M does some macro magic, RISC-V does not */
+#if defined(RP2350_USE_ARM) && !IS_USED(MODULE_CORE_SMP)
+/* Cortex-M does some macro magic, RISC-V does not. With core_smp, the
+ * hardware vector table of cpu/rp2350_arm/smp.c calls these handlers. */
 ISR_VECTOR(1)
 #endif
 const void* vector_cpu[CPU_IRQ_NUMOF] = {

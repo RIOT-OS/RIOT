@@ -94,6 +94,7 @@
 #include "thread.h"
 #include "irq.h"
 #include "cpu.h"
+#include "smp.h"
 
 #define ENABLE_DEBUG 0
 #include "debug.h"
@@ -299,8 +300,18 @@ void NORETURN cpu_switch_context_exit(void)
     __set_CONTROL(__get_CONTROL() & (~(CONTROL_FPCA_Msk)));
 #endif
 
+#if IS_USED(MODULE_CORE_SMP)
+    /* The stack of an exiting thread may be reused by another core as soon
+     * as the big kernel lock is released. Keep holding it and only enable the
+     * interrupts of this core to make sure the PENDSV interrupt is reachable.
+     * isr_pendsv releases the lock once this stack is no longer in use. */
+    irq_local_disable();
+    smp_bkl_acquire();
+    irq_local_enable();
+#else
     /* enable IRQs to make sure the PENDSV interrupt is reachable */
     irq_enable();
+#endif
 
     thread_yield_higher();
 
@@ -314,7 +325,166 @@ static void* __attribute__((used)) _get_new_stacksize(unsigned int *args) {
 }
 #endif
 
+#if IS_USED(MODULE_CORE_SMP)
+/**
+ * @brief   Called by isr_pendsv before scheduling on a multi-core system
+ *
+ * Disables the interrupts of this core and acquires the big kernel lock. It
+ * may already be held, if handed over by @ref cpu_switch_context_exit.
+ *
+ * @return  the thread active on this core, NULL if none
+ */
+static thread_t *__attribute__((used)) _smp_pendsv_enter(void)
+{
+    irq_local_disable();
+    smp_bkl_acquire();
+    return thread_get_active();
+}
+
+/**
+ * @brief   Called by isr_pendsv after scheduling on a multi-core system
+ *
+ * The context of the previous thread has been saved at this point, so other
+ * cores may pick it up.
+ */
+static void __attribute__((used)) _smp_pendsv_exit(void)
+{
+    smp_bkl_release(true);
+    irq_local_enable();
+}
+
+/* The isr_pendsv variants for core_smp are the same as the ones below,
+ * except that the big kernel lock is held from sched_run() until the context
+ * of the previous thread has been saved. Until then, another core must not
+ * resume it. */
 #if CPU_CORE_CORTEXM_FULL_THUMB
+void __attribute__((naked)) __attribute__((used)) isr_pendsv(void) {
+    __asm__ volatile (
+    ".thumb_func                      \n"
+    ".syntax unified                  \n"
+
+    "push   {r4, lr}                  \n" /* push r4 and exception return code */
+    "bl     _smp_pendsv_enter         \n" /* lock, r0 = active thread of core */
+    "mov    r4, r0                    \n" /* r4 = previous thread */
+    "bl     sched_run                 \n" /* perform scheduling */
+
+    "cmp    r0, r4                    \n" /* if r0 == r4: (new thread == old
+                                               thread, no switch required) */
+    "bne    1f                        \n"
+    "bl     _smp_pendsv_exit          \n" /* unlock */
+    "pop    {r4, pc}                  \n" /* Pop exception to pc to return */
+
+    "1:                               \n"
+    "mov    r1, r4                    \n" /* r1 = previous thread */
+    "pop    {r4, lr}                  \n" /* Pop exception from the exception stack */
+
+    "cbz    r1, 2f                    \n" /* skip saving if r1 == NULL */
+
+    "mrs    r2, psp                   \n" /* get stack pointer from user mode */
+#ifdef MODULE_CORTEXM_FPU
+    "tst    lr, #0x10                 \n"
+    "it     eq                        \n"
+    "vstmdbeq r2!, {s16-s31}          \n" /* save FPU registers if FPU is used */
+#endif
+    "stmdb  r2!,{r4-r11,lr}           \n" /* save regs, including lr */
+    "str    r2, [r1]                  \n" /* write r2 to thread->sp */
+
+    /* previous thread context is now saved, r4-r11 and lr are free, as they
+     * are loaded from the new thread below */
+    "2:                               \n"
+    "mov    r4, r0                    \n" /* r4 = new thread */
+#ifdef MODULE_CORTEXM_STACK_LIMIT
+    "bl     _get_new_stacksize        \n" /* Get the new lower limit stack in R0 */
+    "msr    psplim, r0                \n" /* Set the PSP lower limit stack */
+#endif
+    "bl     _smp_pendsv_exit          \n" /* unlock */
+    "ldr    r0, [r4]                  \n" /* load tcb->sp to register 0 */
+    "ldmia  r0!, {r4-r11,lr}          \n" /* restore other registers, including lr */
+#ifdef MODULE_CORTEXM_FPU
+    "tst    lr, #0x10                 \n"
+    "it     eq                        \n"
+    "vldmiaeq r0!, {s16-s31}          \n" /* load FPU registers if saved */
+#endif
+    "msr    psp, r0                   \n" /* restore user mode SP to PSP reg */
+    "bx     lr                        \n" /* load exception return value to PC,
+                                           * causes end of exception*/
+     :
+     :
+     :
+    );
+}
+#else /* CPU_CORE_CORTEXM_FULL_THUMB */
+void __attribute__((naked)) __attribute__((used)) isr_pendsv(void) {
+    __asm__ volatile (
+    ".thumb_func                      \n"
+    ".syntax unified                  \n"
+
+    "push   {r4,lr}                   \n" /* push r4 and exception return code */
+    "bl     _smp_pendsv_enter         \n" /* lock, r0 = active thread of core */
+    "mov    r4, r0                    \n" /* r4 = previous thread */
+    "bl     sched_run                 \n" /* perform scheduling */
+
+    "cmp    r0, r4                    \n" /* if r0 == previous_thread: */
+    "bne    1f                        \n"
+    "bl     _smp_pendsv_exit          \n" /*   unlock */
+    "pop    {r4,pc}                   \n" /*   Pop exception return to PC */
+
+    "1:                               \n" /* Otherwise continue the ctx switch */
+    "pop    {r1,r2}                   \n" /* Pop LR from the exception stack */
+                                          /* r1 contains r4 from the thread */
+    "push   {r0}                      \n" /* park the new thread on the MSP */
+    "mov    lr, r2                    \n" /* Store LR in lr */
+    "mov    r12, sp                   \n" /* remember the exception SP in r12 */
+    "cmp    r4, #0                    \n" /* Test if previous thread == NULL */
+    "beq    2f                        \n" /* skip saving if so */
+
+    "mrs    r0, psp                   \n" /* get stack pointer from user mode */
+    "mov    sp, r0                    \n" /* set user mode SP as active SP */
+
+    /* Calculate the expected stack offset beforehand so that we don't have to
+     * store the old SP from here on, saves a register we don't have */
+    "subs   r0, #36                   \n" /* Move saved SP with 9 words */
+    "str    r0, [r4]                  \n" /* And store */
+    "mov    r4, r1                    \n" /* restore r4 content */
+
+    /* we can not push high registers directly, so we move R11-R8 into
+     * R4-R0, as these are already saved */
+    "mov    r0, r8                    \n" /* move R11-R8 into R3-R0 */
+    "mov    r1, r9                    \n"
+    "mov    r2, r10                   \n"
+    "mov    r3, r11                   \n"
+    "push   {r0-r7,lr}                \n" /* now push them onto the stack */
+    /* SP should match the expected SP calculated above from here on */
+
+    /* previous thread context is now saved, r4-r11 are free, as they are
+     * loaded from the new thread below */
+    "2:                               \n"
+    "mov    sp, r12                   \n" /* back to the exception stack */
+    "pop    {r4}                      \n" /* r4 = new thread */
+    "bl     _smp_pendsv_exit          \n" /* unlock */
+    "mov    r12, sp                   \n" /* remember the exception SP in r12 */
+
+    "ldr    r0, [r4]                  \n" /* load tcb-sp to R0 */
+    "mov    sp, r0                    \n" /* make user mode SP active SP */
+    "pop    {r0-r7}                   \n" /* get R11-R8 and R7-R4 from stack */
+    "mov    r8, r0                    \n" /* move R11-R8 to correct registers */
+    "mov    r9, r1                    \n"
+    "mov    r10, r2                   \n"
+    "mov    r11, r3                   \n"
+    "pop    {r0}                      \n" /* restore LR from stack */
+    /* restore the application mode stack pointer PSP */
+    "mov    r1, sp                    \n" /* restore the user mode SP */
+    "msr    psp, r1                   \n" /* for this write it to the PSP reg */
+    "mov    sp, r12                   \n" /* and get the parked MSR SP back */
+    "bx     r0                        \n" /* load exception return value to PC,
+                                           * causes end of exception*/
+     :
+     :
+     :
+    );
+}
+#endif /* CPU_CORE_CORTEXM_FULL_THUMB */
+#elif CPU_CORE_CORTEXM_FULL_THUMB
 void __attribute__((naked)) __attribute__((used)) isr_pendsv(void) {
     __asm__ volatile (
     /* PendSV handler entry point */

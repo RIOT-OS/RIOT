@@ -38,12 +38,6 @@ extern "C" {
 #endif
 
 /**
- * The stack used by core 1
- * @note Size is defined by THREAD_STACKSIZE_SECOND_CORE
- */
-static volatile uint8_t core_1_stack[THREAD_STACKSIZE_SECOND_CORE];
-
-/**
  * The function signature used for any function passed onto
  * core 1
  */
@@ -55,6 +49,19 @@ typedef void *(*core_1_fn_t)(void *arg);
 void core1_reset(void);
 
 /**
+ * @brief   Reset core 1 and let it execute @p entry
+ *
+ * Core 1 starts in privileged thread mode, using the main stack pointer and
+ * the vector table of core 0. It must initialize its core specific hardware
+ * (e.g. NVIC) itself.
+ *
+ * @param[in]   entry       function to execute on core 1, must not return
+ * @param[in]   stack_top   initial main stack pointer of core 1, the end of
+ *                          its stack, aligned to 8 bytes
+ */
+void core1_launch(void (*entry)(void), void *stack_top);
+
+/**
  * @brief Init Core 1
  * @param function The function to be loaded onto Core 1
  * @param arg The argument to pass onto the the function (NULL if none)
@@ -63,8 +70,7 @@ void core1_init(core_1_fn_t function, void *arg);
 
 /**
  * @brief This is the internal trampoline setting everything up
- *  before the entry function gets executed, it retrieves the required
- *  data from the stack and then jumps to the designated function
+ *  before the entry function passed to @ref core1_init gets executed
  */
 void _core1_trampoline(void);
 

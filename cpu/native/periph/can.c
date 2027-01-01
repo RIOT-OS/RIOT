@@ -132,7 +132,7 @@ static void _callback_can_sigio(int sockfd, void *arg)
 
     native_async_read_continue(sockfd);
 
-    if (sched_context_switch_request) {
+    if (sched_context_switch_requested()) {
         thread_yield_higher();
     }
 }
