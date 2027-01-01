@@ -38,24 +38,6 @@ except AttributeError:
     sys.exit(1)
 
 
-# import twisted if available, define dummy classes otherwise
-try:
-    from twisted.internet import reactor
-    from twisted.internet.protocol import Protocol, \
-        ReconnectingClientFactory
-except ImportError:
-    logging.getLogger("").warning("Twisted not available, please install "
-                                  "it if you want to use pyterm's JSON "
-                                  "capabilities")
-
-    class Protocol():
-        def __init__(self):
-            pass
-
-    class ReconnectingClientFactory():
-        def __init__(self):
-            pass
-
 # set some default options
 defaulthostname = platform.node()
 
@@ -160,7 +142,6 @@ class SerCmd(cmd.Cmd):
         self.triggers = dict()
         self.filters = []
         self.ignores = []
-        self.json_regs = dict()
         self.init_cmd = []
         self.load_config()
         if not hasattr(self, "fmt_str") or self.fmt_str is None:
@@ -367,13 +348,6 @@ class SerCmd(cmd.Cmd):
         self.logger.info("Exiting Pyterm")
         # save history file
         readline.write_history_file()
-        # shut down twisted if running
-        try:
-            if reactor.running:
-                reactor.callFromThread(reactor.stop)
-        except NameError:
-            pass
-
         if self.tcp_serial:
             self.ser.close()
         # When a subprocess has been spawned, we want to send a SIGINT to all
@@ -402,12 +376,6 @@ class SerCmd(cmd.Cmd):
             for trigger in self.triggers:
                 self.config.set("triggers", trigger.pattern,
                                 self.triggers[trigger])
-        if len(self.json_regs):
-            if not self.config.has_section("json_regs"):
-                self.config.add_section("json_regs")
-            for j in self.json_regs:
-                self.config.set("json_regs", j,
-                                self.json_regs[j].pattern)
         if len(self.filters):
             if not self.config.has_section("filters"):
                 self.config.add_section("filters")
@@ -513,16 +481,6 @@ class SerCmd(cmd.Cmd):
                 return
         sys.stderr.write("Filter for %s not found\n" % line.strip())
 
-    def do_PYTERM_json(self, line):
-        """Pyterm command: Transfer lines matching this Regex as JSON object."""
-        self.json_regs[line.split(' ')[0].strip()] =\
-            re.compile(line.partition(' ')[2].strip())
-
-    def do_PYTERM_unjson(self, line):
-        """Pyterm command: Remove a JSON filter."""
-        if not self.aliases.pop(line, None):
-            sys.stderr.write("JSON regex with ID %s not found" % line)
-
     def do_PYTERM_init(self, line):
         """
         Pyterm command: add a startup command.
@@ -562,11 +520,6 @@ class SerCmd(cmd.Cmd):
                 for opt in self.config.options(sec):
                     self.ignores.append(
                         re.compile(self.config.get(sec, opt)))
-            if sec == "json_regs":
-                for opt in self.config.options(sec):
-                    self.logger.info("add json regex for %s"
-                                     % self.config.get(sec, opt))
-                    self.json_regs[opt] = re.compile(self.config.get(sec, opt))
             if sec == "aliases":
                 for opt in self.config.options(sec):
                     self.aliases[opt] = self.config.get(sec, opt)
@@ -610,33 +563,6 @@ class SerCmd(cmd.Cmd):
             m = trigger.search(line)
             if m:
                 self.onecmd(self.precmd(self.triggers[trigger]))
-
-        # ckecking if the line should be sent as JSON object to a tcp
-        # server
-        if (len(self.json_regs)) and self.factory and self.factory.myproto:
-            for j in self.json_regs:
-                m = self.json_regs[j].search(line)
-                if m:
-                    try:
-                        json_obj = '{"jid":%d, ' % int(j)
-                    except ValueError:
-                        sys.stderr.write("Invalid JID: %s\n" % j)
-                        break
-                    json_obj += '"raw":"%s", ' % line
-                    json_obj += '"date":%s, ' % int(time.time()*1000)
-                    for g in m.groupdict():
-                        try:
-                            json_obj += '"%s":%d, ' \
-                                        % (g, int(m.groupdict()[g]))
-                        except ValueError:
-                            json_obj += '"%s":"%s", ' \
-                                        % (g, m.groupdict()[g])
-
-                    # eliminate the superfluous last ", "
-                    json_obj = json_obj[:-2]
-
-                    json_obj += "}"
-                    self.factory.myproto.sendMessage(json_obj)
 
     def handle_line(self, line):
         """
@@ -767,50 +693,6 @@ class SerCmd(cmd.Cmd):
             nlreceived = c == '\n'
 
 
-class PytermProt(Protocol):
-    def __init__(self, factory):
-        self.factory = factory
-
-    def connectionMade(self):
-        print("writing to transport")
-        self.transport.write("hostname: %s\n" % (self.factory.shell.host))
-
-    def dataReceived(self, data):
-        sys.stdout.write(data)
-        if (data.strip() == "/exit"):
-            reactor.callLater(2, self.factory.shell.do_PYTERM_exit, data)
-        else:
-            self.factory.shell._write_char(data + "\n")
-
-    def sendMessage(self, msg):
-        self.transport.writeSomeData("%d#%s\n" % (len(msg), msg))
-
-
-class PytermClientFactory(ReconnectingClientFactory):
-
-    def __init__(self, shell=None):
-        self.myproto = None
-        self.shell = shell
-
-    def buildProtocol(self, addr):
-        print('Connected.')
-        self.resetDelay()
-        self.myproto = PytermProt(self)
-        return self.myproto
-
-    def clientConnectionLost(self, connector, reason):
-        if reactor.running:
-            print('Lost connection.  Reason:', reason)
-        ReconnectingClientFactory.clientConnectionLost(self, connector,
-                                                       reason)
-
-    def clientConnectionFailed(self, connector, reason):
-        print('Connection failed. Reason:', reason)
-        ReconnectingClientFactory.clientConnectionFailed(self,
-                                                         connector,
-                                                         reason)
-
-
 class fdsocket(socket.socket):
     def read(self, bufsize):
         return self.recv(bufsize)
@@ -878,11 +760,6 @@ if __name__ == "__main__":
     parser.add_argument("-np", "--noprefix",
                         action="store_true",
                         help="Disable format prefix, raw output")
-    parser.add_argument("-s", "--server",
-                        help="Connect via TCP to this server to send output "
-                        "as JSON")
-    parser.add_argument("-P", "--tcp_port", type=int,
-                        help="Port at the JSON server")
     parser.add_argument("-H", "--host",
                         help="Hostname of this maschine")
     parser.add_argument("-rn", "--run-name",
@@ -936,14 +813,6 @@ if __name__ == "__main__":
     myshell.prompt = ''
 
     try:
-        if args.server and args.tcp_port:
-            myfactory = PytermClientFactory(myshell)
-            reactor.connectTCP(args.server, args.tcp_port, myfactory)
-            myshell.factory = myfactory
-            reactor.callInThread(myshell.cmdloop, "Welcome to pyterm!\n"
-                                                  "Type '/exit' to exit.")
-            reactor.run()
-        else:
-            myshell.cmdloop("Welcome to pyterm!\nType '/exit' to exit.")
+        myshell.cmdloop("Welcome to pyterm!\nType '/exit' to exit.")
     except KeyboardInterrupt:
         myshell.do_PYTERM_exit(None)
