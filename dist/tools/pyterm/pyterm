@@ -360,49 +360,6 @@ class SerCmd(cmd.Cmd):
             self.ser.send_signal(SIGINT)
         return True
 
-    def do_PYTERM_save(self, line):
-        """Pyterm command: Save Pyterm configuration to file."""
-        if not self.config.has_section("general"):
-            self.config.add_section("general")
-        self.config.set("general", "port", self.port)
-        if len(self.aliases):
-            if not self.config.has_section("aliases"):
-                self.config.add_section("aliases")
-            for alias in self.aliases:
-                self.config.set("aliases", alias, self.aliases[alias])
-        if len(self.triggers):
-            if not self.config.has_section("triggers"):
-                self.config.add_section("triggers")
-            for trigger in self.triggers:
-                self.config.set("triggers", trigger.pattern,
-                                self.triggers[trigger])
-        if len(self.filters):
-            if not self.config.has_section("filters"):
-                self.config.add_section("filters")
-            i = 0
-            for r in self.filters:
-                self.config.set("filters", "filter%i" % i, r.pattern)
-                i += 1
-        if len(self.ignores):
-            if not self.config.has_section("ignores"):
-                self.config.add_section("ignores")
-            i = 0
-            for r in self.ignores:
-                self.config.set("ignores", "ignore%i" % i, r.pattern)
-                i += 1
-        if len(self.init_cmd):
-            if not self.config.has_section("init_cmd"):
-                self.config.add_section("init_cmd")
-            i = 0
-            for ic in self.init_cmd:
-                self.config.set("init_cmd", "init_cmd%i" % i, ic)
-                i += 1
-
-        with open(self.configdir + os.path.sep + self.configfile, 'wb')\
-                as config_fd:
-            self.config.write(config_fd)
-            self.logger.info("Config saved")
-
     def do_PYTERM_show_config(self, line):
         """Pyterm command: Show current configuration."""
         for key in self.__dict__:
@@ -480,14 +437,6 @@ class SerCmd(cmd.Cmd):
                 self.filters.remove(r)
                 return
         sys.stderr.write("Filter for %s not found\n" % line.strip())
-
-    def do_PYTERM_init(self, line):
-        """
-        Pyterm command: add a startup command.
-
-        This is only useful in addition with `/save`.
-        """
-        self.init_cmd.append(line.strip())
 
     def do_PYTERM_timer(self, line):
         """Pyterm command: schedule a timer."""
