@@ -21,7 +21,11 @@
 extern "C" {
 #endif
 
-// Empty, but makes linter happy
+/**
+ * @brief   Ticks that an alarm has to be ahead, measured with
+ *          tests/periph/rtt_min
+ */
+#define RTT_MIN_OFFSET      (1U)
 
 #ifdef __cplusplus
 }
