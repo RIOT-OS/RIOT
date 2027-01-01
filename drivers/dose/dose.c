@@ -20,14 +20,13 @@
 #include <string.h>
 
 #include "board.h"
-#include "dose.h"
-#include "random.h"
-#include "irq.h"
-#include "periph/timer.h"
-
 #include "checksum/crc16_ccitt.h"
+#include "dose.h"
+#include "irq.h"
 #include "net/eui_provider.h"
 #include "net/netdev/eth.h"
+#include "periph/timer.h"
+#include "random.h"
 #include "timex.h"
 
 #define ENABLE_DEBUG 0
@@ -450,12 +449,18 @@ static int _recv(netdev_t *dev, void *buf, size_t len, void *info)
 
 static uint8_t wait_for_state(dose_t *ctx, uint8_t state)
 {
+    uint8_t current_state;
+
     do {
         /* This mutex is unlocked by the state machine
          * after every state transition */
         mutex_lock(&ctx->state_mtx);
-    } while (state != DOSE_STATE_ANY && ctx->state != state);
-    return ctx->state;
+        unsigned irq_state = irq_disable();
+        current_state = ctx->state;
+        irq_restore(irq_state);
+    } while (state != DOSE_STATE_ANY && current_state != state);
+
+    return current_state;
 }
 
 static int send_octet(dose_t *ctx, uint8_t c)
@@ -542,13 +547,17 @@ static int _send(netdev_t *dev, const iolist_t *iolist)
     size_t pktlen;
     uint16_t crc;
 
+    unsigned irq_state = irq_disable();
+    uint8_t current_state = ctx->state;
+    irq_restore(irq_state);
+
     /* discard data when interface is in SLEEP mode */
-    if (ctx->state == DOSE_STATE_SLEEP) {
+    if (current_state == DOSE_STATE_SLEEP) {
         return -ENETDOWN;
     }
 
     /* sending data wakes the interface from STANDBY */
-    if (ctx->state == DOSE_STATE_STANDBY) {
+    if (current_state == DOSE_STATE_STANDBY) {
         _poweron(ctx);
     }
 
@@ -653,11 +662,20 @@ static int _get(netdev_t *dev, netopt_t opt, void *value, size_t max_len)
 
 static void _poweron(dose_t *ctx)
 {
+    unsigned irq_state = irq_disable();
+    uint8_t current_state = ctx->state;
+
     /* interface is already powered on - do nothing */
-    if (ctx->state != DOSE_STATE_STANDBY &&
-        ctx->state != DOSE_STATE_SLEEP) {
+    if (current_state != DOSE_STATE_STANDBY &&
+        current_state != DOSE_STATE_SLEEP) {
+        irq_restore(irq_state);
         return;
     }
+
+    /* Publish IDLE before the RX callback is armed. Otherwise a byte received
+     * during uart_poweron() is ignored while still in STANDBY or SLEEP. */
+    ctx->state = DOSE_STATE_IDLE;
+    irq_restore(irq_state);
 
     if (gpio_is_valid(ctx->standby_pin)) {
         gpio_clear(ctx->standby_pin);
@@ -665,31 +683,38 @@ static void _poweron(dose_t *ctx)
 
     uart_poweron(ctx->uart);
     _enable_sense(ctx);
-
-    ctx->state = DOSE_STATE_IDLE;
 }
 
 static void _poweroff(dose_t *ctx, dose_state_t sleep_state)
 {
-    /* interface is already powered off - do nothing */
-    if (ctx->state == DOSE_STATE_STANDBY ||
-        ctx->state == DOSE_STATE_SLEEP) {
+    while (1) {
+        unsigned irq_state = irq_disable();
+
+        /* interface is already powered off - do nothing */
+        if (ctx->state == DOSE_STATE_STANDBY ||
+            ctx->state == DOSE_STATE_SLEEP) {
+            irq_restore(irq_state);
+            return;
+        }
+
+        /* allow powering off without a state transition */
+        if (ctx->state != DOSE_STATE_IDLE) {
+            irq_restore(irq_state);
+            wait_for_state(ctx, DOSE_STATE_IDLE);
+            continue;
+        }
+
+        ctx->state = sleep_state;
+        irq_restore(irq_state);
+
+        if (gpio_is_valid(ctx->standby_pin)) {
+            gpio_set(ctx->standby_pin);
+        }
+
+        _disable_sense(ctx);
+        uart_poweroff(ctx->uart);
         return;
     }
-
-    /* allow powering off without a state transition */
-    if (ctx->state != DOSE_STATE_IDLE) {
-        wait_for_state(ctx, DOSE_STATE_IDLE);
-    }
-
-    if (gpio_is_valid(ctx->standby_pin)) {
-        gpio_set(ctx->standby_pin);
-    }
-
-    _disable_sense(ctx);
-    uart_poweroff(ctx->uart);
-
-    ctx->state = sleep_state;
 }
 
 static int _set_state(dose_t *ctx, netopt_state_t state)
