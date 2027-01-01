@@ -27,12 +27,6 @@ ifneq (,$(filter netdev_default,$(USEMODULE)))
   endif
 endif
 
-# compile the ILI9341 driver with the parallel interface (LCD_CAM)
-ifneq (,$(filter ili9341,$(USEMODULE)))
-  USEMODULE += lcd_parallel
-  USEMODULE += lcd_parallel_ll_mcu
-endif
-
 ifneq (,$(filter ws281x,$(USEMODULE)))
   USEMODULE += ws281x_esp32_sw
 endif

@@ -1,7 +1,7 @@
 PKG_NAME=esp32_sdk_lib_bt_esp32c6
 PKG_URL=https://github.com/espressif/esp32c6-bt-lib
-# version used by ESP-IDF v6.1.1
-PKG_VERSION=a00f2d0a19c54b9ca31358754fbb8b9a08cbb92c
+# This is a version in the v5.4 release branch
+PKG_VERSION=2c3b919de82278768a98f66c02c63a148026a613
 PKG_LICENSE=Apache-2.0
 
 include $(RIOTBASE)/pkg/pkg.mk

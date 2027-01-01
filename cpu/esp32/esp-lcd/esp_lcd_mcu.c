@@ -200,7 +200,7 @@ static void _lcd_ll_mcu_transfer(lcd_t *dev, bool cont)
         memcpy(_trans_bytes, _data_bytes, _idx_bytes);
         /* start DMA data transfer */
         _dma_transfer_in_progress = true;
-        esp_lcd_panel_io_tx_color(_i80_io_handle, _cmd, _trans_bytes, _idx_bytes);
+        esp_lcd_panel_io_tx_color(_i80_io_handle, _cmd, _data_bytes, _idx_bytes);
 
         /* It should only be possible to follow more data than
          * CONFIG_LCD_PANEL_IO_FORMAT_BUF_SIZE with the RAMWR command.

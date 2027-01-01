@@ -21,7 +21,7 @@
 
 #include "esp_common.h"
 #include "hal/dac_ll.h"
-#include "hal/dac_periph.h"
+#include "soc/dac_periph.h"
 
 #define ENABLE_DEBUG 0
 #include "debug.h"
@@ -61,22 +61,21 @@ void dac_set(dac_t line, uint16_t value)
 {
     assert(line < DAC_NUMOF);
     assert(_dac_channels[line] != DAC_CHANNEL_MAX);
-    dac_ll_pad_set_output_code(_dac_channels[line], value >> (16 - SOC_DAC_RESOLUTION));
+    dac_ll_update_output_value(_dac_channels[line], value >> (16 - SOC_DAC_RESOLUTION));
 }
 
 void dac_poweroff(dac_t line)
 {
     assert(line < DAC_NUMOF);
     assert(_dac_channels[line] != DAC_CHANNEL_MAX);
-    dac_ll_pad_power_down(_dac_channels[line]);
+    dac_ll_power_down(_dac_channels[line]);
 }
 
 void dac_poweron(dac_t line)
 {
     assert(line < DAC_NUMOF);
     assert(_dac_channels[line] != DAC_CHANNEL_MAX);
-    dac_ll_pad_set_data_source(_dac_channels[line], DAC_DATA_SOURCE_DIRECT);
-    dac_ll_pad_power_on(_dac_channels[line]);
+    dac_ll_power_on(_dac_channels[line]);
 }
 
 static bool _dac_conf_check(void)
