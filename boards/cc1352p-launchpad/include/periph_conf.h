@@ -36,6 +36,9 @@ extern "C" {
 * General purpose timers (GPT[0-3]) are configured consecutively and in order
 * (without gaps) starting from GPT0, i.e. if multiple timers are enabled.
 *
+* @warning The timer `CC26X2_CC13X2_RF_TIMER`, which by default is
+*          `TIMER_DEV(2)`, is used by the sub-GHz radio driver.
+*
 * @{
 */
 static const timer_conf_t timer_config[] = {

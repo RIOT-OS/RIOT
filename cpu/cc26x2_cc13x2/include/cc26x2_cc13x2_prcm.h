@@ -226,6 +226,7 @@ typedef struct {
  *          1h = RTC_UPD signal is toggling @16 kHz
  */
 #define AON_RTC_CTL_RTC_UPD_EN 0x00000002
+#define AON_RTC_CTL_RTC_UPD_EN_s 1 /**< RTC_UPD_EN shift */
 
 /** @ingroup cpu_specific_peripheral_memory_map
   * @{
@@ -349,6 +350,8 @@ typedef struct {
 #define PDSTAT1_CPU_ON      0x2
 #define PDSTAT1_RFC_ON      0x4
 #define PDSTAT1_VIMS_ON     0x8
+
+#define RFCCLKG_CLK_EN          0x1 /**< RFCCLKG: RF Core clock enable */
 
 #define GPIOCLKGR_CLK_EN        0x1
 #define I2CCLKGR_CLK_EN         0x1
