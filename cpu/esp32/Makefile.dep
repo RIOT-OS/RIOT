@@ -89,9 +89,6 @@ ifneq (,$(filter esp_hw_counter,$(USEMODULE)))
 endif
 
 ifneq (,$(filter esp_idf_nvs_flash,$(USEMODULE)))
-  # NVS flash uses MBed TLS for encryption
-  USEPKG += mbedtls
-  USEMODULE += mbedtls_contrib
   # add additional modules required by esp_idf_nvs_flash
   USEMODULE += esp_idf_spi_flash
   USEMODULE += pthread
