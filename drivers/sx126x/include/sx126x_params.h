@@ -68,6 +68,10 @@ extern "C" {
 #  define SX126X_PARAM_REGULATOR            SX126X_REG_MODE_DCDC
 #endif
 
+#ifndef SX126X_PARAM_GET_PA_CONFIG_CB
+#  define SX126X_PARAM_GET_PA_CONFIG_CB     sx126x_get_default_pa_cfg
+#endif
+
 #ifndef SX126X_PARAM_SET_RF_MODE_CB
 #  define SX126X_PARAM_SET_RF_MODE_CB       NULL
 #endif
@@ -166,18 +170,19 @@ extern "C" {
 #endif
 
 #ifndef SX126X_PARAMS
-#  define SX126X_PARAMS           { .spi = SX126X_PARAM_SPI,                      \
-                                    .nss_pin = SX126X_PARAM_SPI_NSS,              \
-                                    .reset_pin = SX126X_PARAM_RESET,              \
-                                    .busy_pin = SX126X_PARAM_BUSY,                \
-                                    .dio1_pin = SX126X_PARAM_DIO1,                \
-                                    .type     = SX126X_PARAM_TYPE,                \
-                                    .regulator = SX126X_PARAM_REGULATOR,          \
-                                    SX126X_SET_RF_MODE                            \
-                                    SX126X_TX_PA_MODE                             \
-                                    SX126X_DIO2_MODE                              \
-                                    SX126X_DIO3_MODE                              \
-                                    SX126X_DIO3_ARG                               \
+#  define SX126X_PARAMS           { .spi = SX126X_PARAM_SPI,                        \
+                                    .nss_pin = SX126X_PARAM_SPI_NSS,                \
+                                    .reset_pin = SX126X_PARAM_RESET,                \
+                                    .busy_pin = SX126X_PARAM_BUSY,                  \
+                                    .dio1_pin = SX126X_PARAM_DIO1,                  \
+                                    .type     = SX126X_PARAM_TYPE,                  \
+                                    .regulator = SX126X_PARAM_REGULATOR,            \
+                                    .get_pa_config = SX126X_PARAM_GET_PA_CONFIG_CB, \
+                                    SX126X_SET_RF_MODE                              \
+                                    SX126X_TX_PA_MODE                               \
+                                    SX126X_DIO2_MODE                                \
+                                    SX126X_DIO3_MODE                                \
+                                    SX126X_DIO3_ARG                                 \
                                    }
 #endif
 
