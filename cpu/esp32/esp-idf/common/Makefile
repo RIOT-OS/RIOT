@@ -5,13 +5,11 @@ ESP32_SDK_SRC = \
   components/bootloader_support/bootloader_flash/src/bootloader_flash_config_$(CPU_FAM).c \
   components/bootloader_support/bootloader_flash/src/bootloader_flash.c \
   components/bootloader_support/src/bootloader_common.c \
-  components/bootloader_support/src/bootloader_efuse.c \
   components/bootloader_support/src/bootloader_mem.c \
   components/bootloader_support/src/bootloader_random_$(CPU_FAM).c \
   components/esp_app_format/esp_app_desc.c \
   components/esp_driver_dma/src/esp_dma_utils.c \
   components/esp_driver_dma/src/gdma_link.c \
-  components/esp_hw_support/clk_ctrl_os.c \
   components/esp_hw_support/clk_utils.c \
   components/esp_hw_support/esp_clk.c \
   components/esp_hw_support/esp_gpio_reserve.c \
@@ -38,8 +36,6 @@ ESP32_SDK_SRC = \
   components/esp_mm/esp_cache_utils.c \
   components/esp_mm/esp_mmu_map.c \
   components/esp_mm/port/$(CPU_FAM)/ext_mem_layout.c \
-  components/esp_rom/patches/esp_rom_sys.c \
-  components/esp_rom/patches/esp_rom_serial_output.c \
   components/esp_system/esp_err.c \
   components/esp_system/port/cpu_start.c \
   components/esp_system/port/soc/$(CPU_FAM)/cache_err_int.c \
@@ -54,7 +50,6 @@ ESP32_SDK_SRC = \
   components/esp_hal_ana_conv/adc_hal_common.c \
   components/esp_hal_clock/$(CPU_FAM)/clk_tree_hal.c \
   components/hal/$(CPU_FAM)/efuse_hal.c \
-  components/esp_hal_uart/uart_hal.c \
   components/esp_hal_wdt/wdt_hal_iram.c \
   components/esp_libc/src/port/esp_time_impl.c \
   components/spi_flash/cache_utils.c \
@@ -149,11 +144,6 @@ ifneq (,$(filter periph_spi,$(USEMODULE)))
   ESP32_SDK_SRC += components/esp_hal_gpspi/$(CPU_FAM)/spi_periph.c
 endif
 
-# TODO separate module
-ifneq (,$(filter periph_uart,$(USEMODULE)))
-  ESP32_SDK_SRC += components/esp_hal_uart/$(CPU_FAM)/uart_periph.c
-endif
-
 ifneq (,$(filter xtensa%,$(TARGET_ARCH)))
   ESP32_SDK_SRC += components/esp_hal_gpio/$(CPU_FAM)/rtc_io_periph.c
   ESP32_SDK_SRC += components/esp_hal_security/mpu_hal.c
@@ -162,7 +152,6 @@ endif
 
 ifneq (,$(filter riscv%,$(TARGET_ARCH)))
   ESP32_SDK_SRC += components/riscv/interrupt.c
-  ESP32_SDK_SRC += components/riscv/interrupt_intc.c
   ESP32_SDK_SRC += components/riscv/rv_utils.c
   ESP32_SDK_ASMSRC += components/freertos/FreeRTOS-Kernel/portable/riscv/portasm.S
   ESP32_SDK_ASMSRC += components/riscv/vectors.S
@@ -184,13 +173,15 @@ else
   ESP32_SDK_SRC += components/esp_hw_support/port/$(CPU_FAM)/pmu_param.c
   ESP32_SDK_SRC += components/esp_hw_support/port/$(CPU_FAM)/pmu_sleep.c
   ESP32_SDK_SRC += components/esp_hw_support/sleep_retention.c
-  ESP32_SDK_SRC += components/esp_hw_support/sleep_system_peripheral.c
   ESP32_SDK_SRC += components/hal/$(CPU_FAM)/modem_clock_hal.c
   ESP32_SDK_SRC += components/esp_hal_pmu/$(CPU_FAM)/pmu_hal.c
   ESP32_SDK_SRC += components/esp_hal_gpio/$(CPU_FAM)/rtc_io_periph.c
 endif
 
 ifeq (esp32,$(CPU_FAM))
+  ESP32_SDK_SRC += components/bootloader_support/src/bootloader_efuse.c
+  ESP32_SDK_SRC += components/esp_rom/patches/esp_rom_serial_output.c
+  ESP32_SDK_SRC += components/esp_rom/patches/esp_rom_sys.c
   ESP32_SDK_SRC += components/esp_mm/cache_esp32.c
   ESP32_SDK_SRC += components/esp_timer/src/esp_timer_impl_lac.c
   ESP32_SDK_SRC += components/hal/esp32/cache_hal_esp32.c
@@ -204,23 +195,19 @@ else ifeq (esp32c3,$(CPU_FAM))
   ESP32_SDK_SRC += components/esp_hal_systimer/systimer_hal.c
 else ifeq (esp32c6,$(CPU_FAM))
   ESP32_SDK_SRC += components/esp_hal_regi2c/$(CPU_FAM)/regi2c_impl.c
-  ESP32_SDK_SRC += components/esp_hw_support/lowpower/port/$(CPU_FAM)/sleep_cpu.c
   ESP32_SDK_SRC += components/esp_hw_support/modem/modem_clock.c
   ESP32_SDK_SRC += components/esp_hw_support/port/$(CPU_FAM)/ocode_init.c
   ESP32_SDK_SRC += components/esp_hw_support/port/$(CPU_FAM)/systimer.c
   ESP32_SDK_SRC += components/esp_hw_support/port/pau_regdma.c
   ESP32_SDK_SRC += components/esp_hw_support/port/regdma_link.c
   ESP32_SDK_SRC += components/esp_hw_support/sleep_console.c
-  ESP32_SDK_SRC += components/esp_pm/pm_impl.c
   ESP32_SDK_SRC += components/esp_timer/src/esp_timer_impl_systimer.c
   ESP32_SDK_SRC += components/esp_hal_pmu/$(CPU_FAM)/pau_hal.c
   ESP32_SDK_SRC += components/esp_hal_security/apm_hal.c
   ESP32_SDK_SRC += components/hal/cache_hal.c
   ESP32_SDK_SRC += components/esp_hal_systimer/systimer_hal.c
-  ESP32_SDK_ASMSRC += components/esp_hw_support/lowpower/port/$(CPU_FAM)/sleep_cpu_asm.S
 else ifeq (esp32h2,$(CPU_FAM))
   ESP32_SDK_SRC += components/esp_hal_regi2c/$(CPU_FAM)/regi2c_impl.c
-  ESP32_SDK_SRC += components/esp_hw_support/lowpower/port/$(CPU_FAM)/sleep_cpu.c
   ESP32_SDK_SRC += components/esp_hw_support/modem/modem_clock.c
   ESP32_SDK_SRC += components/esp_hw_support/port/$(CPU_FAM)/systimer.c
   ESP32_SDK_SRC += components/esp_hw_support/power_supply/vbat.c
@@ -232,14 +219,11 @@ else ifeq (esp32h2,$(CPU_FAM))
   ESP32_SDK_SRC += components/esp_hal_security/apm_hal.c
   ESP32_SDK_SRC += components/hal/cache_hal.c
   ESP32_SDK_SRC += components/esp_hal_systimer/systimer_hal.c
-  ESP32_SDK_ASMSRC += components/esp_hw_support/lowpower/port/$(CPU_FAM)/sleep_cpu_asm.S
 else ifeq (esp32s2,$(CPU_FAM))
   ESP32_SDK_SRC += components/esp_hal_regi2c/$(CPU_FAM)/regi2c_impl.c
   ESP32_SDK_SRC += components/esp_hw_support/port/$(CPU_FAM)/systimer.c
-  ESP32_SDK_SRC += components/esp_hw_support/port/$(CPU_FAM)/memprot.c
   ESP32_SDK_SRC += components/esp_hw_support/power_supply/brownout.c
   ESP32_SDK_SRC += components/esp_timer/src/esp_timer_impl_systimer.c
-  ESP32_SDK_SRC += components/esp_hal_touch_sens/$(CPU_FAM)/touch_sensor_legacy_hal.c
   ESP32_SDK_SRC += components/esp_hal_pmu/brownout_hal.c
   ESP32_SDK_SRC += components/hal/cache_hal.c
   ESP32_SDK_SRC += components/esp_hal_systimer/systimer_hal.c
@@ -250,7 +234,6 @@ else ifeq (esp32s3,$(CPU_FAM))
   ESP32_SDK_SRC += components/esp_rom/patches/esp_rom_cache_esp32s2_esp32s3.c
   ESP32_SDK_SRC += components/esp_rom/patches/esp_rom_efuse.c
   ESP32_SDK_SRC += components/esp_timer/src/esp_timer_impl_systimer.c
-  ESP32_SDK_SRC += components/esp_hal_touch_sens/$(CPU_FAM)/touch_sensor_legacy_hal.c
   ESP32_SDK_SRC += components/hal/cache_hal.c
   ESP32_SDK_SRC += components/esp_hal_systimer/systimer_hal.c
   ESP32_SDK_SRC += components/spi_flash/$(CPU_FAM)/spi_flash_oct_flash_init.c
