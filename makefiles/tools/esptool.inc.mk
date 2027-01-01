@@ -19,9 +19,24 @@ ifneq (,$(filter esp_qemu,$(USEMODULE)))
   FLASHDEPS += esp-qemu
 else
   PROGRAMMER_SPEED ?= 460800
-  FLASHER = $(ESPTOOL)
+
+  # ESP32-S2/S3 with usb_board_reset: the chip is already in forced download
+  # mode before flashing, and esptool can't reliably reset it after flashing
+  # (forced download mode on the ESP32-S2, the device node not yet accessible
+  # after re-enumeration on the ESP32-S3), espflash_usb.py is used instead
+  ifneq (,$(filter esp32s2-esptool esp32s3-esptool,$(CPU_FAM)-$(PROGRAMMER)))
+    ifneq (,$(filter usb_board_reset,$(USEMODULE)))
+      ESPFLASH_USB = 1
+    endif
+  endif
+
   FFLAGS += --chip $(FLASH_CHIP) --port $(PROG_DEV) --baud $(PROGRAMMER_SPEED)
-  FFLAGS += --before default-reset write-flash -z
+  ifeq (1,$(ESPFLASH_USB))
+    FLASHER = $(ESPTOOL_VENV)/bin/python $(RIOTTOOLS)/esptools/espflash_usb.py
+  else
+    FLASHER = $(ESPTOOL)
+    FFLAGS += --before default-reset write-flash -z
+  endif
   FFLAGS += --flash-mode $(FLASH_MODE) --flash-freq $(FLASH_FREQ)
   FFLAGS += --flash-size detect
   FFLAGS += $(BOOTLOADER_POS) $(BOOTLOADER_BIN)
