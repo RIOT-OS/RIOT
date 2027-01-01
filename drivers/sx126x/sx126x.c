@@ -168,8 +168,8 @@ static int8_t _select_pa_cfg(sx126x_t *dev, int8_t tx_power_dbm,
         else if (tx_power_dbm <= 14) {
 #if IS_USED(MODULE_SX126X_RF_SWITCH)
             /* Only lora-e5 and nucleo-wl55jc are using this module
-            I think the parameter was introduced because 14dbm can be
-            achieved with both LPA and HPA settings. */
+               I think the parameter was introduced because 14dbm can be
+               achieved with both LPA and HPA settings. */
             if (dev->params->tx_pa_mode == SX126X_RF_MODE_TX_LPA) {
                 *pa_cfg = &lpa_cfg[1];
             }
@@ -269,16 +269,16 @@ void sx126x_setup(sx126x_t *dev, const sx126x_params_t *params, uint8_t index)
 
 /* Codes of the LoRa bandwidths, indexed by LORA_BW_* */
 static const sx126x_lora_bw_t _bandwidths[] = {
-    [LORA_BW_125_KHZ]   = SX126X_LORA_BW_125,
-    [LORA_BW_250_KHZ]   = SX126X_LORA_BW_250,
-    [LORA_BW_500_KHZ]   = SX126X_LORA_BW_500,
-    [LORA_BW_7_8_KHZ]   = SX126X_LORA_BW_007,
-    [LORA_BW_10_4_KHZ]  = SX126X_LORA_BW_010,
-    [LORA_BW_15_6_KHZ]  = SX126X_LORA_BW_015,
-    [LORA_BW_20_8_KHZ]  = SX126X_LORA_BW_020,
+    [LORA_BW_125_KHZ] = SX126X_LORA_BW_125,
+    [LORA_BW_250_KHZ] = SX126X_LORA_BW_250,
+    [LORA_BW_500_KHZ] = SX126X_LORA_BW_500,
+    [LORA_BW_7_8_KHZ] = SX126X_LORA_BW_007,
+    [LORA_BW_10_4_KHZ] = SX126X_LORA_BW_010,
+    [LORA_BW_15_6_KHZ] = SX126X_LORA_BW_015,
+    [LORA_BW_20_8_KHZ] = SX126X_LORA_BW_020,
     [LORA_BW_31_25_KHZ] = SX126X_LORA_BW_031,
-    [LORA_BW_41_7_KHZ]  = SX126X_LORA_BW_041,
-    [LORA_BW_62_5_KHZ]  = SX126X_LORA_BW_062,
+    [LORA_BW_41_7_KHZ] = SX126X_LORA_BW_041,
+    [LORA_BW_62_5_KHZ] = SX126X_LORA_BW_062,
 };
 
 static inline bool _is_2g4_bandwidth(uint8_t bandwidth)
@@ -367,6 +367,7 @@ static bool _sx126x_detect(sx126x_t *dev)
 {
     sx126x_pkt_type_t pkt_type = UINT8_MAX;
     sx126x_chip_status_t radio_status = { 0 };
+
     sx126x_set_pkt_type(dev, SX126X_PKT_TYPE_LORA);
     sx126x_get_status(dev, &radio_status);
     sx126x_get_pkt_type(dev, &pkt_type);
@@ -375,7 +376,7 @@ static bool _sx126x_detect(sx126x_t *dev)
         return true;
     }
     DEBUG("[sx126x] pkt_type = %x, radio_status.chip_mode = %u\n",
-               (unsigned)pkt_type, (unsigned)radio_status.chip_mode);
+          (unsigned)pkt_type, (unsigned)radio_status.chip_mode);
     LOG_ERROR("[sx126x] No device detected\n");
     return false;
 }
@@ -437,7 +438,7 @@ int sx126x_init(sx126x_t *dev)
     }
 #endif
 #if IS_USED(MODULE_SX126X_DIO3)
-     if (dev->params->dio3_mode == SX126X_DIO3_TCXO) {
+    if (dev->params->dio3_mode == SX126X_DIO3_TCXO) {
         sx126x_set_dio3_as_tcxo_ctrl(dev, dev->params->dio3_arg.tcxo_volt,
                                      dev->params->dio3_arg.tcxo_timeout);
         /* Once the command SetDIO3AsTCXOCtrl(...) is sent to the device,
@@ -486,8 +487,8 @@ int sx126x_init(sx126x_t *dev)
         DEBUG("[sx126x] init: cmd status %d\n", radio_status.cmd_status);
     }
 
-    /* Radio Rx timeout timer stopped on preamble detection */
-    sx126x_stop_timer_on_preamble(dev, true);
+    /* Radio Rx timeout timer not stopped on preamble detection to avoid inifinite listen window*/
+    sx126x_stop_timer_on_preamble(dev, false);
 
     return res;
 }
@@ -495,6 +496,7 @@ int sx126x_init(sx126x_t *dev)
 sx126x_chip_modes_t sx126x_get_state(const sx126x_t *dev)
 {
     sx126x_chip_status_t radio_status;
+
     sx126x_get_status(dev, &radio_status);
     return radio_status.chip_mode;
 }
@@ -506,14 +508,10 @@ void sx126x_set_state(sx126x_t *dev, sx126x_chip_modes_t state)
         sx126x_set_tx(dev, 0); /* no TX frame timeout */
         break;
     case SX126X_CHIP_MODE_RX: {
-        int timeout = (sx126x_symbol_to_msec(dev, dev->rx_timeout));
+        DEBUG("[%s]rx_timeout:%d\n", __func__, dev->rx_timeout);
         sx126x_set_rx_tx_fallback_mode(dev, SX126X_FALLBACK_STDBY_XOSC);
-        if (dev->rx_continuous) {
-            /* not a timeout in ms: sx126x_set_rx() rejects it */
-            sx126x_set_rx_with_timeout_in_rtc_step(dev, SX126X_RX_CONTINUOUS);
-        }
-        else if (timeout > 0) {
-            sx126x_set_rx(dev, timeout);
+        if (dev->rx_timeout > 0) {
+            sx126x_set_rx(dev, dev->rx_timeout);
         }
         else {
             sx126x_set_rx(dev, SX126X_RX_SINGLE_MODE);
@@ -538,6 +536,7 @@ uint32_t sx126x_get_channel(const sx126x_t *dev)
 static void _cal_img(sx126x_t *dev, uint32_t freq)
 {
     sx126x_chip_modes_t state = sx126x_get_state(dev);
+
     /* don't know what to do with frequencies that don't fit in the intervals from the datasheet */
     if (freq >= MHZ(902) && freq <= MHZ(928)) {
         /* 902 - 928 MHz band and anything upper */

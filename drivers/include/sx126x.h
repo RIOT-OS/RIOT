@@ -66,12 +66,12 @@ typedef enum {
  * not.
  */
 #define SX126X_SINGLE ((            \
-                          IS_USED(MODULE_SX1261) \
-                        + IS_USED(MODULE_SX1262) \
-                        + IS_USED(MODULE_SX1268) \
-                        + IS_USED(MODULE_LLCC68) \
-                        + IS_USED(MODULE_SX126X_STM32WL) \
-                        ) == 1)
+                           IS_USED(MODULE_SX1261) \
+                           + IS_USED(MODULE_SX1262) \
+                           + IS_USED(MODULE_SX1268) \
+                           + IS_USED(MODULE_LLCC68) \
+                           + IS_USED(MODULE_SX126X_STM32WL) \
+                           ) == 1)
 
 /**
  * @brief   Used to identify if its a generic SPI module
@@ -132,7 +132,7 @@ typedef struct {
     sx126x_dio2_mode_t dio2_mode;       /**< Dio2 mode */
 #endif
 #if IS_USED(MODULE_SX126X_DIO3)
-    sx126x_dio3_mode_t dio3_mode;       /**< Dio3 mode */
+    sx126x_dio3_mode_t dio3_mode;   /**< Dio3 mode */
     struct {
         unsigned tcxo_volt    :8;   /**< TCXO voltage (see sx126x_tcxo_ctrl_voltages_t)*/
         unsigned tcxo_timeout :24;  /**< TCXO timeout to wait for 32MHz coming from TXC0,
@@ -145,7 +145,7 @@ typedef struct {
     /**
      * @ brief  Interface to set RF switch parameters
      */
-    void(*set_rf_mode)(sx126x_t *dev, sx126x_rf_mode_t rf_mode);
+    void (*set_rf_mode)(sx126x_t *dev, sx126x_rf_mode_t rf_mode);
     sx126x_rf_mode_t tx_pa_mode;        /**< Power amplifier TX operating mode*/
 #endif
 } sx126x_params_t;
@@ -159,7 +159,7 @@ struct sx126x {
     sx126x_pkt_params_lora_t pkt_params;    /**< Lora packet parameters */
     sx126x_mod_params_lora_t mod_params;    /**< Lora modulation parameters */
     uint32_t channel;                       /**< Current channel frequency (in Hz) */
-    uint16_t rx_timeout;                    /**< Rx Timeout in terms of symbols */
+    uint16_t rx_timeout;                    /**< Rx Timeout in ms */
     bool rx_continuous;                     /**< Stay in RX after a received frame */
     bool radio_sleep;                       /**< Radio sleep status */
 };
