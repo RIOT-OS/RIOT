@@ -1,5 +1,5 @@
 ifneq (,$(filter stdio_default,$(USEMODULE)))
-  # None of the supported emulators emulates USB
+  # None of the currently (Jan 2027) supported emulators emulates USB
   ifeq (1,$(EMULATE))
     ifeq (,$(filter stdio_uart,$(USEMODULE)))
       USEMODULE += stdio_uart
