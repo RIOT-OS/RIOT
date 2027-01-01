@@ -60,6 +60,13 @@ extern "C" {
 #endif
 
 /**
+ * @brief CoAP block-wise-transfer size used for SUIT
+ */
+#ifndef CONFIG_SUIT_COAP_BLOCKSIZE
+#  define CONFIG_SUIT_COAP_BLOCKSIZE        CONFIG_NANOCOAP_BLOCKSIZE_DEFAULT
+#endif
+
+/**
  * @brief Current SUIT serialization format version
  *
  * see https://tools.ietf.org/html/draft-ietf-suit-manifest-03#section-7 for
