@@ -42,6 +42,7 @@ CFLAGS += -DUSE_WPS_TASK
 CFLAGS += -Wno-strict-aliasing
 CFLAGS += -Wno-format-nonliteral
 CFLAGS += -Wno-format-security
+CFLAGS += -Wno-unused-but-set-variable
 CFLAGS += -std=gnu99
 
 include $(ESP_IDF_PATH)/esp_idf.mk
