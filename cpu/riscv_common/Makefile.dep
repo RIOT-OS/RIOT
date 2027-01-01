@@ -1,5 +1,5 @@
 # Select a C library
-FEATURES_REQUIRED_ANY += newlib|picolibc
+FEATURES_REQUIRED_ANY += picolibc|newlib
 ifneq (,$(filter newlib,$(USEMODULE)))
   DEFAULT_MODULE += newlib_nano
   USEMODULE += newlib_syscalls_default

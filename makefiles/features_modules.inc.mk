@@ -106,6 +106,14 @@ ifneq (,$(filter cortexm_mpu,$(FEATURES_USED)))
   USEMODULE += mpu_stack_guard
 endif
 
+# The C library is chosen anew in every iteration of the dependency resolution.
+# A transitive dependency may rule out the C library picked in an earlier
+# iteration (e.g. by requiring C++, which conflicts with picolibc). Drop the
+# modules of the previous choice, so that we don't end up with two C libraries.
+ifeq (newlib,$(filter picolibc newlib,$(FEATURES_USED)))
+  USEMODULE := $(filter-out picolibc picolibc_%,$(USEMODULE))
+endif
+
 # use picolibc if the feature is used
 ifneq (,$(filter picolibc,$(FEATURES_USED)))
   USEMODULE += picolibc

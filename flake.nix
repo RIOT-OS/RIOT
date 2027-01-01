@@ -500,6 +500,8 @@
         # Make inside the shell must not try to re-enter Nix.
         export INSIDE_NIX=1
         export BUILD_IN_NIX=0
+        # The toolchains in the shell do not ship picolibc, fall back to newlib.
+        export FEATURES_BLACKLIST="''${FEATURES_BLACKLIST:-picolibc}"
       '';
 
       # nixpkgs' sdl2-compat `sdl2-config` emits a bogus `-I/SDL2` entry.

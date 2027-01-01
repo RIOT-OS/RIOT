@@ -147,7 +147,7 @@ SECTIONS
        __tdata_start = .;
       *(.tdata .tdata.* .gnu.linkonce.td.*)
       __tdata_end = .;
-  } >flash AT>flash :tls
+  } >flash AT>flash :flash :tls
   __tdata_source = LOADADDR(.tdata);
   __tdata_size = SIZEOF(.tdata);
 

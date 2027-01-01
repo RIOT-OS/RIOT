@@ -235,14 +235,17 @@ tool for its architecture is used.
 
 #### Architecture: ARM7 and ARM Cortex M*
 
-* GCC, binutils, and newlib for `arm-none-eabi`
+* GCC, binutils, picolibc, and newlib for `arm-none-eabi`
+    * picolibc is used by default, newlib is used for applications that are not compatible with
+      picolibc (e.g. C++ applications)
+    * If picolibc is not available for your toolchain, `export FEATURES_BLACKLIST=picolibc` to
+      always use newlib
     * Alternatively: Install docker and export `BUILD_IN_DOCKER=1`
 * OpenOCD for debugging/flashing (most boards)
     * Some boards use UF2 based bootloaders, which require auto-mounting to work with `make flash`
     * Some boards default to using J-Link for flashing/debugging. Either install that or export
       `PROGRAMMER=openocd` to just use OpenOCD instead
     * installation instructions can be found [here](https://doc.riot-os.org/misc/openocd/)
-* Optional: picolibc for `arm-none-eabi` to link against picolibc instead of newlib
 * Optional: clang to build with `TOOLCHAIN=llvm`
 * Optional: GDB multiarch for debugging
     * If no multiarch package is available, use GDB for `arm-none-eabi` instead
@@ -271,13 +274,16 @@ tool for its architecture is used.
 
 #### Architecture: RISC-V
 
-* GCC, binutils, and newlib for RISC-V (target triple should start with `riscv` and end with
+* GCC, binutils, picolibc, and newlib for RISC-V (target triple should start with `riscv` and end with
   `-none-elf` or `-unknown-elf`. Note that most packages are multilib, e.g. `riscv64-unknown-elf`
   will likely work fine for 32 bit RISC-V boards)
+    * picolibc is used by default, newlib is used for applications that are not compatible with
+      picolibc (e.g. C++ applications)
+    * If picolibc is not available for your toolchain, `export FEATURES_BLACKLIST=picolibc` to
+      always use newlib
     * Alternatively: Install docker and export `BUILD_IN_DOCKER=1`
 * OpenOCD for debugging/flashing (some new boards might require a patched version of OpenOCD or a
   recent build from the git sources)
-* Optional: picolibc to link against picolibc instead of newlib (recommended)
 * Optional: clang to build with `TOOLCHAIN=llvm`
 * Optional: GDB multiarch for debugging
 
