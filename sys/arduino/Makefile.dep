@@ -19,6 +19,11 @@ ifneq (,$(filter stdio_cdc_acm,$(USEMODULE)))
   USEMODULE += arduino_serial_stdio
 endif
 
+# required to use the pins of unused SPI buses as GPIO or PWM pins
+ifneq (,$(filter periph_spi,$(FEATURES_USED)))
+  FEATURES_OPTIONAL += periph_spi_reconfigure
+endif
+
 ifneq (,$(filter arduino_pwm,$(FEATURES_USED)))
   FEATURES_REQUIRED += periph_pwm
 endif

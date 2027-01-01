@@ -1,0 +1,260 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Gunar Schorcht
+ * SPDX-License-Identifier: LGPL-2.1-only
+ */
+
+/*
+ * Uses the Arduino SPI pins alternately as SPI, digital, PWM and analog pins.
+ * MOSI and MISO (D11 and D12 by default) have to be connected.
+ */
+
+#include <SPI.h>
+
+#if MODULE_PERIPH_GPIO_LL
+#  include "periph/gpio_ll.h"
+#endif
+
+/* D11 to D13 aren't necessarily the pins of the default SPI bus */
+#if defined(ARDUINO_SPI_D11D12D13) && (PIN_MOSI == 11)
+static SPIClass spi(ARDUINO_SPI_D11D12D13);
+#else
+static SPIClass &spi = SPI;
+#endif
+
+/* tests that aren't supported by the board */
+#if !defined(ARDUINO_PIN_11_PWM_DEV) || (PIN_MOSI != 11)
+#  undef TEST_PWM
+#endif
+
+#if !MODULE_PERIPH_ADC || !defined(ARDUINO_ANALOG_PIN_LAST)
+#  undef TEST_ANALOG
+#endif
+
+/* sampling time in us, a multiple of the PWM period of about 2 ms */
+#define SAMPLE_TIME 100000UL
+
+static bool failed;
+
+static void print_pin(const char *name, int pin)
+{
+    Serial.print(name);
+    Serial.print(" = D");
+    Serial.print(pin);
+#if defined(CPU_ESP32)
+    Serial.print(" = GPIO");
+    Serial.print((int)arduino_pinmap[pin]);
+#elif MODULE_PERIPH_GPIO_LL
+    Serial.print(" = GPIO_PIN(");
+    Serial.print((int)gpio_port_num(gpio_get_port(arduino_pinmap[pin])));
+    Serial.print(",");
+    Serial.print((int)gpio_get_pin_num(arduino_pinmap[pin]));
+    Serial.print(")");
+#endif
+}
+
+/* repeats the instructions until the test is started */
+static void wait_for_start(void)
+{
+    do {
+        Serial.print("Connect ");
+        print_pin("MOSI", PIN_MOSI);
+        Serial.print(" with ");
+        print_pin("MISO", PIN_MISO);
+        Serial.println(", then press s to start the test");
+        for (int i = 0; (i < 30) && !Serial.available(); i++) {
+            delay(100);
+        }
+    } while (Serial.read() != 's');
+}
+
+static void result(bool ok)
+{
+    Serial.print(ok ? "OK" : "FAILED");
+    failed = failed || !ok;
+}
+
+/* MOSI is driven and read back at MISO */
+static bool toggle(void)
+{
+    bool ok = true;
+
+    for (int i = 0; i < 10; i++) {
+        int level = (i & 1) ? HIGH : LOW;
+        digitalWrite(PIN_MOSI, level);
+        /* longer than a PWM period */
+        delay(5);
+        ok = ok && (digitalRead(PIN_MISO) == level);
+    }
+    return ok;
+}
+
+static bool gpio_loopback(void)
+{
+    pinMode(PIN_MISO, INPUT);
+    pinMode(PIN_MOSI, OUTPUT);
+    return toggle();
+}
+
+static bool spi_loopback(void)
+{
+    bool ok = true;
+
+    spi.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+    for (int i = 0; i < 256; i++) {
+        ok = ok && (spi.transfer((uint8_t)i) == i);
+    }
+    spi.endTransaction();
+    return ok;
+}
+
+#if TEST_ANALOG
+/* returns the number of the analog pin that is also the MISO pin or -1 */
+static int get_analog_miso(void)
+{
+    for (uint8_t i = 0; i < ARRAY_SIZE(arduino_analog_pinmap); i++) {
+        if (gpio_is_equal(arduino_analog_pinmap[i], arduino_pinmap[PIN_MISO])) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+/* MOSI is driven as digital output and read back as analog value at MISO */
+static bool analog_loopback(int pin)
+{
+    /* releases the SPI pins */
+    bool ok = (analogRead(pin) >= 0);
+
+    pinMode(PIN_MOSI, OUTPUT);
+    digitalWrite(PIN_MOSI, HIGH);
+    delay(1);
+    int high = analogRead(pin);
+    digitalWrite(PIN_MOSI, LOW);
+    delay(1);
+    int low = analogRead(pin);
+
+    Serial.print("HIGH=");
+    Serial.print(high);
+    Serial.print(" LOW=");
+    Serial.print(low);
+    Serial.print(" ");
+    /* the supply voltage is not full scale on all platforms */
+    return ok && (high > 700) && (low < 100);
+}
+#endif
+
+#if TEST_PWM
+/* determines the duty cycle at MOSI by sampling MISO */
+static bool pwm_duty_cycle(int percent)
+{
+    unsigned long high = 0;
+    unsigned long samples = 0;
+
+    analogWrite(PIN_MOSI, (256 * percent) / 100);
+    delay(20);
+    unsigned long start = micros();
+    while ((micros() - start) < SAMPLE_TIME) {
+        high += (digitalRead(PIN_MISO) == HIGH) ? 1 : 0;
+        samples++;
+    }
+    int measured = (high * 100UL) / samples;
+    return (measured > (percent - 10)) && (measured < (percent + 10));
+}
+#endif
+
+void setup(void)
+{
+    Serial.begin(115200);
+    wait_for_start();
+
+    Serial.print("Test 1: digitalWrite() before SPI.begin(): ");
+    result(gpio_loopback());
+
+    Serial.print("\nTest 2: SPI.transfer() after SPI.begin(): ");
+    spi.begin();
+    result(spi_loopback());
+
+    Serial.print("\nTest 3: SPI.transfer() after pinMode(): ");
+    pinMode(PIN_CS, OUTPUT);
+    digitalWrite(PIN_CS, LOW);
+    /* must not have any effect as long as the pins are used for SPI */
+    pinMode(PIN_MISO, INPUT);
+    pinMode(PIN_MOSI, INPUT);
+#if TEST_PWM
+    analogWrite(PIN_MOSI, 64);
+#endif
+#if TEST_ANALOG
+    if (get_analog_miso() != -1) {
+        analogRead(get_analog_miso());
+    }
+#endif
+    result(spi_loopback());
+    digitalWrite(PIN_CS, HIGH);
+
+    Serial.print("\nTest 4: digitalWrite() after SPI.end(): ");
+    spi.end();
+    result(gpio_loopback());
+
+    Serial.print("\nTest 5: SPI.transfer() after SPI.begin() again: ");
+    spi.begin();
+    result(spi_loopback());
+    spi.end();
+
+    Serial.print("\nTest 6: analogWrite() after SPI.end(): ");
+#if TEST_PWM
+    pinMode(PIN_MISO, INPUT);
+    Serial.print("25% ");
+    result(pwm_duty_cycle(25));
+    Serial.print(", 75% ");
+    result(pwm_duty_cycle(75));
+
+    Serial.print("\nTest 7: digitalWrite() after analogWrite(): ");
+    result(toggle());
+
+    Serial.print("\nTest 8: analogWrite() after digitalWrite(): ");
+    result(pwm_duty_cycle(25));
+
+    Serial.print("\nTest 9: SPI.transfer() after analogWrite(): ");
+    spi.begin();
+    result(spi_loopback());
+
+    Serial.print("\nTest 10: analogWrite() after SPI.transfer(): ");
+    spi.end();
+    analogWrite(PIN_MOSI, 0);
+    pinMode(PIN_MISO, INPUT);
+    result(pwm_duty_cycle(75));
+#else
+    Serial.print("SKIPPED");
+#endif
+
+    Serial.print("\nTest 11: analogRead() after SPI.transfer(): ");
+    int analog_miso = -1;
+#if TEST_ANALOG
+    analog_miso = get_analog_miso();
+    if (analog_miso != -1) {
+        spi.begin();
+        bool ok = spi_loopback();
+        spi.end();
+        result(ok && analog_loopback(analog_miso));
+
+        Serial.print("\nTest 12: SPI.transfer() after analogRead(): ");
+        spi.begin();
+        result(spi_loopback());
+
+        Serial.print("\nTest 13: analogRead() after SPI.transfer() again: ");
+        spi.end();
+        result(analog_loopback(analog_miso));
+    }
+#endif
+    if (analog_miso == -1) {
+        Serial.print("SKIPPED");
+    }
+
+    Serial.println(failed ? "\nTEST FAILED" : "\nTEST PASSED");
+}
+
+void loop(void)
+{
+    delay(1000);
+}

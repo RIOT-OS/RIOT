@@ -20,6 +20,7 @@
  */
 
 #include "periph/adc.h"
+#include "periph/gpio.h"
 #include "arduino_iomap.h"
 
 #ifdef __cplusplus
@@ -150,6 +151,112 @@ static const adc_t arduino_analog_map[] = {
 #endif
 #endif /* DOXYGEN */
 };
+#endif /* defined(ARDUINO_ANALOG_PIN_LAST) */
+
+#ifdef DOXYGEN
+
+/**
+ * @brief   Look-up table for the GPIOs of the Arduino's analog pins
+ *
+ * Generate using
+ *
+ * ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~{.py}
+ * format = """#  ifdef ARDUINO_PIN_A{0:}
+ *     ARDUINO_PIN_A{0:},
+ * #  elif ARDUINO_ANALOG_PIN_LAST >= {0:}
+ *     GPIO_UNDEF,
+ * #  endif"""
+ * for i in range(16):
+ *     print(format.format(i))
+ * ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ */
+static const gpio_t arduino_analog_pinmap[];
+
+#elif defined(ARDUINO_ANALOG_PIN_LAST)
+
+static const gpio_t arduino_analog_pinmap[] = {
+#  ifdef ARDUINO_PIN_A0
+    ARDUINO_PIN_A0,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 0
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A1
+    ARDUINO_PIN_A1,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 1
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A2
+    ARDUINO_PIN_A2,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 2
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A3
+    ARDUINO_PIN_A3,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 3
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A4
+    ARDUINO_PIN_A4,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 4
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A5
+    ARDUINO_PIN_A5,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 5
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A6
+    ARDUINO_PIN_A6,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 6
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A7
+    ARDUINO_PIN_A7,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 7
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A8
+    ARDUINO_PIN_A8,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 8
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A9
+    ARDUINO_PIN_A9,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 9
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A10
+    ARDUINO_PIN_A10,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 10
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A11
+    ARDUINO_PIN_A11,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 11
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A12
+    ARDUINO_PIN_A12,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 12
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A13
+    ARDUINO_PIN_A13,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 13
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A14
+    ARDUINO_PIN_A14,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 14
+    GPIO_UNDEF,
+#  endif
+#  ifdef ARDUINO_PIN_A15
+    ARDUINO_PIN_A15,
+#  elif ARDUINO_ANALOG_PIN_LAST >= 15
+    GPIO_UNDEF,
+#  endif
+};
+
 #endif /* defined(ARDUINO_ANALOG_PIN_LAST) */
 
 #ifdef __cplusplus

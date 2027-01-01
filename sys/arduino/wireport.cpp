@@ -74,7 +74,10 @@ void TwoWire::begin(void)
     txBufferIndex = 0;
     txBufferLength = 0;
 
-    i2c_init(ARDUINO_I2C_DEV);
+    if (!IS_USED(MODULE_PERIPH_INIT_I2C)) {
+        /* must not be called again if already called at startup */
+        i2c_init(ARDUINO_I2C_DEV);
+    }
 }
 
 void TwoWire::begin(uint8_t addr)
