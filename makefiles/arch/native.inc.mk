@@ -82,7 +82,9 @@ else
 endif
 
 # XFA (cross file array) support
-LINKFLAGS += -T$(RIOTBASE)/cpu/native/ldscripts/xfa.ld
+ifneq ($(OS),Darwin) # see cpu/native/dist/xfa_darwin.sh there
+  LINKFLAGS += -T$(RIOTBASE)/cpu/native/ldscripts/xfa.ld
+endif
 
 # fix this warning:
 # ```
