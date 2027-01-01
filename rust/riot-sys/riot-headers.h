@@ -5,6 +5,9 @@
 
 /* core libraries */
 #include <irq.h>
+#ifdef MODULE_CORE_MBOX
+#include <mbox.h>
+#endif
 #ifdef MODULE_CORE_MSG
 #include <msg.h>
 #endif
@@ -128,6 +131,9 @@
 #include <hashes/sha3.h>
 #include <hashes/sha512.h>
 #endif
+#ifdef MODULE_MEMARRAY
+#include <memarray.h>
+#endif
 #ifdef MODULE_NANOCOAP
 #include <net/nanocoap.h>
 #endif
@@ -136,6 +142,9 @@
 #endif
 #ifdef MODULE_RANDOM
 #include <random.h>
+#endif
+#ifdef MODULE_SEMA
+#include <sema.h>
 #endif
 #ifdef MODULE_SOCK
 #include <net/sock.h>

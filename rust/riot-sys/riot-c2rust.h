@@ -193,9 +193,29 @@ void use_everything(void) {
     gnrc_ipv6_nib_nc_is_router(0);
     gnrc_netreg_entry_init_pid(0, 0, 0);
 
+#ifdef MODULE_CORE_MBOX
+	mbox_init(0, 0, 0);
+	mbox_try_put(0, 0);
+	mbox_try_get(0, 0);
+	mbox_avail(0);
+#endif
+
+#ifdef MODULE_CORTEXM_COMMON
+	cortexm_isr_end();
+#endif
+
+#ifdef MODULE_MEMARRAY
+	memarray_alloc(0);
+	memarray_free(0, 0);
+#endif
+
 #ifdef MODULE_NANOCOAP
     coap_pkt_set_code(0, 0);
     coap_get_code_raw(0);
+#endif
+
+#ifdef MODULE_SEMA
+	sema_try_wait(0);
 #endif
 
 #ifdef MODULE_SOCK_UDP
