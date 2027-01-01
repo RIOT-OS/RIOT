@@ -23,8 +23,8 @@ BOARD_INSUFFICIENT_MEMORY := \
     im880b \
     m1284p \
     mega-xplained \
-    microduino-corerf \
     microbit \
+    microduino-corerf \
     msb-430 \
     msb-430h \
     nrf51dongle \

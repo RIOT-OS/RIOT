@@ -127,16 +127,12 @@ static void _isr_handler(msp430_port_irq_t *port, int ctx)
     }
 }
 
-ISR(PORT1_VECTOR, isr_port1)
+MSP430_ISR(PORT1_VECTOR, isr_port1)
 {
-    __enter_isr();
     _isr_handler(&PORT_1, 0);
-    __exit_isr();
 }
 
-ISR(PORT2_VECTOR, isr_port2)
+MSP430_ISR(PORT2_VECTOR, isr_port2)
 {
-    __enter_isr();
     _isr_handler(&PORT_2, 8);
-    __exit_isr();
 }

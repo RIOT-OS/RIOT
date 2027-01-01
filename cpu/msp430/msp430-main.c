@@ -108,6 +108,7 @@ init_ports(void)
 void msp430_cpu_init(void)
 {
     irq_disable();
+    msp430_isr_stack_init();
     init_ports();
     clock_init();
     irq_enable();

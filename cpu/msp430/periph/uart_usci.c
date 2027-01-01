@@ -185,19 +185,15 @@ static void uart_rx_isr(uintptr_t uart)
 
 /* only USCI A0 and USCI A1 can be used for UARTs, so at most two ISRS needed */
 #ifdef UART0_RX_ISR
-ISR(UART0_RX_ISR, isr_uart0)
+MSP430_ISR(UART0_RX_ISR, isr_uart0)
 {
-    __enter_isr();
     uart_rx_isr(0);
-    __exit_isr();
 }
 #endif
 
 #ifdef UART1_RX_ISR
-ISR(UART1_RX_ISR, isr_uart1)
+MSP430_ISR(UART1_RX_ISR, isr_uart1)
 {
-    __enter_isr();
     uart_rx_isr(1);
-    __exit_isr();
 }
 #endif
