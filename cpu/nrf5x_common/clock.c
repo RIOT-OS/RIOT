@@ -27,7 +27,7 @@
 
 /* Add compatibility wrapper defines for nRF families with Cortex-M33 core */
 #if defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
-#  ifdef NRF_TRUSTZONE_NONSECURE
+#  if defined(NRF_TRUSTZONE_NONSECURE) || defined(CPU_MODEL_NRF5340_NET)
 #    define NRF_CLOCK NRF_CLOCK_NS
 #  else
 #    define NRF_CLOCK NRF_CLOCK_S

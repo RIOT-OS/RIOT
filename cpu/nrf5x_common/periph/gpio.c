@@ -37,7 +37,7 @@
 
 /* Compatibility wrapper defines for nRF53 and nRF9160 */
 #if defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
-#  ifdef NRF_TRUSTZONE_NONSECURE
+#  if defined(NRF_TRUSTZONE_NONSECURE) || defined(CPU_MODEL_NRF5340_NET)
 #    define NRF_P0 NRF_P0_NS
 #  else
 #    define NRF_P0 NRF_P0_S
@@ -45,11 +45,16 @@
 #endif
 
 /* Only the nRF53 has a second GPIO port */
-#ifdef CPU_FAM_NRF53
+#ifdef CPU_MODEL_NRF5340_NET
+#  define NRF_P1 NRF_P1_NS
+#elif defined(CPU_FAM_NRF53)
 #  define NRF_P1 NRF_P1_S
 #endif
 
-#if defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
+/* the network core of the nRF53 has a single GPIOTE */
+#if defined(CPU_MODEL_NRF5340_NET)
+#  define NRF_GPIOTE NRF_GPIOTE_NS
+#elif defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
 #  ifdef NRF_TRUSTZONE_NONSECURE
 #    define NRF_GPIOTE NRF_GPIOTE1_NS
 #  else

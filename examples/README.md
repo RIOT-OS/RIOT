@@ -71,6 +71,7 @@ Here is a quick overview of the examples available in the RIOT:
 |---------|-------------|
 | [nimble_scanner](./networking/ble/nimble/nimble_scanner/README.md) | This example showcases the usage of the `NimBLE` BLE stack as a scanner. |
 | [nimble_gatt](./networking/ble/nimble/nimble_gatt/README.md) | This example application configures and runs the NimBLE BLE stack as simple GATT server. |
+| [nimble_netcore](./networking/ble/nimble/nimble_netcore/README.md) | The NimBLE controller on the network core of the nRF5340, for the NimBLE host on its application core. |
 | [nimble_heart_rate_sensor](./networking/ble/nimble/nimble_heart_rate_sensor/README.md) | This example demonstrates how to implement asynchronous data transfer using GATT notifications by implementing a mock-up BLE heart rate sensor. |
 
 #### Misc BLE Examples

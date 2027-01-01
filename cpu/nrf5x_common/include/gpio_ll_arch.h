@@ -43,7 +43,7 @@ extern "C" {
 
 /* Compatibility wrapper defines for nRF53 and nRF9160 */
 #if defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
-#  ifdef NRF_TRUSTZONE_NONSECURE
+#  if defined(NRF_TRUSTZONE_NONSECURE) || defined(CPU_MODEL_NRF5340_NET)
 #    define NRF_P0 NRF_P0_NS
 #  else
 #    define NRF_P0 NRF_P0_S

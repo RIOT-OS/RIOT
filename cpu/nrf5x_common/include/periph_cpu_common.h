@@ -24,7 +24,9 @@ extern "C" {
 /**
  * @brief   Compatibility wrapper for nRF53 and nRF9160
  */
-#if (defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)) && \
+#if defined(CPU_MODEL_NRF5340_NET)
+#  define NRF_FICR NRF_FICR_NS
+#elif (defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)) && \
     !defined(NRF_TRUSTZONE_NONSECURE)
 #  define NRF_FICR NRF_FICR_S
 #endif

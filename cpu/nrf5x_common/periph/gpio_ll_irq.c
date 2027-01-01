@@ -36,7 +36,10 @@
 #include "periph_conf.h"
 #include "periph_cpu.h"
 
-#if defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
+/* the network core of the nRF53 has a single GPIOTE */
+#if defined(CPU_MODEL_NRF5340_NET)
+#  define NRF_GPIOTE NRF_GPIOTE_NS
+#elif defined(CPU_FAM_NRF53) || defined(CPU_FAM_NRF9160)
 #  ifdef NRF_TRUSTZONE_NONSECURE
 #    define NRF_GPIOTE NRF_GPIOTE1_NS
 #  else

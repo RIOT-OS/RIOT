@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Inria
+# SPDX-License-Identifier: LGPL-2.1-only
+
+config BOARD
+    default "nrf5340dk-net" if BOARD_NRF5340DK_NET
+
+config BOARD_NRF5340DK_NET
+    bool
+    default y
+    select CPU_MODEL_NRF5340_NET
