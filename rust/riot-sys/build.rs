@@ -12,23 +12,8 @@ fn main() {
     let cc;
     let mut cflags;
 
-    #[cfg(not(feature = "riot-rs"))]
-    if env::var("BUILDING_RIOT_RS").is_ok() {
-        println!("");
-        println!("ERROR: riot-sys seems to be built for RIOT-rs (BUILDING_RIOT_RS is set). Please enable the 'riot-rs' feature.");
-        println!(
-            "To do this, make the main application crate depend on `riot-sys` with feature `riot-rs`."
-        );
-        println!("");
-        std::process::exit(1);
-    }
-
-    #[cfg(not(feature = "riot-rs"))]
     let compile_commands_json = "RIOT_COMPILE_COMMANDS_JSON";
-    #[cfg(feature = "riot-rs")]
-    let compile_commands_json = "DEP_RIOT_BUILD_COMPILE_COMMANDS_JSON";
 
-    println!("cargo:rerun-if-env-changed=BUILDING_RIOT_RS");
     println!("cargo:rerun-if-env-changed=RIOT_CC");
     println!("cargo:rerun-if-env-changed=RIOT_CFLAGS");
     println!("cargo:rerun-if-env-changed={}", &compile_commands_json);
@@ -122,23 +107,11 @@ fn main() {
         cflags = shlex::try_join(consensus_cflag_groups.unwrap().iter().flatten().map(|s| *s))
             .expect("Input is not expected to contain NUL characters");
 
-        let usemodule = {
-            #[cfg(not(feature = "riot-rs"))]
-            {
-                println!("cargo:rerun-if-env-changed=RIOT_USEMODULE");
-                // We tolerate the absence. Older versions of riot-wrappers would then fail to
-                // enable modules, but newer versions just work without it (and would need a dummy
-                // variable passed in otherwise). On the long run, this is going away anyway.
-                env::var("RIOT_USEMODULE").unwrap_or_default()
-            }
-            #[cfg(feature = "riot-rs")]
-            {
-                println!("cargo:rerun-if-env-changed=DEP_RIOT_BUILD_DIR");
-                let riot_builddir =
-                    env::var("DEP_RIOT_BUILD_DIR").expect("DEP_RIOT_BUILD_DIR unset?");
-                get_riot_var(&riot_builddir, "USEMODULE")
-            }
-        };
+        println!("cargo:rerun-if-env-changed=RIOT_USEMODULE");
+        // We tolerate the absence. Older versions of riot-wrappers would then fail to
+        // enable modules, but newer versions just work without it (and would need a dummy
+        // variable passed in otherwise). On the long run, this is going away anyway.
+        let usemodule = env::var("RIOT_USEMODULE").unwrap_or_default();
 
         for m in usemodule.split(" ") {
             // Hack around https://github.com/RIOT-OS/RIOT/pull/16129#issuecomment-805810090
@@ -528,32 +501,29 @@ fn main() {
     // Workaround for https://github.com/immunant/c2rust/issues/372
     rustcode = rustcode.replace("::core::intrinsics::", "crate::intrinsics_replacements::");
 
-    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_KEEP_EXTERN_TYPES");
-    if env::var("CARGO_FEATURE_KEEP_EXTERN_TYPES").is_err() {
-        // For documentation on why we do this, see include in src/inline.rs.
+    // For documentation on why we do this, see include in src/inline.rs.
 
-        let pubtypepattern = regex::Regex::new("pub type (?P<type>[a-zA-Z0-9_]+);").unwrap();
-        let pubtypes = pubtypepattern
-            .captures_iter(&rustcode)
-            .map(|m| m.name("type").unwrap().as_str());
+    let pubtypepattern = regex::Regex::new("pub type (?P<type>[a-zA-Z0-9_]+);").unwrap();
+    let pubtypes = pubtypepattern
+        .captures_iter(&rustcode)
+        .map(|m| m.name("type").unwrap().as_str());
 
-        let pubtype_replacements = out_path.join("pubtype_replacements.rs");
-        let mut pubtype_replacements_file = std::fs::File::create(pubtype_replacements)
-            .expect("Failed to create pubtype_replacements.rs");
+    let pubtype_replacements = out_path.join("pubtype_replacements.rs");
+    let mut pubtype_replacements_file = std::fs::File::create(pubtype_replacements)
+        .expect("Failed to create pubtype_replacements.rs");
 
-        for pt in pubtypes {
-            writeln!(
-                pubtype_replacements_file,
-                "pub type {} = [u8; isize::MAX as _];",
-                pt
-            )
-            .expect("Failed to write to pubtype_replacements.rs");
-        }
-
-        rustcode = pubtypepattern
-            .replace_all(&rustcode, "/* $0 */")
-            .to_string();
+    for pt in pubtypes {
+        writeln!(
+            pubtype_replacements_file,
+            "pub type {} = [u8; isize::MAX as _];",
+            pt
+        )
+        .expect("Failed to write to pubtype_replacements.rs");
     }
+
+    rustcode = pubtypepattern
+        .replace_all(&rustcode, "/* $0 */")
+        .to_string();
 
     // On 64-bit native, what gets emitted as vprintf(_, _, _: __builtin_va_list) gets emitted as
     // vprintf(_, _, _: core::ffi::VaList), which is unsupported in stable -- but we don't use that
@@ -769,26 +739,8 @@ fn main() {
         }
     }
 
-    // let downstream crates know we're building for riot-rs
-    #[cfg(feature = "riot-rs")]
-    println!("cargo:MARKER_riot_rs=1");
-
     println!(
         "cargo:BINDGEN_OUTPUT_FILE={}",
         bindgen_outfilename.display()
     );
-}
-
-#[cfg(feature = "riot-rs")]
-fn get_riot_var(riot_builddir: &str, var: &str) -> String {
-    let output = std::process::Command::new("sh")
-        .arg("-c")
-        .arg(format!(
-            "{} make --no-print-directory -C {} TOOLCHAIN=llvm info-debug-variable-{}",
-            "WARNING_EXTERNAL_MODULE_DIRS=0", riot_builddir, var
-        ))
-        .output()
-        .unwrap()
-        .stdout;
-    String::from_utf8_lossy(output.as_slice()).trim_end().into()
 }
