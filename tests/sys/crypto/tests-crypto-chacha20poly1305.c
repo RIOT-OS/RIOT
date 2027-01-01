@@ -79,10 +79,27 @@ static void test_crypto_chacha20poly1305_1(void)
     _test_chacha20poly1305(key_1, nonce_1, msg_1, sizeof(msg_1), aad_1, sizeof(aad_1));
 }
 
+static void test_crypto_chacha20poly1305_short_cipher(void)
+{
+    uint8_t short_cipher[CHACHA20POLY1305_TAG_BYTES - 1] = { 0 };
+    size_t len = 123;
+
+    TEST_ASSERT_EQUAL_INT(0,
+            chacha20poly1305_decrypt(short_cipher, 0, pbuf, &len,
+                                     aad_1, sizeof(aad_1), key_1, nonce_1));
+    TEST_ASSERT_EQUAL_INT(123, len);
+
+    TEST_ASSERT_EQUAL_INT(0,
+            chacha20poly1305_decrypt(short_cipher, sizeof(short_cipher), pbuf, &len,
+                                     aad_1, sizeof(aad_1), key_1, nonce_1));
+    TEST_ASSERT_EQUAL_INT(123, len);
+}
+
 Test *tests_crypto_chacha20poly1305_tests(void)
 {
     EMB_UNIT_TESTFIXTURES(fixtures) {
         new_TestFixture(test_crypto_chacha20poly1305_1),
+        new_TestFixture(test_crypto_chacha20poly1305_short_cipher),
     };
     EMB_UNIT_TESTCALLER(crypto_chacha20poly1305_tests, NULL, NULL, fixtures);
     return (Test *) &crypto_chacha20poly1305_tests;
