@@ -5,9 +5,6 @@ ESP32_SDK_SRC = \
   components/wpa_supplicant/esp_supplicant/src/esp_common.c \
   components/wpa_supplicant/esp_supplicant/src/esp_eap_client.c \
   components/wpa_supplicant/esp_supplicant/src/esp_hostap.c \
-  components/wpa_supplicant/esp_supplicant/src/esp_owe.c \
-  components/wpa_supplicant/esp_supplicant/src/esp_wpa2_api_port.c \
-  components/wpa_supplicant/esp_supplicant/src/esp_wpa3.c \
   components/wpa_supplicant/esp_supplicant/src/esp_wpa_main.c \
   components/wpa_supplicant/esp_supplicant/src/esp_wpas_glue.c \
   components/wpa_supplicant/esp_supplicant/src/esp_wps.c \
