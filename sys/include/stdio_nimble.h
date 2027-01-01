@@ -16,14 +16,25 @@
  *
  * @note         'stdio_read' blocks until at least one character was read.
  *
- * @note         'stdio_write' is considered non-blocking even though it uses a mutex to protect the
- *               write buffer since only 'stdio_write' uses this mutex. Characters will be written
- *               in FIFO mode. Characters that do not fit in the buffer will be dropped.
+ * @note         'stdio_write' adds the characters to a buffer in FIFO mode. If
+ *               the buffer is full while a client is subscribed to stdout, it
+ *               blocks until everything fits, so no output is lost. Without a
+ *               subscribed client, the buffer keeps its content and characters
+ *               that do not fit are dropped, so that output never blocks
+ *               forever. 'stdio_write' may be called from any context, but in
+ *               interrupt context, with interrupts disabled and from the NimBLE
+ *               host thread it never blocks and drops what does not fit.
+ *
+ * @warning      Since 'stdio_write' may block (and thus switch context) deep
+ *               inside 'printf', threads that print need
+ *               @ref THREAD_EXTRA_STACKSIZE_PRINTF.
  *
  * This module uses NimBLE for stdio. The bluetooth characteristic for
  * stdin is writable and the characteristic for stdout uses the indicate
- * mechanism to publish the system's output to a connected device. Data will be
- * sent out asynchronously via callout functions.
+ * mechanism to publish the system's output to a connected device. Data is
+ * sent out asynchronously by the NimBLE host thread, one indication at a time.
+ * Each indication carries at most ATT_MTU - 3 bytes, so clients should request
+ * a larger MTU for better throughput.
  *
  * To use this module, add
  * ```
@@ -40,10 +51,10 @@
  *
  * **NOTE:** These values must be a power of two!
  *
- * By default, stdin and stdout buffers are cleared on a connect event. To keep the
- * content add the following to your makefile:
+ * By default, stdin and stdout buffers are not cleared on a connect event.
+ * To discard the buffer content add the following line to your makefile:
  * ```
- * CFLAGS += -DCONFIG_STDIO_NIMBLE_CLEAR_BUFFER_ON_CONNECT=0
+ * CFLAGS += -DCONFIG_STDIO_NIMBLE_CLEAR_BUFFER_ON_CONNECT=1
  * ```
  *
  * For automatic bluetooth advertising a module is provided: *nimble_autoadv*.
@@ -154,6 +165,29 @@
  * >
  * ```
  *
+ * ## Debugging
+ *
+ * The `stdio_nimble` module provides a pseudomodule for debugging called `stdio_nimble_debug`.
+ * It can be used by adding the following line to the Makefile:
+ * ```make
+ * USEMODULE += stdio_nimble_debug
+ * ```
+ *
+ * The debug module adds `stdio_uart`, so `stdio_dispatch` mirrors the console
+ * to the `stdio` UART: all output is written to the UART as well, and input
+ * from the UART is accepted alongside the input via BLE. In addition, BLE GAP
+ * events such as `BLE_GAP_EVENT_CONNECT` and `BLE_GAP_EVENT_SUBSCRIBE` are
+ * printed to the UART only, which can be used to debug the establishing of a
+ * BLE connection.
+ *
+ * On most boards, the `stdio` UART is `UART(0)`. For example for the Nordic Semiconductor
+ * nRF52840DK development board, this is the UART connected to the built-in J-Link
+ * programmer and can be used with the `make term` target.
+ *
+ * **NOTE:** The UART output is synchronous, which slows down every thread that
+ * prints. The events are formatted with `vsnprintf` in the NimBLE host thread,
+ * which therefore might require more stack.
+ *
  * @{
  * @file
  *
@@ -168,10 +202,10 @@ extern "C" {
 
 /**
  * @brief Whether to clear the buffers when establishing a new connection or
- *        not. Defaults to true.
+ *        not. Defaults to false.
  */
 #ifndef CONFIG_STDIO_NIMBLE_CLEAR_BUFFER_ON_CONNECT
-#define CONFIG_STDIO_NIMBLE_CLEAR_BUFFER_ON_CONNECT 1
+#  define CONFIG_STDIO_NIMBLE_CLEAR_BUFFER_ON_CONNECT 0
 #endif
 
 /**
@@ -180,7 +214,7 @@ extern "C" {
  * @note Must be a power of two!
  */
 #ifndef CONFIG_STDIO_NIMBLE_STDIN_BUFSIZE
-#define CONFIG_STDIO_NIMBLE_STDIN_BUFSIZE 1024
+#  define CONFIG_STDIO_NIMBLE_STDIN_BUFSIZE 1024
 #endif
 
 /**
@@ -189,7 +223,27 @@ extern "C" {
  * @note Must be a power of two!
  */
 #ifndef CONFIG_STDIO_NIMBLE_STDOUT_BUFSIZE
-#define CONFIG_STDIO_NIMBLE_STDOUT_BUFSIZE 2048
+#  define CONFIG_STDIO_NIMBLE_STDOUT_BUFSIZE 2048
+#endif
+
+/**
+ * @brief Delay in ms between a client subscribing to stdout and sending the
+ *        data buffered until then.
+ *
+ * Sending is always deferred until NimBLE has answered the subscription
+ * request. This adds an extra grace period for clients that need more time
+ * before they accept indications.
+ */
+#ifndef CONFIG_STDIO_NIMBLE_SUBSCRIBE_DELAY_MS
+#  define CONFIG_STDIO_NIMBLE_SUBSCRIBE_DELAY_MS 0
+#endif
+
+/**
+ * @brief Delay in ms before retrying a failed transmission, e.g. when NimBLE
+ *        is temporarily out of buffers.
+ */
+#ifndef CONFIG_STDIO_NIMBLE_RETRY_DELAY_MS
+#  define CONFIG_STDIO_NIMBLE_RETRY_DELAY_MS 10
 #endif
 
 #ifdef __cplusplus

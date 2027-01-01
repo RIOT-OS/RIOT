@@ -6,6 +6,9 @@ USEMODULE += app_metadata
 USEMODULE += shell_cmds_default
 USEMODULE += ps
 
+# JSON help is needed by test script
+USEMODULE += shell_builtin_cmd_help_json
+
 USEMODULE += stdio_nimble stdio_nimble_debug
 USEMODULE += nimble_autoadv
 CFLAGS += -DCONFIG_NIMBLE_AUTOADV_DEVICE_NAME='"tests/sys/shell/_ble"'
@@ -27,6 +30,8 @@ TEST_ON_CI_BLACKLIST += all
 APP_SHELL_FMT ?= NONE
 
 include $(RIOTBASE)/Makefile.include
+
+CFLAGS += '-DTHREAD_STACKSIZE_MAIN=(THREAD_STACKSIZE_SMALL+THREAD_EXTRA_STACKSIZE_PRINTF)'
 
 # the test script skips tests if socat is not used
 $(call target-export-variables,$(RIOT_TERMINAL),RIOT_TERMINAL)
