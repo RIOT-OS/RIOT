@@ -32,6 +32,15 @@ extern "C" {
 /** @} */
 
 /**
+ * @name    ztimer configuration
+ * @{
+ */
+#define CONFIG_ZTIMER_LPTIMER_DEV   TIMER_RTC
+#define CONFIG_ZTIMER_LPTIMER_FREQ  TIMER_RTC_FREQ
+#define CONFIG_ZTIMER_LPTIMER_WIDTH (31)
+/** @} */
+
+/**
  * @name    On-board button configuration
  * @{
  */

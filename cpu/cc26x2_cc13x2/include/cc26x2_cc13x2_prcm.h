@@ -227,6 +227,23 @@ typedef struct {
  */
 #define AON_RTC_CTL_RTC_UPD_EN 0x00000002
 
+/**
+ * @name    AON_RTC register values
+ *
+ * A bit of EVFLAGS is cleared by writing 1 to it.
+ * @{
+ */
+#define AON_RTC_CTL_COMB_EV_MASK_CH1 0x00020000 /**< Channel 1 combined */
+#define AON_RTC_CTL_COMB_EV_MASK_CH0 0x00010000 /**< Channel 0 combined */
+#define AON_RTC_CTL_EN               0x00000001 /**< Enable the counter */
+
+#define AON_RTC_EVFLAGS_CH1          0x00000100 /**< Event of channel 1 */
+#define AON_RTC_EVFLAGS_CH0          0x00000001 /**< Event of channel 0 */
+
+#define AON_RTC_CHCTL_CH1_EN         0x00000100 /**< Enable channel 1 */
+#define AON_RTC_CHCTL_CH0_EN         0x00000001 /**< Enable channel 0 */
+/** @} */
+
 /** @ingroup cpu_specific_peripheral_memory_map
   * @{
   */
