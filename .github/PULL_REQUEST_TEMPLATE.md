@@ -5,6 +5,26 @@ you to make sure that your modifications are compliant with the RIOT
 coding conventions, see https://github.com/RIOT-OS/RIOT/blob/master/CODING_CONVENTIONS.md.
 -->
 
+<!--
+Issue authors are always welcome to create a PR or PR examples, sometimes this leads to some back 
+and forth between author and reviewer over minor things (e.g.: comments, formatting) - this might delay 
+the actual fixing of the issue. If you like your PR to be adopted you may leave a note like this.
+
+> [!NOTE]
+> This PR may as well be read as an issue with code attached and therefor be overtaken and referenced
+
+or similar 
+
+> [!NOTE]
+> please commit/push changes into my branch to reduce the back and forth 
+
+The former author may then also leave a review on the newly created PR. 
+- even if it does not drive the process this helps the maintainer(s) that handle the process.
+
+There is no guarantee that your PR is overtaken.
+--> 
+
+
 ### Contribution description
 
 <!--
