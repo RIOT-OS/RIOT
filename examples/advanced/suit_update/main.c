@@ -23,7 +23,7 @@
 
 #include "shell.h"
 
-#include "suit/transport/coap.h"
+#include "suit/transport/worker.h"
 #ifdef MODULE_SUIT_STORAGE_FLASHWRITE
 #include "riotboot/slot.h"
 #endif

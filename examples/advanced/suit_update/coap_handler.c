@@ -8,7 +8,7 @@
 #include "log.h"
 #include "suit.h"
 #include "net/nanocoap.h"
-#include "suit/transport/coap.h"
+#include "suit/transport/worker.h"
 #include "kernel_defines.h"
 
 #ifdef MODULE_RIOTBOOT_SLOT

@@ -35,7 +35,6 @@
 #include "suit.h"
 
 #ifdef MODULE_SUIT_TRANSPORT_COAP
-#include "suit/transport/coap.h"
 #include "net/nanocoap_sock.h"
 #endif
 #ifdef MODULE_SUIT_TRANSPORT_VFS

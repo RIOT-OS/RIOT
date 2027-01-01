@@ -163,9 +163,6 @@
 #include "suit/conditions.h"
 #include "suit/transport/worker.h"
 #endif
-#ifdef MODULE_SUIT_TRANSPORT_COAP
-#include "suit/transport/coap.h"
-#endif
 #ifdef MODULE_RIOTBOOT_SLOT
 #include "riotboot/slot.h"
 #endif
