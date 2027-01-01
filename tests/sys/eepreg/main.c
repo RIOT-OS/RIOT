@@ -29,7 +29,7 @@
 #define ENT1_SIZE    (12U)
 #define ENT2_NAME    "bar"
 #define ENT2_SIZE    (34U)
-#define DATA         "spam and eggs"
+#define DATA         "0123456789abc"
 
 int eepreg_iter_cb(char *name, void *arg)
 {
@@ -104,6 +104,12 @@ int main(void)
     printf("add ");
     ret = eepreg_add(&tmp1, ENT1_NAME, ENT1_SIZE + 1);
     if (ret != -EADDRINUSE) {
+        puts("[FAILED]");
+        return 1;
+    }
+
+    ret = eepreg_add(&tmp1, "wrap", UINT32_MAX - 2U);
+    if (ret != -ENOSPC) {
         puts("[FAILED]");
         return 1;
     }
