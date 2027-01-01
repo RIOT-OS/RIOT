@@ -8,6 +8,7 @@
  *
  * @file
  */
+#include <stdint.h>
 #include <string.h>
 #include "embUnit.h"
 
@@ -104,11 +105,52 @@ static void test_crb_add_while_consume(void)
     TEST_ASSERT_EQUAL_STRING("HelloWorld", buf_out);
 }
 
+static void test_crb_peek_wrap_and_overflow(void)
+{
+    uint8_t buffer[8];
+    uint8_t out[6];
+    chunk_ringbuf_t cb;
+
+    crb_init(&cb, buffer, sizeof(buffer));
+
+    /* Advance cursor to buffer[6] so the next 6-byte chunk wraps around:
+     * buffer[6..7] = "AB", buffer[0..3] = "CDEF".
+     */
+    TEST_ASSERT(crb_add_chunk(&cb, "012345", 6));
+    TEST_ASSERT(crb_consume_chunk(&cb, out, sizeof(out)));
+
+    TEST_ASSERT(crb_add_chunk(&cb, "ABCDEF", 6));
+
+    /* Peek entirely past the wrap point (offset >= bytes to buffer_end) */
+    memset(out, 0, sizeof(out));
+    TEST_ASSERT(crb_peek_bytes(&cb, out, 2, 4));
+    TEST_ASSERT_EQUAL_INT(0, memcmp(out, "CDEF", 4));
+
+    memset(out, 0, sizeof(out));
+    TEST_ASSERT(crb_peek_bytes(&cb, out, 3, 3));
+    TEST_ASSERT_EQUAL_INT(0, memcmp(out, "DEF", 3));
+
+    /* Peek straddling the wrap boundary */
+    memset(out, 0, sizeof(out));
+    TEST_ASSERT(crb_peek_bytes(&cb, out, 1, 3));
+    TEST_ASSERT_EQUAL_INT(0, memcmp(out, "BCD", 3));
+
+    /* Peek exact end before wrap */
+    memset(out, 0, sizeof(out));
+    TEST_ASSERT(crb_peek_bytes(&cb, out, 0, 2));
+    TEST_ASSERT_EQUAL_INT(0, memcmp(out, "AB", 2));
+
+    /* Reject offset + len size_t wraparound */
+    TEST_ASSERT(!crb_peek_bytes(&cb, out, 2, SIZE_MAX - 1));
+    TEST_ASSERT(!crb_peek_bytes(&cb, out, SIZE_MAX - 1, 2));
+}
+
 static Test *chunked_ringbuffer_tests(void)
 {
     EMB_UNIT_TESTFIXTURES(fixtures) {
         new_TestFixture(test_crb_add_and_consume),
         new_TestFixture(test_crb_add_while_consume),
+        new_TestFixture(test_crb_peek_wrap_and_overflow),
     };
 
     EMB_UNIT_TESTCALLER(crb_tests, NULL, NULL, fixtures);
