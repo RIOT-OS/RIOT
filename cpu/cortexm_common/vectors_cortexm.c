@@ -171,8 +171,8 @@ void reset_handler_default(void)
         0,                                               /* Region 0 (lowest priority) */
         (uintptr_t)&_sram,                               /* RAM base address */
         /* Allow read/write but no exec, the rest as in the default memory map.
-         * On the STM32F7 and STM32H7, shareable RAM is not cached and exclusive
-         * accesses (C11 atomics) end in a bus fault there, except in the TCM */
+         * On the Cortex-M7, shareable RAM is not cached and exclusive accesses
+         * (C11 atomics) to it can end in a bus fault */
         MPU_ATTR(1, AP_RW_RW, 1, 1, 1, 0, MPU_SIZE_512M)
     );
 #endif
