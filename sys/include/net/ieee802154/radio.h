@@ -723,7 +723,7 @@ struct ieee802154_radio_ops {
      * @note @ref ieee802154_radio_ops::confirm_on MUST be used to finish the
      * procedure.
      *
-     * @pre The init function of the radio succeeded.
+     * @pre The init function of the radio succeeded and the radio is off.
      *
      * @param[in] dev IEEE802.15.4 device descriptor
      *
