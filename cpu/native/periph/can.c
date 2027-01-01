@@ -162,18 +162,26 @@ static int _init(candev_t *candev)
     can_err_mask_t err_mask = CAN_ERR_TX_TIMEOUT |
                               CAN_ERR_BUSOFF |
                               CAN_ERR_CRTL;
-    ret = real_setsockopt(dev->sock, SOL_CAN_RAW,
-#ifdef MODULE_FDCAN
-                          CAN_RAW_FD_FRAMES |
-#endif
-                          CAN_RAW_ERR_FILTER,
+    ret = real_setsockopt(dev->sock, SOL_CAN_RAW, CAN_RAW_ERR_FILTER,
                           &err_mask, sizeof(err_mask));
 
     if (ret < 0) {
-        real_printf("Error: setsockopt failed\n");
+        real_printf("Error: setsockopt(CAN_RAW_ERR_FILTER) failed\n");
         real_close(dev->sock);
         return -1;
     }
+
+#ifdef MODULE_FDCAN
+    int enable_canfd = 1;
+    ret = real_setsockopt(dev->sock, SOL_CAN_RAW, CAN_RAW_FD_FRAMES,
+                          &enable_canfd, sizeof(enable_canfd));
+
+    if (ret < 0) {
+        real_printf("Error: setsockopt(CAN_RAW_FD_FRAMES) failed\n");
+        real_close(dev->sock);
+        return -1;
+    }
+#endif
 
     strcpy(ifr.ifr_name, dev->conf->interface_name);
     ret = real_ioctl(dev->sock, SIOCGIFINDEX, &ifr);
@@ -212,10 +220,15 @@ static int _send(candev_t *candev, const can_frame_t *frame)
 {
     int nbytes;
     can_t *dev = (can_t *)candev;
+#ifdef MODULE_FDCAN
+    size_t frame_len = (frame->flags & CANFD_FDF) ? CANFD_MTU : CAN_MTU;
+#else
+    size_t frame_len = CAN_MTU;
+#endif
 
-    nbytes = real_write(dev->sock, frame, sizeof(can_frame_t));
+    nbytes = real_write(dev->sock, frame, frame_len);
 
-    if (nbytes < frame->len) {
+    if (nbytes != (int)frame_len) {
         real_printf("CAN write op failed, nbytes=%i\n", nbytes);
         return -1;
     }
@@ -230,7 +243,7 @@ static int _send(candev_t *candev, const can_frame_t *frame)
 static void _isr(candev_t *candev)
 {
     int nbytes;
-    can_frame_t rcv_frame;
+    can_frame_t rcv_frame = { 0 };
     can_t *dev = (can_t *)candev;
 
     if (dev == NULL) {
@@ -245,10 +258,23 @@ static void _isr(candev_t *candev)
         return;
     }
 
-    if (nbytes < (int)sizeof(can_frame_t)) {
+#ifdef MODULE_FDCAN
+    if (nbytes == (int)CAN_MTU) {
+        rcv_frame.flags = 0;
+    }
+    else if (nbytes == (int)CANFD_MTU) {
+        rcv_frame.flags |= CANFD_FDF;
+    }
+    else {
         DEBUG("candev_native _isr: read: incomplete CAN frame\n");
         return;
     }
+#else
+    if (nbytes != (int)CAN_MTU) {
+        DEBUG("candev_native _isr: read: incomplete CAN frame\n");
+        return;
+    }
+#endif
 
     if (rcv_frame.can_id & CAN_ERR_FLAG) {
         DEBUG("candev_native _isr: error frame\n");
