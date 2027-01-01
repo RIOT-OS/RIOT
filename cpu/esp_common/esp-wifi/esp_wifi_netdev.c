@@ -1053,6 +1053,16 @@ void esp_wifi_setup (esp_wifi_netdev_t* dev)
         return;
     }
 
+#ifndef CPU_ESP8266
+    /* disable modem sleep in station mode, see ESP_WIFI_MODEM_SLEEP */
+    if (!IS_ACTIVE(ESP_WIFI_MODEM_SLEEP)) {
+        result = esp_wifi_set_ps(WIFI_PS_NONE);
+        if (result != ESP_OK) {
+            ESP_WIFI_LOG_ERROR("esp_wifi_set_ps failed with return value %d", (int)result);
+        }
+    }
+#endif
+
 #if IS_USED(MODULE_ESP_IEEE802154) && IS_ACTIVE(CONFIG_ESP_COEX_SW_COEXIST_ENABLE)
     /* enable the coexistence of WiFi and IEEE 802.15.4 */
     esp_coex_wifi_i154_enable();
