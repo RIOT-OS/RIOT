@@ -5,4 +5,5 @@ ifneq (,$(filter periph_uart,$(USEMODULE)))
 endif
 ifneq (,$(filter netdev_default,$(USEMODULE)))
   USEMODULE += sx1272
+  FEATURES_PROVIDED += sx127x_pa_config_pa_boost
 endif
