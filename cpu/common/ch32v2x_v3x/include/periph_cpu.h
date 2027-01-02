@@ -54,6 +54,23 @@ typedef struct {
     uint8_t remap;          /**< I2C1: 0 = PB6/PB7, 1 = PB8/PB9; I2C2: 0 = PB10/PB11 */
 } i2c_conf_t;
 
+/**
+ * @name    Use RIOT's common SPI transfer helpers
+ * @{
+ */
+#define PERIPH_SPI_NEEDS_TRANSFER_BYTE
+#define PERIPH_SPI_NEEDS_TRANSFER_REG
+#define PERIPH_SPI_NEEDS_TRANSFER_REGS
+/** @} */
+
+/** @brief SPI configuration. The AFIO mapping selects all three bus pins. */
+typedef struct {
+    SPI_TypeDef *dev;       /**< SPI registers */
+    uint32_t rcc_mask;      /**< APB clock enable and reset bit */
+    bus_t bus;              /**< Peripheral clock bus */
+    uint8_t remap;          /**< 0 = default pins, 1 = alternate SPI1 or SPI3 pins */
+} spi_conf_t;
+
 /** @brief Each supported timer has four compare channels. */
 #define TIMER_CHANNEL_NUMOF         (4U)
 

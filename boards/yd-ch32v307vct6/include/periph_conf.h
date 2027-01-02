@@ -58,13 +58,55 @@
 #endif
 
 static const i2c_conf_t i2c_config[] = {
-    { .dev = I2C1, .speed = I2C_SPEED_NORMAL, .remap = 0 }, /* PB6, PB7 */
+    {
+        .dev = I2C1,
+        .speed = I2C_SPEED_NORMAL,
+        .remap = 0
+    }, /* PB6, PB7 */
 #if CONFIG_BOARD_I2C2
-    { .dev = I2C2, .speed = I2C_SPEED_NORMAL, .remap = 0 }, /* PB10, PB11 */
+    {
+        .dev = I2C2,
+        .speed = I2C_SPEED_NORMAL,
+        .remap = 0
+    }, /* PB10, PB11 */
 #endif
 };
 
 #define I2C_NUMOF           ARRAY_SIZE(i2c_config)
+/** @} */
+
+/**
+ * @name    SPI configuration (SCK, MISO, MOSI)
+ * @{
+ */
+#ifndef CONFIG_BOARD_SPI3
+#define CONFIG_BOARD_SPI3   0   /**< Remapped SPI3 shares PC10-PC12 with microSD */
+#endif
+
+static const spi_conf_t spi_config[] = {
+    {
+        .dev = SPI1,
+        .rcc_mask = RCC_SPI1EN,
+        .bus = APB2,
+        .remap = 0
+    }, /* PA5, PA6, PA7 */
+    {
+        .dev = SPI2,
+        .rcc_mask = RCC_SPI2EN,
+        .bus = APB1,
+        .remap = 0
+    }, /* PB13, PB14, PB15 */
+#if CONFIG_BOARD_SPI3
+    {
+        .dev = SPI3,
+        .rcc_mask = RCC_SPI3EN,
+        .bus = APB1,
+        .remap = 1
+    }, /* PC10, PC11, PC12 */
+#endif
+};
+
+#define SPI_NUMOF           ARRAY_SIZE(spi_config)
 /** @} */
 
 /**

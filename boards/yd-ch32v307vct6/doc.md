@@ -78,6 +78,30 @@ register addressing:
     i2c_read_regs 1 0x50 0 4 2
     i2c_release 1
 
+### SPI
+
+| RIOT device | Peripheral | SCK | MISO | MOSI |
+|-------------|------------|-----|------|------|
+| SPI_DEV(0) | SPI1 | PA5 | PA6 | PA7 |
+| SPI_DEV(1) | SPI2 | PB13 | PB14 | PB15 |
+| SPI_DEV(2) | SPI3 (optional) | PC10 | PC11 | PC12 |
+
+The schematic connects the W25Q flash footprint (U4) to SPI1 with CS on
+PA2, also used by USART2 TX. If the flash is fitted, keep PA2 high when
+using other SPI1 devices. Chip selects are software-controlled GPIOs.
+
+Set `CONFIG_BOARD_SPI3=1` to enable SPI3. Remove the microSD card first:
+the remapped SPI3 pins are wired to the card socket. The default SPI3
+mapping and the alternate SPI1 mapping both use PB3/PB4/PB5, conflicting
+with the USB button and green LED.
+
+To test SPI2, disconnect other SPI2 devices, connect PB14 to PB15 and run:
+
+    make -C tests/periph/spi BOARD=yd-ch32v307vct6 flash term
+
+Enter `init 1 0 2 1 12` (SPI2, mode 0, nominal 1 MHz, CS on PB12), then
+`send hello`. The received bytes should match the sent bytes.
+
 ### UART
 
 | RIOT device | Peripheral | TX | RX | Bus |

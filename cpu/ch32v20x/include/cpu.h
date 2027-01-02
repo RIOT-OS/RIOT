@@ -24,6 +24,7 @@
 #define RCC_USART3EN    RCC_APB1Periph_USART3
 #define RCC_UART4EN     RCC_APB1Periph_UART4
 #define RCC_I2C2EN      RCC_APB1Periph_I2C2
+#define RCC_SPI2EN      RCC_APB1Periph_SPI2
 #if defined(CH32V20x_D8) || defined(CH32V20x_D8W)
 #define RCC_TIM5EN      RCC_APB1Periph_TIM5
 #endif

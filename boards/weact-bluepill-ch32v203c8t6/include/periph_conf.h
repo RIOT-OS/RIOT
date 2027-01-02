@@ -76,6 +76,28 @@ static const i2c_conf_t i2c_config[] = {
 /** @} */
 
 /**
+ * @name    SPI configuration (SCK, MISO, MOSI)
+ * @{
+ */
+static const spi_conf_t spi_config[] = {
+    {
+        .dev = SPI1,
+        .rcc_mask = RCC_SPI1EN,
+        .bus = APB2,
+        .remap = 0
+    }, /* PA5, PA6, PA7 */
+    {
+        .dev = SPI2,
+        .rcc_mask = RCC_SPI2EN,
+        .bus = APB1,
+        .remap = 0
+    }, /* PB13, PB14, PB15 */
+};
+
+#define SPI_NUMOF           ARRAY_SIZE(spi_config)
+/** @} */
+
+/**
  * @name    General-purpose timer configuration
  * @{
  */

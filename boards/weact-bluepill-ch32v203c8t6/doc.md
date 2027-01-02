@@ -49,3 +49,21 @@ Set `CONFIG_BOARD_I2C2=1` to enable `I2C_DEV(1)` on PB10 (SCL) and PB11
 To scan the first bus, run the following and enter `i2c_scan 0` in the shell:
 
     make -C tests/periph/i2c BOARD=weact-bluepill-ch32v203c8t6 flash term
+
+### SPI
+
+| RIOT device | Peripheral | SCK | MISO | MOSI |
+|-------------|------------|-----|------|------|
+| SPI_DEV(0) | SPI1 | PA5 | PA6 | PA7 |
+| SPI_DEV(1) | SPI2 | PB13 | PB14 | PB15 |
+
+Set `.remap = 1` in the SPI1 entry of `spi_config` to use PB3/PB4/PB5.
+SPI2 has no alternate mapping. Choose a free GPIO as chip select.
+
+For a loopback test, disconnect other SPI2 devices, connect PB14 to PB15
+and run:
+
+    make -C tests/periph/spi BOARD=weact-bluepill-ch32v203c8t6 flash term
+
+Enter `init 1 0 2 1 12` (SPI2, mode 0, nominal 1 MHz, CS on PB12), then
+`send hello`. The received bytes should match the sent bytes.
