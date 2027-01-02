@@ -38,6 +38,11 @@ At 1 MHz the counter wraps every 65.536 ms. For longer delays use
 | UART_DEV(1) | USART2 | PA2 | PA3 | APB1 |
 | UART_DEV(2) | USART3 | PB10 | PB11 | APB1 |
 
+The `remap` field in `uart_config` is the AFIO mapping number, not a
+register mask. All three ports use the default mapping (`0`). To move
+USART1 to PB15 (TX) and PA8 (RX), set `.remap = 2`, `.tx_port = GPIOB`,
+`.tx_pin = 15`, `.rx_port = GPIOA` and `.rx_pin = 8` together.
+
 For the console, connect a 3.3 V USB-to-UART adapter's RX to PA9, TX to
 PA10 and GND to GND. The default settings are 115200 baud, 8N1.
 

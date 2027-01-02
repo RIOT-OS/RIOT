@@ -40,7 +40,7 @@ typedef struct {
     uint8_t irqn;           /**< PFIC interrupt for capture/compare events */
 } timer_conf_t;
 
-/** @brief UART configuration using the default AFIO pin mapping. */
+/** @brief UART configuration. Both pins must match the selected AFIO mapping. */
 typedef struct {
     USART_TypeDef *dev;     /**< USART/UART registers */
     GPIO_TypeDef *tx_port;  /**< TX GPIO port */
@@ -50,6 +50,7 @@ typedef struct {
     uint8_t irqn;           /**< PFIC interrupt number */
     uint8_t tx_pin;         /**< TX pin number within the port */
     uint8_t rx_pin;         /**< RX pin number within the port */
+    uint8_t remap;          /**< Unshifted AFIO mapping number (0 = default) */
 } uart_conf_t;
 
 /** @brief Configure the system and bus clocks before peripheral initialization. */

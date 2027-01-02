@@ -108,6 +108,7 @@ static const uart_conf_t uart_config[] = {
         .irqn = USART1_IRQn,
         .tx_pin = 9,
         .rx_pin = 10,
+        .remap = 0,
     },
     {
         .dev = USART2,
@@ -118,6 +119,7 @@ static const uart_conf_t uart_config[] = {
         .irqn = USART2_IRQn,
         .tx_pin = 2,
         .rx_pin = 3,
+        .remap = 0,
     },
     {
         .dev = USART3,
@@ -128,6 +130,7 @@ static const uart_conf_t uart_config[] = {
         .irqn = USART3_IRQn,
         .tx_pin = 10,
         .rx_pin = 11,
+        .remap = 0,
     },
 };
 

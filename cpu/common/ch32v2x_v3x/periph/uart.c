@@ -13,15 +13,86 @@
 
 #include <stdbool.h>
 
+#include "irq.h"
 #include "periph/uart.h"
 #include "pfic.h"
 
-/* The CH32V20x device header omits the high USART1 remap bit. */
-#ifndef AFIO_PCFR2_USART1_REMAP
-#define AFIO_PCFR2_USART1_REMAP     (1U << 26)
+/* The CH32V20x device header omits the UART4 remap field. */
+#ifndef AFIO_PCFR2_USART4_REMAP
+#define AFIO_PCFR2_USART4_REMAP     (3U << 16)
 #endif
 
 static uart_isr_ctx_t _ctx[UART_NUMOF];
+
+static bool _configure_remap(const uart_conf_t *conf)
+{
+    unsigned remap = conf->remap;
+    uint32_t mask1 = 0;
+    uint32_t mask2 = 0;
+
+    if (remap > 3 || (conf->dev == USART2 && remap > 1)) {
+        return false;
+    }
+#if defined(CH32V20x_D6)
+    if ((conf->dev == USART2 || conf->dev == USART3) && remap != 0) {
+        return false;
+    }
+#endif
+#if defined(CH32V20x_D6) || defined(CH32V20x_D8) || defined(CH32V20x_D8W)
+    /* No high USART1 bit or full port D/E mappings on CH32V20x. */
+    if ((conf->dev == USART1 && remap > 1) || (conf->dev == USART3 && remap == 3) ||
+        (conf->dev == UART4 && remap > 1)) {
+        return false;
+    }
+#endif
+
+    switch ((uintptr_t)conf->dev) {
+        case USART1_BASE:
+            mask1 = AFIO_PCFR1_USART1_REMAP;
+#ifdef AFIO_PCFR2_USART1_REMAP
+            /* CH32V30x splits the two USART1 bits between PCFR1 and PCFR2. */
+            mask2 = AFIO_PCFR2_USART1_REMAP;
+#endif
+            break;
+        case USART2_BASE:
+            mask1 = AFIO_PCFR1_USART2_REMAP;
+            break;
+        case USART3_BASE:
+            mask1 = AFIO_PCFR1_USART3_REMAP;
+            break;
+        case UART4_BASE:
+            mask2 = AFIO_PCFR2_USART4_REMAP;
+            break;
+#ifdef UART5_BASE
+        case UART5_BASE:
+            mask2 = AFIO_PCFR2_USART5_REMAP;
+            break;
+        case UART6_BASE:
+            mask2 = AFIO_PCFR2_USART6_REMAP;
+            break;
+        case UART7_BASE:
+            mask2 = AFIO_PCFR2_USART7_REMAP;
+            break;
+        case UART8_BASE:
+            mask2 = AFIO_PCFR2_USART8_REMAP;
+            break;
+#endif
+        default:
+            return false;
+    }
+
+    unsigned state = irq_disable();
+    periph_clk_en(APB2, RCC_AFIOEN);
+    if (mask1) {
+        AFIO->PCFR1 = (AFIO->PCFR1 & ~mask1) | ((remap << __builtin_ctz(mask1)) & mask1);
+    }
+    if (mask2) {
+        unsigned value = (conf->dev == USART1) ? remap >> 1 : remap;
+        AFIO->PCFR2 = (AFIO->PCFR2 & ~mask2) | (value << __builtin_ctz(mask2));
+    }
+    irq_restore(state);
+    return true;
+}
 
 /* Each pin occupies four bits in CFGLR (0-7) or CFGHR (8-15). */
 static void _init_pin(GPIO_TypeDef *port, unsigned pin, uint32_t mode)
@@ -37,18 +108,6 @@ static void _init_pin(GPIO_TypeDef *port, unsigned pin, uint32_t mode)
 
 static void _init_pins(const uart_conf_t *conf, bool rx)
 {
-    periph_clk_en(APB2, RCC_AFIOEN);
-    if (conf->dev == USART1) {
-        AFIO->PCFR1 &= ~AFIO_PCFR1_USART1_REMAP;
-        AFIO->PCFR2 &= ~AFIO_PCFR2_USART1_REMAP;
-    }
-    else if (conf->dev == USART2) {
-        AFIO->PCFR1 &= ~AFIO_PCFR1_USART2_REMAP;
-    }
-    else if (conf->dev == USART3) {
-        AFIO->PCFR1 &= ~AFIO_PCFR1_USART3_REMAP;
-    }
-
     /* TX: alternate function push-pull, 50 MHz. RX: input with pull-up. */
     _init_pin(conf->tx_port, conf->tx_pin, GPIO_CFGLR_CNF0_1 | GPIO_CFGLR_MODE0);
     if (rx) {
@@ -111,6 +170,9 @@ int uart_init(uart_t uart, uint32_t baud, uart_rx_cb_t rx_cb, void *arg)
     uint32_t brr = (clk + baud / 2) / baud;
     if (brr > UINT16_MAX) {
         return UART_NOBAUD;
+    }
+    if (!_configure_remap(conf)) {
+        return UART_NOMODE;
     }
 
     pfic_disable_interrupt(conf->irqn);
