@@ -5,7 +5,7 @@
 
 /**
  * @file
- * @ingroup         cpu_common_ch32fv2x_v3x
+ * @ingroup         cpu_common_ch32v2x_v3x
  * @brief           CH32V20x and CH32V30x UART driver
  * 
  * @author          Klim Evdokimov <klimevdokimov@mail.ru>

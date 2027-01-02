@@ -50,6 +50,24 @@
 #include "periph_cpu.h"
 
 /**
+ * @name    I2C configuration
+ * @{
+ */
+#ifndef CONFIG_BOARD_I2C2
+#define CONFIG_BOARD_I2C2   1   /**< I2C2 shares PB10/PB11 with USART3 */
+#endif
+
+static const i2c_conf_t i2c_config[] = {
+    { .dev = I2C1, .speed = I2C_SPEED_NORMAL, .remap = 0 }, /* PB6, PB7 */
+#if CONFIG_BOARD_I2C2
+    { .dev = I2C2, .speed = I2C_SPEED_NORMAL, .remap = 0 }, /* PB10, PB11 */
+#endif
+};
+
+#define I2C_NUMOF           ARRAY_SIZE(i2c_config)
+/** @} */
+
+/**
  * @name    General-purpose timer configuration
  * @{
  */

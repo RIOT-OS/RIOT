@@ -29,6 +29,31 @@ typedef enum {
 /** @brief Encode a GPIO port (A = 0, B = 1, ...) and a pin number (0-15). */
 #define GPIO_PIN(port, pin)     (((unsigned)(port) << 8) | (unsigned)(pin))
 
+/**
+ * @name    Use RIOT's common I2C register access helpers
+ * @{
+ */
+#define PERIPH_I2C_NEED_READ_REG
+#define PERIPH_I2C_NEED_READ_REGS
+#define PERIPH_I2C_NEED_WRITE_REG
+#define PERIPH_I2C_NEED_WRITE_REGS
+/** @} */
+
+/** @brief I2C bus speed in Hz. */
+#define HAVE_I2C_SPEED_T
+typedef enum {
+    I2C_SPEED_LOW    = KHZ(10),     /**< Low speed */
+    I2C_SPEED_NORMAL = KHZ(100),    /**< Standard mode */
+    I2C_SPEED_FAST   = KHZ(400),    /**< Fast mode */
+} i2c_speed_t;
+
+/** @brief I2C configuration. Both controllers use APB1 and GPIOB. */
+typedef struct {
+    I2C_TypeDef *dev;       /**< I2C1 or I2C2 */
+    i2c_speed_t speed;      /**< SCL frequency */
+    uint8_t remap;          /**< I2C1: 0 = PB6/PB7, 1 = PB8/PB9; I2C2: 0 = PB10/PB11 */
+} i2c_conf_t;
+
 /** @brief Each supported timer has four compare channels. */
 #define TIMER_CHANNEL_NUMOF         (4U)
 

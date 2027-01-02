@@ -52,6 +52,32 @@ At 1 MHz the counter wraps every 65.536 ms. For longer delays use
 
     make -C tests/periph/timer BOARD=yd-ch32v307vct6 flash term
 
+### I2C
+
+| RIOT device | Peripheral | SCL | SDA | Default speed |
+|-------------|------------|-----|-----|---------------|
+| I2C_DEV(0) | I2C1 | PB6 | PB7 | 100 kHz |
+| I2C_DEV(1) | I2C2 | PB10 | PB11 | 100 kHz |
+
+Use external pull-ups to 3.3 V on I2C1. Set `.remap = 1` in its
+`i2c_config` entry to move SCL/SDA to PB8/PB9.
+
+I2C2 connects to the FT24C32A EEPROM (U3, 7-bit address `0x50`) and has
+5.1 kΩ pull-ups on the schematic. It shares PB10/PB11 with USART3. Set
+`CONFIG_BOARD_I2C2=0` when using USART3 alongside I2C1.
+
+To check the EEPROM without writing to it, run:
+
+    make -C tests/periph/i2c BOARD=yd-ch32v307vct6 flash term
+
+Then enter these shell commands. The final argument `2` selects 16-bit
+register addressing:
+
+    i2c_scan 1
+    i2c_acquire 1
+    i2c_read_regs 1 0x50 0 4 2
+    i2c_release 1
+
 ### UART
 
 | RIOT device | Peripheral | TX | RX | Bus |

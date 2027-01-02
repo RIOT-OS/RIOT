@@ -36,3 +36,16 @@ EXTI line, so only one port per pin number can have an active interrupt.
 `TIMER_DEV(0)` through `TIMER_DEV(3)` use TIM2, TIM3, TIM4 and TIM1,
 respectively. Each provides four compare channels on a 16-bit counter.
 `ZTIMER_USEC` uses TIM2 by default.
+
+### I2C
+
+`I2C_DEV(0)` uses I2C1 at 100 kHz on PB6 (SCL) and PB7 (SDA). Set
+`.remap = 1` in its `i2c_config` entry to use PB8/PB9 instead. Connect
+external pull-ups to 3.3 V on both lines.
+
+Set `CONFIG_BOARD_I2C2=1` to enable `I2C_DEV(1)` on PB10 (SCL) and PB11
+(SDA) at 100 kHz. These pins cannot be used for USART3 at the same time.
+
+To scan the first bus, run the following and enter `i2c_scan 0` in the shell:
+
+    make -C tests/periph/i2c BOARD=weact-bluepill-ch32v203c8t6 flash term
