@@ -21,6 +21,7 @@ BOOTLOADER_BAUD ?= $(BAUD)
 # scripts are derived from the bootloader of the ESP-IDF example
 # `examples/get-started/hello_world` as compiled with the ESP-IDF build
 # system for each supported ESP32x SoC (compile_commands.json, build.ninja).
+# Source files that don't contribute to the bootloader binary are omitted.
 
 ESP_SDK_BOOTLOADER_SRCS = \
   components/bootloader/subproject/components/micro-ecc/uECC_verify_antifault.c \
@@ -31,7 +32,6 @@ ESP_SDK_BOOTLOADER_SRCS = \
   components/bootloader_support/src/$(CPU_FAM)/bootloader_$(CPU_FAM).c \
   components/bootloader_support/src/$(CPU_FAM)/bootloader_soc.c \
   components/bootloader_support/src/bootloader_clock_init.c \
-  components/bootloader_support/src/bootloader_clock_loader.c \
   components/bootloader_support/src/bootloader_common.c \
   components/bootloader_support/src/bootloader_common_loader.c \
   components/bootloader_support/src/bootloader_console.c \
@@ -46,105 +46,32 @@ ESP_SDK_BOOTLOADER_SRCS = \
   components/bootloader_support/src/bootloader_sha.c \
   components/bootloader_support/src/bootloader_utility.c \
   components/bootloader_support/src/esp_image_format.c \
-  components/bootloader_support/src/flash_encrypt.c \
   components/bootloader_support/src/flash_partitions.c \
   components/bootloader_support/src/secure_boot.c \
-  components/efuse/$(CPU_FAM)/esp_efuse_fields.c \
-  components/efuse/$(CPU_FAM)/esp_efuse_table.c \
-  components/efuse/$(CPU_FAM)/esp_efuse_utility.c \
-  components/efuse/src/esp_efuse_api.c \
   components/efuse/src/esp_efuse_fields.c \
-  components/efuse/src/esp_efuse_utility.c \
   components/esp_bootloader_format/esp_bootloader_desc.c \
-  components/esp_common/src/esp_err_to_name.c \
-  components/esp_hal_ana_conv/$(CPU_FAM)/adc_periph.c \
-  components/esp_hal_ana_conv/adc_hal.c \
-  components/esp_hal_ana_conv/adc_hal_common.c \
-  components/esp_hal_ana_conv/adc_oneshot_hal.c \
-  components/esp_hal_clock/$(CPU_FAM)/clk_tree_hal.c \
-  components/esp_hal_gpio/$(CPU_FAM)/sdm_periph.c \
-  components/esp_hal_gpio/gpio_hal.c \
-  components/esp_hal_gpio/sdm_hal.c \
-  components/esp_hal_gpspi/$(CPU_FAM)/spi_periph.c \
-  components/esp_hal_gpspi/spi_hal.c \
-  components/esp_hal_gpspi/spi_hal_iram.c \
-  components/esp_hal_gpspi/spi_slave_hal.c \
-  components/esp_hal_gpspi/spi_slave_hal_iram.c \
-  components/esp_hal_mspi/$(CPU_FAM)/mspi_periph.c \
-  components/esp_hal_pmu/brownout_hal.c \
-  components/esp_hal_timg/$(CPU_FAM)/timer_periph.c \
-  components/esp_hal_timg/timer_hal.c \
   components/esp_hal_uart/$(CPU_FAM)/uart_periph.c \
-  components/esp_hal_uart/uart_hal.c \
-  components/esp_hal_uart/uart_hal_iram.c \
-  components/esp_hal_wdt/$(CPU_FAM)/mwdt_periph.c \
-  components/esp_hw_support/cpu.c \
-  components/esp_hw_support/esp_memory_utils.c \
-  components/esp_hw_support/port/$(CPU_FAM)/chip_info.c \
-  components/esp_hw_support/port/$(CPU_FAM)/cpu_region_protect.c \
-  components/esp_hw_support/port/$(CPU_FAM)/esp_cpu_intr.c \
   components/esp_hw_support/port/$(CPU_FAM)/rtc_clk.c \
   components/esp_hw_support/port/$(CPU_FAM)/rtc_clk_init.c \
   components/esp_hw_support/port/$(CPU_FAM)/rtc_time.c \
-  components/esp_rom/patches/esp_rom_crc.c \
-  components/esp_rom/patches/esp_rom_efuse.c \
   components/esp_rom/patches/esp_rom_gpio.c \
-  components/esp_rom/patches/esp_rom_print.c \
   components/esp_rom/patches/esp_rom_serial_output.c \
   components/esp_rom/patches/esp_rom_spiflash.c \
   components/esp_rom/patches/esp_rom_sys.c \
-  components/esp_security/src/$(CPU_FAM)/esp_crypto_clk.c \
-  components/esp_security/src/esp_crypto_lock.c \
-  components/esp_security/src/esp_crypto_periph_clk.c \
-  components/esp_system/esp_err.c \
   components/hal/$(CPU_FAM)/efuse_hal.c \
   components/hal/efuse_hal.c \
-  components/hal/hal_utils.c \
   components/hal/mmu_hal.c \
-  components/log/src/buffer/log_buffers.c \
-  components/log/src/log.c \
-  components/log/src/log_format_text.c \
-  components/log/src/log_print.c \
-  components/log/src/log_timestamp_common.c \
-  components/log/src/noos/log_lock.c \
   components/log/src/noos/log_timestamp.c \
-  components/log/src/noos/util.c \
-  components/log/src/util.c \
   components/soc/$(CPU_FAM)/gpio_periph.c \
-  components/soc/$(CPU_FAM)/interrupts.c \
-  components/soc/$(CPU_FAM)/mpi_periph.c \
-  components/soc/$(CPU_FAM)/power_supply_periph.c \
-  components/soc/dport_access_common.c \
-  components/soc/lldesc.c \
   components/spi_flash/spi_flash_wrap.c \
   #
 
 ifneq (,$(filter xtensa%,$(TARGET_ARCH)))
   ESP_SDK_BOOTLOADER_SRCS += \
-    components/esp_hal_gpio/$(CPU_FAM)/rtc_io_periph.c \
-    components/esp_hal_gpio/rtc_io_hal.c \
-    components/esp_hal_security/mpu_hal.c \
     components/esp_hw_support/port/$(CPU_FAM)/rtc_init.c \
-    components/esp_hw_support/port/$(CPU_FAM)/rtc_sleep.c \
-    components/xtensa/eri.c \
-    components/xtensa/xt_trax.c \
-    #
-  ESP_SDK_BOOTLOADER_ASMSRC += \
-    components/esp_rom/patches/esp_rom_longjmp.S \
     #
 else
   ESP_SDK_BOOTLOADER_SRCS += \
-    components/efuse/$(CPU_FAM)/esp_efuse_rtc_calib.c \
-    components/efuse/src/efuse_controller/keys/with_key_purposes/esp_efuse_api_key.c \
-    components/esp_hal_ana_conv/$(CPU_FAM)/temperature_sensor_periph.c \
-    components/esp_hal_ana_conv/temperature_sensor_hal.c \
-    components/esp_hal_dma/$(CPU_FAM)/gdma_periph.c \
-    components/esp_hal_dma/gdma_hal_ahb_v1.c \
-    components/esp_hal_dma/gdma_hal_top.c \
-    components/esp_hal_gpio/$(CPU_FAM)/dedic_gpio_periph.c \
-    components/esp_hal_gpspi/spi_slave_hd_hal.c \
-    components/esp_hal_uart/uhci_hal.c \
-    components/esp_hal_usb/usb_serial_jtag_hal.c \
     components/hal/cache_hal.c \
     components/riscv/rv_utils.c \
     #
@@ -152,102 +79,36 @@ endif
 
 ifeq (esp32,$(CPU_FAM))
   ESP_SDK_BOOTLOADER_SRCS += \
-    components/efuse/src/efuse_controller/keys/without_key_purposes/three_key_blocks/esp_efuse_api_key.c \
-    components/esp_hal_ana_conv/$(CPU_FAM)/dac_periph.c \
-    components/esp_hal_i2s/$(CPU_FAM)/i2s_periph.c \
-    components/esp_hal_i2s/i2s_hal.c \
     components/esp_hal_wdt/wdt_hal_iram.c \
-    components/hal/$(CPU_FAM)/cache_hal_$(CPU_FAM).c \
     components/soc/$(CPU_FAM)/dport_access.c \
     #
 else ifeq (esp32s2,$(CPU_FAM))
   ESP_SDK_BOOTLOADER_SRCS += \
-    components/efuse/$(CPU_FAM)/esp_efuse_rtc_table.c \
-    components/efuse/src/efuse_controller/keys/with_key_purposes/esp_efuse_api_key.c \
-    components/esp_hal_ana_conv/$(CPU_FAM)/dac_periph.c \
-    components/esp_hal_ana_conv/$(CPU_FAM)/temperature_sensor_periph.c \
-    components/esp_hal_ana_conv/temperature_sensor_hal.c \
-    components/esp_hal_dma/cp_dma_hal.c \
-    components/esp_hal_gpio/$(CPU_FAM)/dedic_gpio_periph.c \
-    components/esp_hal_gpspi/spi_slave_hd_hal.c \
     components/esp_hal_regi2c/$(CPU_FAM)/regi2c_impl.c \
-    components/esp_hal_systimer/systimer_hal.c \
-    components/esp_hal_usb/$(CPU_FAM)/usb_dwc_periph.c \
-    components/esp_hal_usb/usb_dwc_hal.c \
-    components/esp_hal_usb/usb_wrap_hal.c \
     components/esp_hal_wdt/wdt_hal_iram.c \
-    components/esp_hal_wdt/xt_wdt_hal.c \
-    components/esp_rom/$(CPU_FAM)/usb_patches.c \
-    components/esp_rom/patches/esp_rom_cache_$(CPU_FAM)_esp32s3.c \
     components/hal/cache_hal.c \
     #
 else ifeq (esp32s3,$(CPU_FAM))
   ESP_SDK_BOOTLOADER_SRCS += \
-    components/efuse/$(CPU_FAM)/esp_efuse_rtc_calib.c \
-    components/efuse/src/efuse_controller/keys/with_key_purposes/esp_efuse_api_key.c \
-    components/esp_hal_ana_conv/$(CPU_FAM)/temperature_sensor_periph.c \
-    components/esp_hal_ana_conv/temperature_sensor_hal.c \
-    components/esp_hal_dma/$(CPU_FAM)/gdma_periph.c \
-    components/esp_hal_dma/gdma_hal_ahb_v1.c \
-    components/esp_hal_dma/gdma_hal_top.c \
-    components/esp_hal_gpio/$(CPU_FAM)/dedic_gpio_periph.c \
-    components/esp_hal_gpspi/spi_slave_hd_hal.c \
-    components/esp_hal_pmu/$(CPU_FAM)/rtc_cntl_hal.c \
-    components/esp_hal_systimer/systimer_hal.c \
-    components/esp_hal_uart/uhci_hal.c \
-    components/esp_hal_usb/$(CPU_FAM)/usb_dwc_periph.c \
-    components/esp_hal_usb/usb_dwc_hal.c \
-    components/esp_hal_usb/usb_serial_jtag_hal.c \
-    components/esp_hal_usb/usb_wrap_hal.c \
     components/esp_hal_wdt/rom_patch.c \
-    components/esp_hal_wdt/xt_wdt_hal.c \
-    components/esp_rom/patches/esp_rom_cache_esp32s2_$(CPU_FAM).c \
     components/hal/cache_hal.c \
-    #
-  ESP_SDK_BOOTLOADER_ASMSRC += \
-    components/esp_rom/patches/esp_rom_cache_writeback_$(CPU_FAM).S \
     #
 else ifeq (esp32c3,$(CPU_FAM))
   ESP_SDK_BOOTLOADER_SRCS += \
-    components/esp_hal_pmu/$(CPU_FAM)/rtc_cntl_hal.c \
-    components/esp_hal_systimer/systimer_hal.c \
     components/esp_hal_wdt/wdt_hal_iram.c \
-    components/esp_hal_wdt/xt_wdt_hal.c \
     components/esp_hw_support/port/$(CPU_FAM)/rtc_init.c \
-    components/esp_hw_support/port/$(CPU_FAM)/rtc_sleep.c \
     #
 else ifeq (esp32c6,$(CPU_FAM))
   ESP_SDK_BOOTLOADER_SRCS += \
-    components/bootloader_support/src/$(CPU_FAM)/bootloader_ecdsa.c \
-    components/esp_hal_gpio/$(CPU_FAM)/rtc_io_periph.c \
-    components/esp_hal_gpio/rtc_io_hal.c \
-    components/esp_hal_pmu/$(CPU_FAM)/pau_hal.c \
-    components/esp_hal_pmu/$(CPU_FAM)/pmu_hal.c \
     components/esp_hal_regi2c/$(CPU_FAM)/regi2c_impl.c \
-    components/esp_hal_systimer/rom_patch.c \
     components/esp_hal_wdt/rom_patch.c \
-    components/esp_hw_support/port/$(CPU_FAM)/ocode_init.c \
-    components/esp_hw_support/port/$(CPU_FAM)/pmu_init.c \
     components/esp_hw_support/port/$(CPU_FAM)/pmu_param.c \
-    components/esp_hw_support/port/$(CPU_FAM)/pmu_sleep.c \
-    components/esp_rom/patches/esp_rom_usb_serial.c \
     #
 else ifeq (esp32h2,$(CPU_FAM))
   ESP_SDK_BOOTLOADER_SRCS += \
-    components/efuse/$(CPU_FAM)/esp_efuse_table_v0.0_v1.1.c \
-    components/esp_hal_gpio/$(CPU_FAM)/rtc_io_periph.c \
-    components/esp_hal_gpio/rtc_io_hal.c \
-    components/esp_hal_pmu/$(CPU_FAM)/pau_hal.c \
-    components/esp_hal_pmu/$(CPU_FAM)/pmu_hal.c \
-    components/esp_hal_pmu/vbat_hal.c \
     components/esp_hal_regi2c/$(CPU_FAM)/regi2c_impl.c \
-    components/esp_hal_systimer/rom_patch.c \
     components/esp_hal_wdt/rom_patch.c \
-    components/esp_hw_support/port/$(CPU_FAM)/pmu_init.c \
     components/esp_hw_support/port/$(CPU_FAM)/pmu_param.c \
-    components/esp_hw_support/port/$(CPU_FAM)/pmu_sleep.c \
-    components/esp_rom/patches/esp_rom_ecdsa.c \
-    components/esp_rom/patches/esp_rom_usb_serial.c \
     #
 else
   $(error Missing make configuration for ESP32x SoC variant (family): $(CPU_FAM))

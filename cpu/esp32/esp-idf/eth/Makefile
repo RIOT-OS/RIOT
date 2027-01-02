@@ -3,7 +3,6 @@ MODULE = esp_idf_eth
 # source files to be compiled for this module
 ESP32_SDK_SRC = \
   components/esp_eth/src/esp_eth.c \
-  components/esp_eth/src/esp_eth_netif_glue.c  \
   components/esp_eth/src/mac/esp_eth_mac_esp.c \
   components/esp_eth/src/mac/esp_eth_mac_esp_dma.c \
   components/esp_eth/src/mac/esp_eth_mac_esp_gpio.c \

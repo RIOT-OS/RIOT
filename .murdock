@@ -1,7 +1,36 @@
 #!/bin/sh
 
 # uncomment and change this to limit builds, e.g.,
-#export BOARDS="samr21-xpro native64"
+export BOARDS="
+esp32-wroom-32
+esp32-wrover-kit
+esp32-ethernet-kit-v1_0
+esp32-ttgo-t-beam
+esp32-wemos-d1-r32
+esp32-wemos-lolin-d32-pro
+esp32-heltec-lora32-v2
+esp32-mh-et-live-minikit
+esp32-olimex-evb
+esp32s2-devkit
+esp32s2-lilygo-ttgo-t8
+esp32s2-wemos-mini
+esp32s3-box
+esp32s3-devkit
+esp32s3-pros3
+esp32s3-usb-otg
+esp32s3-wt32-sc01-plus
+esp32c3-devkit
+esp32c3-wemos-mini
+esp32c6-devkit
+esp32h2-devkit
+arduino-nano-esp32
+elecrow-crowpanel-esp32s3-rotary-128
+hip-badge
+seeedstudio-xiao-esp32c3
+seeedstudio-xiao-esp32c6
+seeedstudio-xiao-esp32s3
+waveshare-esp32s3-touch-lcd-128"
+
 # and / or
 #export APPS="examples/basic/hello-world tests/unittests"
 
@@ -218,6 +247,54 @@ get_apps() {
         | $(_greplist $APPS) | sort
 }
 
+# EXPERIMENT: applications that only use board-independent features are
+# compiled only for one representative board per ESP32x SoC. Applications
+# that use board-dependent features (e.g. periph_i2c, periph_spi, arduino_*)
+# are still compiled for all ESP32x boards.
+ESP_REPRESENTATIVE_BOARDS="
+esp32-ethernet-kit-v1_0
+esp32-wroom-32
+esp32c3-devkit
+esp32c6-devkit
+esp32h2-devkit
+esp32s2-devkit
+esp32s3-devkit"
+
+ESP_GENERIC_FEATURES="
+arch_32bit arch_esp arch_esp32 arch_esp_xtensa cpu_esp32 newlib cpp libstdcpp
+periph_cpuid periph_gpio periph_gpio_irq periph_gpio_ll_disconnect
+periph_gpio_ll_input_pull_down periph_gpio_ll_input_pull_up
+periph_gpio_ll_irq_edge_triggered_both periph_gpio_ll_irq_level_triggered_high
+periph_gpio_ll_irq_level_triggered_low periph_gpio_ll_open_drain
+periph_gpio_ll_open_drain_pull_up periph_hwrng periph_pm periph_rtt
+periph_timer periph_timer_query_freqs periph_uart
+esp_now esp_wifi esp_ble esp_ble_esp32 ble_nimble"
+
+# read boards from stdin, print them, but skip the ESP32x boards that are not
+# representative if the application $1 only uses board-independent features
+reduce_esp_boards() {
+    local appdir=$1
+    local used="$(make -s --no-print-directory -C$appdir BOARD=esp32-wroom-32 \
+                  info-features-used 2>/dev/null)"
+    local generic=0
+
+    if [ -n "$used" ]; then
+        generic=1
+        for feature in $used; do
+            is_in_list "$feature" "$ESP_GENERIC_FEATURES" || { generic=0; break; }
+        done
+    fi
+
+    while read board; do
+        if [ $generic -eq 1 ] && \
+           grep -qs "esp32" "boards/${board}/Makefile.features" && \
+           ! is_in_list "$board" "$ESP_REPRESENTATIVE_BOARDS"; then
+            continue
+        fi
+        echo $board
+    done
+}
+
 # take app dir as parameter, print all boards that are supported
 # Only print for boards in $BOARDS.
 get_supported_boards() {
@@ -270,7 +347,7 @@ get_supported_boards() {
     for board in $boards
     do
         echo $board
-    done | $(_greplist $BOARDS)
+    done | $(_greplist $BOARDS) | reduce_esp_boards $appdir
 }
 
 get_supported_toolchains() {
@@ -366,6 +443,10 @@ compile() {
 
     # set build directory. CI ensures only one build at a time in $(pwd).
     export BINDIR="$(pwd)/build"
+
+    # keep the packages between the jobs of this checkout, they are not
+    # removed by the pre-build cleanup below
+    export PKGDIRBASE="$(pwd)/.pkg"
 
     # pre-build cleanup: this is effectively a superset of "make clean" that
     # will not cost a full parse of the build system as well as one sub-make
