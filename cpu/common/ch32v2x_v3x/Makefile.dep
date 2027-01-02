@@ -1,0 +1,6 @@
+USEMODULE += ch32v2x_v3x_periph
+USEMODULE += periph_common
+
+ifneq (,$(filter periph_spi,$(USEMODULE)))
+  FEATURES_REQUIRED += periph_gpio
+endif

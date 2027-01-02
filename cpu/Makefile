@@ -3,6 +3,12 @@
 MODULE = cpus
 
 # SORT THIS ALPHABETICALLY BY COMMON CPU MODULE NAME!
+ifneq (,$(filter cpu_common_ch32v2x_v3x,$(USEMODULE)))
+  DIRS += $(RIOTCPU)/common/ch32v2x_v3x
+endif
+ifneq (,$(filter cpu_common_qingke,$(USEMODULE)))
+  DIRS += $(RIOTCPU)/common/qingke
+endif
 ifneq (,$(filter cpu_common_rp2,$(USEMODULE)))
   DIRS += $(RIOTCPU)/common/rp2
 endif

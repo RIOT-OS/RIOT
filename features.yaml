@@ -391,6 +391,13 @@ groups:
       - name: cpu_msp430_f2xx_g2xx
         help: The MCU is member of the MSP430 F2xx/G2xx family.
 
+    - title: WCH RISC-V MCU Grouping
+      features:
+      - name: cpu_ch32v20x
+        help: The MCU is part of the WCH CH32V20x family
+      - name: cpu_ch32v30x
+        help: The MCU is part of the WCH CH32V30x family
+
 - title: Arduino Features
   help: These features indicate that an Arduino style I/O mapping is available,
         in which common descriptors refer to a GPIO pin / I²C bus / SPI bus /
@@ -860,6 +867,9 @@ groups:
             (Similar to ARM's MPU)
     - name: periph_clic
       help: A RISC-V Core-local Interrupt Controller (CLIC) peripheral is present.
+    - name: periph_pfic
+      help: A WCH QingKe Programmable Fast Interrupt Controller (PFIC) peripheral
+            is present.
     - name: periph_plic
       help: A RISC-V Platform-local Interrupt Controller (PLIC) peripheral is present.
     - name: periph_xh3irq

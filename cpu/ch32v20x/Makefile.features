@@ -1,0 +1,4 @@
+CPU_CORE := rv32imac
+
+include $(RIOTCPU)/common/ch32v2x_v3x/Makefile.features
+include $(RIOTCPU)/riscv_common/Makefile.features

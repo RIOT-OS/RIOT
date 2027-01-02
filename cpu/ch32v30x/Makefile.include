@@ -1,0 +1,24 @@
+# Code flash is aliased at zero when booting from user flash.
+ROM_START_ADDR ?= 0x00000000
+RAM_START_ADDR ?= 0x20000000
+
+ifeq (,$(filter ch32v307rc% ch32v307wc% ch32v307vc% ch32v303rc% ch32v303vc% ch32v305cc%,$(CPU_MODEL)))
+  RAM_LEN ?= 64K
+  ROM_LEN ?= 256K
+else ifeq (,$(filter ch32v303cb% ch32v303rb% ch32v305fb% ch32v305gb% ch32v305rb%,$(CPU_MODEL)))
+  RAM_LEN ?= 32K
+  ROM_LEN ?= 128K
+else
+  $(error CPU model $(CPU_MODEL) not supported)
+endif
+
+INCLUDES += -I$(RIOTCPU)/$(CPU)/include/vendor
+
+# Select the WCH interrupt map before ch32v30x.h is parsed.
+ifneq (,$(filter ch32v303%,$(CPU_MODEL)))
+  CFLAGS += -DCH32V30x_D8
+else ifneq (,$(filter ch32v305% ch32v307% ch32v317%,$(CPU_MODEL)))
+  CFLAGS += -DCH32V30x_D8C
+endif
+
+include $(RIOTCPU)/riscv_common/Makefile.include

@@ -63,6 +63,8 @@ FEATURES_EXISTING := \
     cpu_cc2538 \
     cpu_cc26x0_cc13x0 \
     cpu_cc26x2_cc13x2 \
+    cpu_ch32v20x \
+    cpu_ch32v30x \
     cpu_check_address \
     cpu_core_atmega \
     cpu_core_atxmega \
@@ -216,6 +218,7 @@ FEATURES_EXISTING := \
     periph_mcg_lite \
     periph_nvm \
     periph_pdm \
+    periph_pfic \
     periph_pio \
     periph_plic \
     periph_pm \
