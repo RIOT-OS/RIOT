@@ -18,6 +18,18 @@ frequencies of 24 through 128 MHz in 8 MHz steps, plus 52 and 144 MHz.
 AHB and APB2 run at the core frequency. APB1 runs at half that frequency
 when the PLL is used, otherwise at the core frequency.
 
+### General-purpose timers
+
+`TIMER_DEV(0)` through `TIMER_DEV(3)` map to TIM2 through TIM5, respectively.
+`TIMER_DEV(4)` uses TIM1 on APB2 with its dedicated capture/compare interrupt.
+Each timer has a 16-bit counter and four one-shot compare channels (0–3).
+The channels share the counter and do not require GPIO pins.
+
+At 1 MHz the counter wraps every 65.536 ms. For longer delays use
+`ZTIMER_USEC`, which uses TIM2 by default. To test the timers directly:
+
+    make -C tests/periph/timer BOARD=yd-ch32v307vct6 flash term
+
 ### UART
 
 | RIOT device | Peripheral | TX | RX | Bus |

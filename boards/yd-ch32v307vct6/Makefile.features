@@ -1,4 +1,5 @@
 CPU = ch32v30x
 CPU_MODEL = ch32v307vct6
 
+FEATURES_PROVIDED += periph_timer
 FEATURES_PROVIDED += periph_uart

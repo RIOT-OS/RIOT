@@ -50,6 +50,51 @@
 #include "periph_cpu.h"
 
 /**
+ * @name    General-purpose timer configuration
+ * @{
+ */
+static const timer_conf_t timer_config[] = {
+    {
+        .dev = TIM2,
+        .rcc_mask = RCC_TIM2EN,
+        .bus = APB1,
+        .irqn = TIM2_IRQn
+    },
+    {
+        .dev = TIM3,
+        .rcc_mask = RCC_TIM3EN,
+        .bus = APB1,
+        .irqn = TIM3_IRQn
+    },
+    {
+        .dev = TIM4,
+        .rcc_mask = RCC_TIM4EN,
+        .bus = APB1,
+        .irqn = TIM4_IRQn
+    },
+    {
+        .dev = TIM5,
+        .rcc_mask = RCC_TIM5EN,
+        .bus = APB1,
+        .irqn = TIM5_IRQn
+    },
+    {
+        .dev = TIM1,
+        .rcc_mask = RCC_TIM1EN,
+        .bus = APB2,
+        .irqn = TIM1_CC_IRQn
+    },
+};
+
+#define TIMER_NUMOF         ARRAY_SIZE(timer_config)
+#define TIMER_0_MAX_VALUE   UINT16_MAX
+#define TIMER_1_MAX_VALUE   UINT16_MAX
+#define TIMER_2_MAX_VALUE   UINT16_MAX
+#define TIMER_3_MAX_VALUE   UINT16_MAX
+#define TIMER_4_MAX_VALUE   UINT16_MAX
+/** @} */
+
+/**
  * @name    UART configuration
  * @{
  */

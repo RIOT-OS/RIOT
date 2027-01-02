@@ -26,6 +26,20 @@ typedef enum {
     APB2,   /**< Advanced Peripheral Bus 2 */
 } bus_t;
 
+/** @brief Each supported timer has four compare channels. */
+#define TIMER_CHANNEL_NUMOF         (4U)
+
+/** @brief The driver handles short relative timeouts in hardware. */
+#define PERIPH_TIMER_PROVIDES_SET
+
+/** @brief Timer configuration for free-running counter and compare mode. */
+typedef struct {
+    TIM_TypeDef *dev;       /**< Timer registers */
+    uint32_t rcc_mask;      /**< APB clock enable and reset bit */
+    bus_t bus;              /**< Peripheral clock bus */
+    uint8_t irqn;           /**< PFIC interrupt for capture/compare events */
+} timer_conf_t;
+
 /** @brief UART configuration using the default AFIO pin mapping. */
 typedef struct {
     USART_TypeDef *dev;     /**< USART/UART registers */
