@@ -37,17 +37,12 @@ extern "C" {
 #define RAMSTART            0x1000
 
 /**
- * @brief   GPIO port registers of the MSP430 FR5xx/FR6xx family
+ * @brief   Common MSP GPIO Port Registers
  *
  * Two 8 bit ports (e.g. P1 and P2) share a 16 bit register set (e.g. PA).
  * The odd port uses the low byte of each 16 bit register, the even port the
- * high byte. Hence, all 8 bit registers of a port are 2 bytes apart and a
- * pointer to the first register of an even port is just the pointer of the
- * odd port incremented by one.
- *
- * @note    Not all ports provide all registers. E.g. only ports with IRQ
- *          support have the IES, IE, and IFG registers and port J has no
- *          IRQ support at all.
+ * high byte. Hence, the register maps of the two ports are interleaved and
+ * the one of the even port starts one byte after the one of the odd port.
  */
 typedef struct {
     REG8    IN;             /**< input data */
@@ -56,6 +51,26 @@ typedef struct {
     uint8_t _padding1;      /**< other port */
     REG8    DIR;            /**< pin direction */
     uint8_t _padding2;      /**< other port */
+} msp430_port_t;
+
+/**
+ * @brief   GPIO port without interrupt functionality (e.g. port J)
+ */
+typedef struct {
+    msp430_port_t base;     /**< common GPIO port registers */
+    REG8    REN;            /**< pull resistor enable */
+    uint8_t _padding3[3];   /**< other port and reserved */
+    REG8    SEL0;           /**< function select 0 */
+    uint8_t _padding4;      /**< other port */
+    REG8    SEL1;           /**< function select 1 */
+} msp430_port_noirq_t;
+
+/**
+ * @brief   GPIO port with interrupt functionality (e.g. ports 1 to 8 on
+ *          the MSP430FR5994)
+ */
+typedef struct {
+    msp430_port_t base;     /**< common GPIO port registers */
     REG8    REN;            /**< pull resistor enable */
     uint8_t _padding3[3];   /**< other port and reserved */
     REG8    SEL0;           /**< function select 0 */
@@ -69,7 +84,7 @@ typedef struct {
     REG8    IE;             /**< interrupt enable */
     uint8_t _padding8;      /**< other port */
     REG8    IFG;            /**< interrupt flag */
-} msp430_fr_port_t;
+} msp430_port_irq_t;
 
 /**
  * @brief   Enhanced Universal Serial Communication Interface Type A

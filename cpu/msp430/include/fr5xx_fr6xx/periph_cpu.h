@@ -43,6 +43,27 @@ enum {
 };
 
 /**
+ * @name    GPIO port register maps
+ *
+ * @details The addresses will be provided by the linker script using the
+ *          vendor files. Whether the interrupt registers of a port exist
+ *          depends on the MCU, see `PORTn_VECTOR` in the vendor header.
+ * @{
+ */
+extern msp430_port_irq_t PORT_1;    /**< Register map of GPIO PORT 1 */
+extern msp430_port_irq_t PORT_2;    /**< Register map of GPIO PORT 2 */
+extern msp430_port_irq_t PORT_3;    /**< Register map of GPIO PORT 3 */
+extern msp430_port_irq_t PORT_4;    /**< Register map of GPIO PORT 4 */
+extern msp430_port_irq_t PORT_5;    /**< Register map of GPIO PORT 5 */
+extern msp430_port_irq_t PORT_6;    /**< Register map of GPIO PORT 6 */
+extern msp430_port_irq_t PORT_7;    /**< Register map of GPIO PORT 7 */
+extern msp430_port_irq_t PORT_8;    /**< Register map of GPIO PORT 8 */
+extern msp430_port_irq_t PORT_9;    /**< Register map of GPIO PORT 9 */
+extern msp430_port_irq_t PORT_10;   /**< Register map of GPIO PORT 10 */
+extern msp430_port_noirq_t PORT_J;  /**< Register map of GPIO PORT J */
+/** @} */
+
+/**
  * @brief   Selection of the GPIO function
  *
  * The FR5xx/FR6xx family has two function select registers (`PxSEL0` and

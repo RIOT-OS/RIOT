@@ -19,8 +19,37 @@
 #include <errno.h>
 #include <stdbool.h>
 
+#include "container.h"
 #include "periph/gpio_ll.h"
 
+#if defined(CPU_FAM_MSP430_FR5XX_FR6XX)
+/* On the MSP430 FR5xx/FR6xx family, two 8 bit ports are combined into one 16
+ * bit port with interleaved registers. The 16 bit ports are 0x20 bytes
+ * apart. */
+#  define PORT_PAIR_STRIDE  0x20U
+
+gpio_port_t gpio_port(uword_t num)
+{
+    if (!is_gpio_port_num_valid(num)) {
+        return 0;
+    }
+
+    num--;
+    return (gpio_port_t)&PORT_1.base + (num >> 1) * PORT_PAIR_STRIDE + (num & 1);
+}
+
+uword_t gpio_port_num(gpio_port_t port)
+{
+    uword_t offset = port - (gpio_port_t)&PORT_1.base;
+    uword_t num = ((offset / PORT_PAIR_STRIDE) << 1) + (offset & 1) + 1;
+
+    if ((offset & (PORT_PAIR_STRIDE - 2)) || !is_gpio_port_num_valid(num)) {
+        return 0;
+    }
+
+    return num;
+}
+#else
 gpio_port_t gpio_port(uword_t num)
 {
     switch (num) {
@@ -65,11 +94,20 @@ uword_t gpio_port_num(gpio_port_t port)
     }
     return 0;
 }
+#endif
 
-#if CPU_FAM_MSP430_F2XX_G2XX
-static void _set_pull(unsigned port_num, uword_t mask, bool enable)
+#if defined(CPU_FAM_MSP430_F2XX_G2XX) || defined(CPU_FAM_MSP430_FR5XX_FR6XX)
+#  define HAS_PULL_RESISTORS    1
+#else
+#  define HAS_PULL_RESISTORS    0
+#endif
+
+#if defined(CPU_FAM_MSP430_F2XX_G2XX)
+static volatile uint8_t *_ren_reg(gpio_port_t port)
 {
+    unsigned port_num = gpio_port_num(port);
     volatile uint8_t *ren_reg;
+
     switch (port_num) {
     case 1:
         ren_reg = &PORT_1.REN;
@@ -81,6 +119,26 @@ static void _set_pull(unsigned port_num, uword_t mask, bool enable)
         ren_reg = &P3REN;
         ren_reg += (port_num - 3);
     }
+
+    return ren_reg;
+}
+#endif
+
+#if defined(CPU_FAM_MSP430_FR5XX_FR6XX)
+static volatile uint8_t *_ren_reg(gpio_port_t port)
+{
+    /* the REN register is at the same offset for all ports */
+    msp430_port_noirq_t *p = container_of((msp430_port_t *)port,
+                                          msp430_port_noirq_t, base);
+
+    return &p->REN;
+}
+#endif
+
+#if HAS_PULL_RESISTORS
+static void _set_pull(gpio_port_t port, uword_t mask, bool enable)
+{
+    volatile uint8_t *ren_reg = _ren_reg(port);
 
     if (enable) {
         *ren_reg |= mask;
@@ -90,22 +148,9 @@ static void _set_pull(unsigned port_num, uword_t mask, bool enable)
     }
 }
 
-static bool _get_pull(unsigned port_num, uword_t mask)
+static bool _get_pull(gpio_port_t port, uword_t mask)
 {
-    volatile uint8_t *ren_reg;
-    switch (port_num) {
-    case 1:
-        ren_reg = &PORT_1.REN;
-        break;
-    case 2:
-        ren_reg = &PORT_2.REN;
-        break;
-    default:
-        ren_reg = &P3REN;
-        ren_reg += (port_num - 3);
-    }
-
-    return*ren_reg & mask;
+    return *_ren_reg(port) & mask;
 }
 #endif
 
@@ -113,7 +158,7 @@ int gpio_ll_init(gpio_port_t port, uint8_t pin, gpio_conf_t conf)
 {
     msp430_port_t *p = (void *)port;
 
-    if (!IS_ACTIVE(CPU_FAM_MSP430_F2XX_G2XX) && (conf.pull != GPIO_FLOATING)) {
+    if (!HAS_PULL_RESISTORS && (conf.pull != GPIO_FLOATING)) {
         return -ENOTSUP;
     }
 
@@ -128,20 +173,19 @@ int gpio_ll_init(gpio_port_t port, uint8_t pin, gpio_conf_t conf)
     uword_t mask = 1U << pin;
     bool initial_value = conf.initial_value;
 
-#if CPU_FAM_MSP430_F2XX_G2XX
-    unsigned port_num = gpio_port_num(port);
+#if HAS_PULL_RESISTORS
     switch (conf.pull) {
     default:
         return -ENOTSUP;
     case GPIO_FLOATING:
-        _set_pull(port_num, mask, false);
+        _set_pull(port, mask, false);
         break;
     case GPIO_PULL_UP:
-        _set_pull(port_num, mask, true);
+        _set_pull(port, mask, true);
         initial_value = true;
         break;
     case GPIO_PULL_DOWN:
-        _set_pull(port_num, mask, true);
+        _set_pull(port, mask, true);
         initial_value = false;
         break;
     }
@@ -178,9 +222,8 @@ gpio_conf_t gpio_ll_query_conf(gpio_port_t port, uint8_t pin)
     else {
         result.state = GPIO_INPUT;
         result.initial_value = gpio_ll_read(port) & mask;
-#if CPU_FAM_MSP430_F2XX_G2XX
-        uword_t port_num = gpio_port_num(port);
-        if (_get_pull(port_num, mask)) {
+#if HAS_PULL_RESISTORS
+        if (_get_pull(port, mask)) {
             if (gpio_ll_read_output(port) & mask) {
                 result.pull = GPIO_PULL_UP;
             }
@@ -193,3 +236,35 @@ gpio_conf_t gpio_ll_query_conf(gpio_port_t port, uint8_t pin)
 
     return result;
 }
+
+#if defined(CPU_FAM_MSP430_FR5XX_FR6XX)
+void msp430_gpio_set_function(gpio_t pin, msp430_gpio_func_t func)
+{
+    gpio_port_t port = gpio_get_port(pin);
+
+    if (port == 0) {
+        return;
+    }
+
+    msp430_port_noirq_t *p = container_of((msp430_port_t *)port,
+                                          msp430_port_noirq_t, base);
+    uint8_t mask = pin & 0xff;
+
+    /* Changing SEL0 and SEL1 one after another may result in a transient
+     * selection of a third function. This is fine, as the pin direction is
+     * controlled by the module anyway for peripheral functions. */
+    if (func & MSP430_GPIO_FUNC_SECONDARY) {
+        p->SEL1 |= mask;
+    }
+    else {
+        p->SEL1 &= ~mask;
+    }
+
+    if (func & MSP430_GPIO_FUNC_PRIMARY) {
+        p->SEL0 |= mask;
+    }
+    else {
+        p->SEL0 &= ~mask;
+    }
+}
+#endif

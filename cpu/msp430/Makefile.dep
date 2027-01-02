@@ -9,7 +9,7 @@ ifneq (,$(filter newlib,$(USEMODULE)))
 endif
 
 ifneq (,$(filter periph_gpio,$(USEMODULE)))
-  # the legacy periph_gpio driver uses gpio_port from periph_gpio_ll
+  # the legacy periph_gpio driver is implemented on top of periph_gpio_ll
   FEATURES_REQUIRED += periph_gpio_ll
 endif
 

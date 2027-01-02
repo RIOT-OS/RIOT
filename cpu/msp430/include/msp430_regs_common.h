@@ -80,23 +80,6 @@ extern "C" {
 /** @} */
 
 /**
- * @brief   Common MSP GPIO Port Registers
- */
-typedef struct {
-    REG8    IN;         /**< input data */
-    REG8    OD;         /**< output data */
-    REG8    DIR;        /**< pin direction */
-} msp430_port_t;
-
-/**
- * @brief   GPIO Port 3..6 (without interrupt functionality)
- */
-typedef struct {
-    msp430_port_t base; /**< common GPIO port registers */
-    REG8    SEL;        /**< alternative function select */
-} msp430_port_p3_p6_t;
-
-/**
  * @brief   Timer peripheral registers
  *
  * @note    The TIMER_A timer only has 3 CC channels instead of the 8 channels

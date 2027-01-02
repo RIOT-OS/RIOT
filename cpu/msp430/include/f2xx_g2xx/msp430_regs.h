@@ -54,7 +54,24 @@ extern "C" {
     ((msp430_usci_b_t *)((uintptr_t)(usci_a) + MSP430_USCI_A_B_OFFSET))
 
 /**
- * @brief   GPIO Port 1/2 (with interrupt functionality)
+ * @brief   Common MSP GPIO Port Registers
+ */
+typedef struct {
+    REG8    IN;         /**< input data */
+    REG8    OD;         /**< output data */
+    REG8    DIR;        /**< pin direction */
+} msp430_port_t;
+
+/**
+ * @brief   GPIO port without interrupt functionality (e.g. ports 3 to 6)
+ */
+typedef struct {
+    msp430_port_t base; /**< common GPIO port registers */
+    REG8    SEL;        /**< alternative function select */
+} msp430_port_noirq_t;
+
+/**
+ * @brief   GPIO port with interrupt functionality (e.g. ports 1 and 2)
  */
 typedef struct {
     msp430_port_t base; /**< common GPIO port registers */
@@ -63,7 +80,7 @@ typedef struct {
     REG8    IE;         /**< interrupt enable */
     REG8    SEL;        /**< alternative function select */
     REG8    REN;        /**< pull resistor enable */
-} msp430_port_p1_p2_t;
+} msp430_port_irq_t;
 
 /**
  * @brief   GPIO Port 7/8 (different register layout than Ports 1-6)

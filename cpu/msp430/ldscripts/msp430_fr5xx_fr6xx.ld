@@ -10,6 +10,18 @@ REGION_ALIAS("ROM", FRAM);
 
 /* provide address for register maps by taking the address of the first
  * register (as provided by the vendor files) */
+PROVIDE(PORT_1              = P1IN);
+PROVIDE(PORT_2              = P2IN);
+PROVIDE(PORT_3              = P3IN);
+PROVIDE(PORT_4              = P4IN);
+PROVIDE(PORT_5              = P5IN);
+PROVIDE(PORT_6              = P6IN);
+PROVIDE(PORT_7              = P7IN);
+PROVIDE(PORT_8              = P8IN);
+PROVIDE(PORT_9              = P9IN);
+PROVIDE(PORT_10             = P10IN);
+PROVIDE(PORT_J              = PJIN);
+
 PROVIDE(TIMER_A             = TA0CTL);
 PROVIDE(TIMER_B             = TB0CTL);
 PROVIDE(TIMER_A_IRQFLAGS    = TA0IV);

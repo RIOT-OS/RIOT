@@ -26,19 +26,10 @@ ifneq (,$(filter periph_spi,$(USEMODULE)))
   SRC += spi_$(SERIAL_IP_BLOCK).c
 endif
 
-# The MSP430 FR5xx/FR6xx family has an incompatible GPIO peripheral
-ifeq (msp430_fr5xx_fr6xx,$(CPU_FAM))
-  SUBMODULES_NO_SRC += gpio.c gpio_ll.c gpio_ll_irq.c
-  ifneq (,$(filter periph_gpio,$(USEMODULE)))
-    SRC += gpio_fr.c
-  endif
-  ifneq (,$(filter periph_gpio_ll,$(USEMODULE)))
-    SRC += gpio_ll_fr.c
-  endif
-  # The IRQ implementation is shared by periph_gpio_irq and periph_gpio_ll_irq
-  ifneq (,$(filter periph_gpio_irq periph_gpio_ll_irq,$(USEMODULE)))
-    SRC += gpio_ll_irq_fr.c
-  endif
+# periph_gpio_irq is implemented on top of the periph_gpio_ll_irq code, but
+# the features conflict
+ifneq (,$(filter periph_gpio_irq,$(USEMODULE)))
+  SRC += gpio_ll_irq.c
 endif
 
 include $(RIOTMAKE)/periph.mk

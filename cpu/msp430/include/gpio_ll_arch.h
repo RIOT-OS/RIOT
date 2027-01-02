@@ -23,10 +23,7 @@
 extern "C" {
 #endif
 
-#if defined(CPU_FAM_MSP430_FR5XX_FR6XX)
-/* The FR5xx/FR6xx family has an incompatible GPIO register layout */
-#  include "fr5xx_fr6xx/gpio_ll_arch_fr.h"
-#elif !defined(DOXYGEN) /* hide implementation specific details from Doxygen */
+#ifndef DOXYGEN /* hide implementation specific details from Doxygen */
 
 /* the memory layout of all GPIO peripherals is compatible, but the location
  * in the address space is pretty much random */
@@ -37,11 +34,30 @@ extern "C" {
 #define GPIO_PORT_4     ((gpio_port_t)&PORT_4.base)
 #define GPIO_PORT_5     ((gpio_port_t)&PORT_5.base)
 #define GPIO_PORT_6     ((gpio_port_t)&PORT_6.base)
-/* Port 7 and 8 have different memory layout and are only available on F2xx/G2xx
- * MCUs */
+/* Port 7 and 8 are not available on x1xx MCUs and have a different memory
+ * layout on F2xx/G2xx MCUs */
 #if defined(CPU_FAM_MSP430_F2XX_G2XX)
 #  define GPIO_PORT_7   ((gpio_port_t)&PORT_7)
 #  define GPIO_PORT_8   ((gpio_port_t)&PORT_8)
+#endif
+/* On the FR5xx/FR6xx family, all ports share the same memory layout. Port J
+ * is located where port 19 would be. */
+#if defined(CPU_FAM_MSP430_FR5XX_FR6XX)
+#  ifdef __MSP430_HAS_PORT7_R__
+#    define GPIO_PORT_7     ((gpio_port_t)&PORT_7.base)
+#  endif
+#  ifdef __MSP430_HAS_PORT8_R__
+#    define GPIO_PORT_8     ((gpio_port_t)&PORT_8.base)
+#  endif
+#  ifdef __MSP430_HAS_PORT9_R__
+#    define GPIO_PORT_9     ((gpio_port_t)&PORT_9.base)
+#  endif
+#  ifdef __MSP430_HAS_PORT10_R__
+#    define GPIO_PORT_10    ((gpio_port_t)&PORT_10.base)
+#  endif
+#  ifdef __MSP430_HAS_PORTJ_R__
+#    define GPIO_PORT_19    ((gpio_port_t)&PORT_J.base)
+#  endif
 #endif
 
 /* IMPORTANT IMPLEMENTATION INFO
@@ -190,6 +206,33 @@ static inline bool is_gpio_port_num_valid(uint_fast8_t num)
 {
 #if defined(CPU_FAM_MSP430_F2XX_G2XX)
     return (num > 0) && (num <= 8);
+#elif defined(CPU_FAM_MSP430_FR5XX_FR6XX)
+    switch (num) {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+#  ifdef GPIO_PORT_7
+    case 7:
+#  endif
+#  ifdef GPIO_PORT_8
+    case 8:
+#  endif
+#  ifdef GPIO_PORT_9
+    case 9:
+#  endif
+#  ifdef GPIO_PORT_10
+    case 10:
+#  endif
+#  ifdef GPIO_PORT_19
+    case PJ:
+#  endif
+        return true;
+    default:
+        return false;
+    }
 #else
     return (num > 0) && (num <= 6);
 #endif
