@@ -1,0 +1,2 @@
+USEMODULE += ch32v2x_v3x_periph
+USEMODULE += periph_common

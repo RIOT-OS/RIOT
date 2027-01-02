@@ -15,3 +15,5 @@
 
 #include "cpu_conf.h"
 #include "cpu_common.h"
+
+#include "ch32v30x.h"

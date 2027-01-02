@@ -3,8 +3,39 @@
 @brief      YD-CH32V307VCT6 evaluation board
 
 The board uses a WCH CH32V307VCT6 with a QingKe V4F core. The default
-memory layout assumes 256 KiB of flash and 64 KiB of SRAM. The CPU runs
-on the internal 8 MHz oscillator.
+memory layout assumes 256 KiB of flash and 64 KiB of SRAM.
+
+### Clock configuration
+
+The defaults in `include/periph_conf.h` select the external 8 MHz crystal
+(`CONFIG_CLOCK_HSE`) without the PLL. Set `CONFIG_BOARD_HAS_HSE` to 0 to use
+the internal 8 MHz oscillator instead. If the crystal fails to start, the
+driver falls back to HSI only when the oscillator frequencies match.
+
+Set `CLOCK_CORECLOCK` to the desired frequency in Hz, e.g. `MHZ(96)`.
+With an 8 MHz input, the CH32V307 supports direct 8 MHz operation or PLL
+frequencies of 24 through 128 MHz in 8 MHz steps, plus 52 and 144 MHz.
+AHB and APB2 run at the core frequency. APB1 runs at half that frequency
+when the PLL is used, otherwise at the core frequency.
+
+### UART
+
+| RIOT device | Peripheral | TX | RX | Bus |
+|-------------|------------|----|----|-----|
+| UART_DEV(0) | USART1 (default console) | PA9 | PA10 | APB2 |
+| UART_DEV(1) | USART2 | PA2 | PA3 | APB1 |
+| UART_DEV(2) | USART3 | PB10 | PB11 | APB1 |
+
+For the console, connect a 3.3 V USB-to-UART adapter's RX to PA9, TX to
+PA10 and GND to GND. The default settings are 115200 baud, 8N1.
+
+To run the UART loopback test, connect PA2 to PA3, flash the test application
+and enter `test 1` in the shell. For USART3, connect PB10 to PB11 and use
+`test 2` instead.
+
+    make -C tests/periph/uart BOARD=yd-ch32v307vct6 flash term
+
+### Building and flashing
 
 Build and flash the minimal application with a WCH-Link in RISC-V mode
 and [wlink](https://github.com/ch32-rs/wlink):

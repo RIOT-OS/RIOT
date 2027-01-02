@@ -1,6 +1,6 @@
 # SORT THIS ALPHABETICALLY BY COMMON CPU MODULE NAME!
-ifneq (,$(filter cpu_common_ch32fv2x_v3x,$(USEMODULE)))
-  include $(RIOTCPU)/common/ch32fv2x_v3x/Makefile.include
+ifneq (,$(filter cpu_common_ch32v2x_v3x,$(USEMODULE)))
+  include $(RIOTCPU)/common/ch32v2x_v3x/Makefile.include
 endif
 ifneq (,$(filter cpu_common_qingke,$(USEMODULE)))
   include $(RIOTCPU)/common/qingke/Makefile.include

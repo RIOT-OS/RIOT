@@ -1,6 +1,0 @@
-INCLUDES += -I$(RIOTCPU)/common/ch32fv2x_v3x/include
-CFLAGS += -DCPU_MODEL_$(call uppercase_and_underscore,$(CPU_MODEL))
-
-# Code flash is aliased at zero when booting from user flash.
-ROM_START_ADDR ?= 0x00000000
-RAM_START_ADDR ?= 0x20000000
