@@ -393,6 +393,8 @@ groups:
 
     - title: WCH RISC-V MCU Grouping
       features:
+      - name: cpu_ch32v20x
+        help: The MCU is part of the WCH CH32V20x family
       - name: cpu_ch32v30x
         help: The MCU is part of the WCH CH32V30x family
 

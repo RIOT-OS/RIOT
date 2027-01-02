@@ -5,8 +5,8 @@
 
 /**
  * @file
- * @ingroup         cpu_ch32v30x
- * @brief           CH32V30x CPU initialization
+ * @ingroup         cpu_common_ch32v2x_v3x
+ * @brief           CH32V20x and CH32V30x CPU initialization
  *
  * @author          Klim Evdokimov <klimevdokimov@mail.ru>
  */

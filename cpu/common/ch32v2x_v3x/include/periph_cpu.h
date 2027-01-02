@@ -7,7 +7,7 @@
 
 /**
  * @file
- * @ingroup         cpu_common_ch32fv2x_v3x
+ * @ingroup         cpu_common_ch32v2x_v3x
  * @brief           CH32V20x and CH32V30x peripheral definitions
  *
  * @author          Klim Evdokimov <klimevdokimov@mail.ru>
@@ -25,6 +25,9 @@ typedef enum {
     APB1,   /**< Advanced Peripheral Bus 1 */
     APB2,   /**< Advanced Peripheral Bus 2 */
 } bus_t;
+
+/** @brief Encode a GPIO port (A = 0, B = 1, ...) and a pin number (0-15). */
+#define GPIO_PIN(port, pin)     (((unsigned)(port) << 8) | (unsigned)(pin))
 
 /** @brief Each supported timer has four compare channels. */
 #define TIMER_CHANNEL_NUMOF         (4U)
