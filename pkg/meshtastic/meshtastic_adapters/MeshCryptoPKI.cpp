@@ -13,8 +13,10 @@
 #include <RNG.h>
 #include <SHA256.h>
 #include <XEdDSA.h>
+#include <cstdio>
 #include <string.h>
 
+#include "Misc.h"
 #include "monocypher.h"
 
 namespace libmeshtastic_leaf
@@ -158,12 +160,12 @@ bool MeshCryptoPKI::signPayload(NodeNum fromNode, PacketId packetId, uint32_t po
     XEdDSA::sign(signature, signPrivateKey_, signPublicKey_, buf, 12 + payloadLen);
     return true;
 }
-//EDITED CODE
+// EDITED CODE
 static void curveToEdPublic(const uint8_t curvePub[32], uint8_t edPub[32])
 {
     crypto_x25519_to_eddsa(edPub, curvePub);
 }
-//EDITED CODE
+// EDITED CODE
 
 bool MeshCryptoPKI::verifyPayload(const uint8_t pubKey[32], NodeNum fromNode, PacketId packetId,
                                   uint32_t portnum, const uint8_t *payload, size_t payloadLen,
@@ -305,8 +307,26 @@ bool MeshCryptoPKI::decrypt(NodeNum fromNode, const uint8_t remotePublic[32], ui
                              0, // No additional authenticated data
                              auth, plain);
 
-    memset(sharedKey, 0, sizeof(sharedKey));
+    printf("%s:%d: aes_ccm_ad failed\n", __FILE__, __LINE__);
+    printf("sharedKey:\n");
+    Misc::printHex(sharedKey, 32);
+    printf("remote public:\n");
+    Misc::printHex(remotePublic, 32);
+    printf("crypt:\n");
+    Misc::printHex(crypt, cryptLen);
+    printf("fromNode: %lu\n", (long)fromNode);
+    printf("packetId: %lu\n", (long) packetId);
+    printf("decrypted plain text as string:\n");
+    size_t helper_buffer_len = plainLen + 1;
+    uint8_t *temp_buffer = new uint8_t[helper_buffer_len];
+    memcpy(temp_buffer, plain, plainLen);
+    temp_buffer[helper_buffer_len - 1] = '\0';
+    printf("%s\n", temp_buffer);
+    delete[] temp_buffer;
+    printf("decrypted plain text as hex:\n");
+    Misc::printHex(plain, plainLen);
 
+    memset(sharedKey, 0, sizeof(sharedKey));
     return result;
 }
 

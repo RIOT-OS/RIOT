@@ -34,29 +34,37 @@ struct RemoteNode {
 };
 /**
 L's Public Key
-2026-12-22 22:26:06,001 # BD CD 75 D2 84 35 90 41
-2026-12-22 22:26:06,003 # FC A5 3E 6B 2C BE BE 5E
-2026-12-22 22:26:06,006 # 31 20 50 95 38 58 B9 BD
-2026-12-22 22:26:06,008 # A0 22 76 7B F6 6B 09 2C
-0xC2C674DC
+2027-01-01 13:26:56,302 # DA BA A4 7E 7C D2 63 84 
+2027-01-01 13:26:56,304 # 57 57 70 8F C7 F7 D7 23 
+2027-01-01 13:26:56,307 # 72 76 4A E0 2E DB E4 A2 
+2027-01-01 13:26:56,310 # 35 6E 52 61 3F DF 01 04 
+2027-01-01 13:26:56,311 # Hex length: 32
+2027-01-01 13:26:56,534 # Meshtastic node number: 0x6BEA8CFA
 
 I's Public Key
-2026-12-19 13:30:33,659 # A2 5C 31 94 9A 02 FA 0A
-2026-12-19 13:30:33,662 # 90 C4 64 DB B2 A3 8A ED
-2026-12-19 13:30:33,664 # 62 D0 F8 30 5D 03 00 69
-2026-12-19 13:30:33,667 # 3D 92 82 88 E9 EB 49 21
-0x7D584AA9
+2027-01-01 13:27:37,977 # E6 8E AD 98 09 EA 55 84 
+2027-01-01 13:27:37,980 # 9F 80 99 90 95 49 B4 6B 
+2027-01-01 13:27:37,982 # 49 41 51 A5 54 AD 85 62 
+2027-01-01 13:27:37,984 # 30 73 9C 1A 4D EB 6A 6C 
+2027-01-01 13:27:37,986 # Hex length: 32
+2027-01-01 13:27:38,209 # Meshtastic node number: 0xB86FC3FB
 */
-//change public key here
-RemoteNode board_l = { 0xC2C674DC,
-                       { 0xBD, 0xCD, 0x75, 0xD2, 0x84, 0x35, 0x90, 0x41, 0xFC, 0xA5, 0x3E,
-                         0x6B, 0x2C, 0xBE, 0xBE, 0x5E, 0x31, 0x20, 0x50, 0x95, 0x38, 0x58,
-                         0xB9, 0xBD, 0xA0, 0x22, 0x76, 0x7B, 0xF6, 0x6B, 0x09, 0x2C } };
-RemoteNode board_i = { 0x7D584AA9,
-                       { 0xA2, 0x5C, 0x31, 0x94, 0x9A, 0x02, 0xFA, 0x0A, 0x90, 0xC4, 0x64,
-                         0xDB, 0xB2, 0xA3, 0x8A, 0xED, 0x62, 0xD0, 0xF8, 0x30, 0x5D, 0x03,
-                         0x00, 0x69, 0x3D, 0x92, 0x82, 0x88, 0xE9, 0xEB, 0x49, 0x21 } };
-RemoteNode knownNodes[] = { board_l, board_i };
+// change public key here
+RemoteNode board_l = { 0x6BEA8CFA,
+                       { 0xDA, 0xBA, 0xA4, 0x7E, 0x7C, 0xD2, 0x63, 0x84, 0x57, 0x57, 0x70,
+                         0x8F, 0xC7, 0xF7, 0xD7, 0x23, 0x72, 0x76, 0x4A, 0xE0, 0x2E, 0xDB,
+                         0xE4, 0xA2, 0x35, 0x6E, 0x52, 0x61, 0x3F, 0xDF, 0x01, 0x04 } };
+                         
+RemoteNode board_i = { 0xB86FC3FB,
+                       { 0xE6, 0x8E, 0xAD, 0x98, 0x09, 0xEA, 0x55, 0x84, 0x9F, 0x80, 0x99,
+                         0x90, 0x95, 0x49, 0xB4, 0x6B, 0x49, 0x41, 0x51, 0xA5, 0x54, 0xAD,
+                         0x85, 0x62, 0x30, 0x73, 0x9C, 0x1A, 0x4D, 0xEB, 0x6A, 0x6C } };
+static RemoteNode knownNodes[] = { board_l, board_i };
+
+#ifdef NATIVE
+#  define LED3_TOGGLE
+#  define LED2_TOGGLE
+#endif
 
 const int numKnownNodes = sizeof(knownNodes) / sizeof(knownNodes[0]);
 
@@ -67,7 +75,7 @@ static unsigned long lastSendTime = 0;
 
 static char shell_stack[THREAD_STACKSIZE_MAIN];
 static char line_buf[SHELL_DEFAULT_BUFSIZE];
-static std::atomic<bool> listening{ true };
+static std::atomic<bool> listening{ false };
 
 // Supplies a sender's public key when decrypting. A node number is the CRC-32
 // of the key, so a table entry that disagrees is wrong and must not be used.
@@ -120,6 +128,7 @@ static int cmd_mt(int argc, char **argv)
             mesh.setMyPublicKey(creds.pub_key);
             mesh.setMyPrivateKey(creds.priv_key);
             memset(&creds, 0, sizeof(creds)); // Clear private key from memory after use
+            printf("Meshtastic node number: 0x%lX\n", (long)mesh.getNodeNum());
             return 0;
         }
         if (strcmp(argv[1], "toggle") == 0) {
@@ -311,7 +320,6 @@ int main(void)
         creds.listening = listening.load();
         CredentialManager::save_creds(creds);
         printf("Saved new credentials to EEPROM:\n");
-        Misc::printHex(creds.pub_key, 32);
     }
     else {
         printf("Loaded credentials from EEPROM.\n");
@@ -319,6 +327,8 @@ int main(void)
     }
     printf("Your PUBLIC key (share this with other nodes):\n");
     Misc::printHex(creds.pub_key, sizeof(creds.pub_key));
+    printf("Your PRIVATE key (keep this secret!):\n");
+    Misc::printHex(creds.priv_key, sizeof(creds.priv_key));
     mesh.setMyPublicKey(creds.pub_key);
     mesh.setMyPrivateKey(creds.priv_key);
     printf("Meshtastic node number: 0x%lX\n", (long)mesh.getNodeNum());
@@ -330,8 +340,13 @@ int main(void)
     mesh.onReceivePKI(lookupPublicKey);
     printf("callback function is set.\n");
 
+#ifdef NATIVE
+    PhysicalLayerMock *riot_radio = new PhysicalLayerMock();
+#else
     RadioLibWrapper *external_radio = new RadioLibWrapper();
     PhysicalLayer *riot_radio = external_radio->getPhysicalLayer();
+#endif
+
     if (riot_radio == nullptr) {
         printf("Radio is nullptr. Exiting.\n");
         return 1;
@@ -354,7 +369,6 @@ int main(void)
                               shell_thread, (void *)commands, "my_thread");
 
     printf("Auto-listen mode: %s\n", listening.load() ? "ON" : "OFF");
-    bool turn = true;
     while (1) {
         // receive packets
         mesh.update();
@@ -418,17 +432,20 @@ int main(void)
             }
         }
         else {
-            if (turn) {
-                mesh.sendTextPKI("Hi there, L board. ", board_l.nodeNum, board_l.publicKey);
-                printf("Sent PKI message to node 0x%lX\n", (long)board_l.nodeNum);
+            uint32_t send_result = 0;
+            printf("Sending PKI message to node 0x%lX\n", (long)board_i.nodeNum);
+            // TODO sending this mesage leads to error
+            send_result = mesh.sendTextPKI("Hi there, I board. ", board_i.nodeNum,
+                                           board_i.publicKey);
+            if (send_result == 0) {
+                libmeshtastic_leaf::SendResult lastSendResult = mesh.getLastSendResult();
+                printf("Send failed with error type: %d\n", (int)lastSendResult);
             }
             else {
-                //TODO sending this mesage leads to error
-                mesh.sendTextPKI("Hi there, I board. ", board_i.nodeNum, board_i.publicKey);
-                printf("Sent PKI message to node 0x%lX\n", (long)board_i.nodeNum);
+                printf("Sent success.\n");
             }
-            turn = !turn;
-            ztimer_sleep(ZTIMER_MSEC, 5000);
+
+            ztimer_sleep(ZTIMER_MSEC, 10000);
         }
     }
 }

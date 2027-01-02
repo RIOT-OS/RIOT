@@ -49,6 +49,11 @@ void sha256Hash(uint8_t *data, size_t len)
     hash.finalize(data, 32);
 }
 
+static void curveToEdPublic(const uint8_t curvePub[32], uint8_t edPub[32])
+{
+    crypto_x25519_to_eddsa(edPub, curvePub);
+}
+
 int main(void)
 {
     /* Sleep so that we do not miss this message while connecting */
@@ -263,7 +268,7 @@ int main(void)
     printf("Expected: valid\n");
     printf("Result:   ");
     uint8_t generated_ed_pubkey[32];
-    XEdDSA::curveToEdPublic(curve_publickey, generated_ed_pubkey);
+    curveToEdPublic(curve_publickey, generated_ed_pubkey);
     if (memcmp(generated_ed_pubkey, xeddsa_publickey, sizeof(generated_ed_pubkey)) == 0) {
         printf("valid\n");
     }
@@ -450,10 +455,10 @@ int main(void)
     const uint8_t expectedCrypt[8] = { 0x58, 0x8C, 0x97, 0x9A, 0x61, 0xC6, 0x63, 0xD2 };
     const uint8_t expectedTag[8] = { 0x17, 0xE8, 0xD1, 0x2C, 0xFD, 0xF9, 0x26, 0xE0 };
 
-    size_t crypt_size = sizeof(secret_message)+sizeof(expectedTag);
-    uint8_t* crypt = new uint8_t[crypt_size];
-    uint8_t* tag = new uint8_t[sizeof(expectedTag)];
-    uint8_t* recovered = new uint8_t[sizeof(secret_message)];
+    size_t crypt_size = sizeof(secret_message) + sizeof(expectedTag);
+    uint8_t *crypt = new uint8_t[crypt_size];
+    uint8_t *tag = new uint8_t[sizeof(expectedTag)];
+    uint8_t *recovered = new uint8_t[sizeof(secret_message)];
     uint8_t aes_ccm_key[32];
     libmeshtastic_leaf::fillRandom((uint8_t *)aes_ccm_key, 32);
     uint8_t *auth = crypt + sizeof(secret_message);
