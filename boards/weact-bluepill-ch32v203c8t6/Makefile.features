@@ -1,6 +1,7 @@
 CPU = ch32v20x
 CPU_MODEL = ch32v203c8t6
 
-FEATURES_PROVIDED += periph_gpio
+FEATURES_PROVIDED += periph_gpio 
+FEATURES_PROVIDED += periph_gpio_irq
 FEATURES_PROVIDED += periph_timer
 FEATURES_PROVIDED += periph_uart

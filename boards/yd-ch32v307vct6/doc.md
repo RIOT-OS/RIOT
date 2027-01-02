@@ -5,6 +5,28 @@
 The board uses a WCH CH32V307VCT6 with a QingKe V4F core. The default
 memory layout assumes 256 KiB of flash and 64 KiB of SRAM.
 
+### LEDs and buttons
+
+| RIOT name | Board label | Pin | Active level |
+|-----------|-------------|-----|--------------|
+| LED0 | LED1 (red) | PA15 | High |
+| LED1 | LED2 (green) | PB4 | High |
+| BTN0 | USB | PB3 | Low (internal pull-up) |
+
+The [board schematic](https://github.com/yym36100/RISC-V_CH32V307VCT6/blob/main/YD-CH32V307VCT6-SCH.pdf)
+shows that BOOT0 and RST use dedicated inputs, not GPIOs.
+
+With `periph_gpio_irq`, use `GPIO_FALLING` for a USB button press, `GPIO_RISING` for
+release or `GPIO_BOTH` for both. Pins with the same number share an EXTI line:
+disable the interrupt on PB3 before assigning EXTI3 to another port.
+
+To test the USB button with the GPIO shell, run:
+
+    make -C tests/periph/gpio BOARD=yd-ch32v307vct6 flash term
+
+Enter `init_int 1 3 0 1` to report button presses. Use `enable_int 1 3 0` to
+disable the interrupt and `enable_int 1 3 1` to enable it again.
+
 ### Clock configuration
 
 The defaults in `include/periph_conf.h` select the external 8 MHz crystal

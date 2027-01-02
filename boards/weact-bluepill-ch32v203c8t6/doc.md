@@ -22,7 +22,9 @@ and GND to GND. The default serial settings are 115200 baud, 8N1.
 
 The blue user LED (`LED0`) is on PB2, active high. The user key (`BTN0_PIN`)
 is on PA0 with an internal pull-down; a pressed key reads high. GPIO port
-numbers start at 0 for A. GPIO interrupts are not implemented.
+numbers start at 0 for A. With `periph_gpio_irq`, use `GPIO_RISING` for a key
+press and `GPIO_FALLING` for release. Pins with the same number share an
+EXTI line, so only one port per pin number can have an active interrupt.
 
 | RIOT device | Peripheral | TX | RX |
 |-------------|------------|----|----|
