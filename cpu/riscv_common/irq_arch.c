@@ -73,7 +73,7 @@ void riscv_irq_init(void)
     if (IS_ACTIVE(MODULE_PERIPH_CLIC)) {
         clic_init();
     }
-#if IS_ACTIVE(MODULE_PERIPH_PFIC) 
+#if IS_ACTIVE(MODULE_PERIPH_PFIC)
     pfic_init();
 #endif
 
@@ -160,7 +160,7 @@ __attribute((used)) static void handle_trap(uword_t mcause)
             break;
 
         default:
-#if IS_ACTIVE(MODULE_PERIPH_PFIC) 
+#if IS_ACTIVE(MODULE_PERIPH_PFIC)
             pfic_isr_handler(trap);
             break;
 #endif

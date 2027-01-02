@@ -1,4 +1,2 @@
 INCLUDES += -I$(RIOTCPU)/common/ch32v2x_v3x/include
 CFLAGS += -DCPU_MODEL_$(call uppercase_and_underscore,$(CPU_MODEL))
-
-

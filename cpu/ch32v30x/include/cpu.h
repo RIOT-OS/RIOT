@@ -9,7 +9,7 @@
  * @file
  * @ingroup         cpu_ch32v30x
  * @brief           CH32V30x CPU interface
- * 
+ *
  * @author          Klim Evdokimov <klimevdokimov@mail.ru>
  */
 

@@ -9,7 +9,7 @@
  * @file
  * @ingroup         boards_yd-ch32v307vct6
  * @brief           Board definitions for the YD-CH32V307VCT6
- * 
+ *
  * @author          Klim Evdokimov <klimevdokimov@mail.ru>
  */
 

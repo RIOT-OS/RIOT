@@ -9,7 +9,7 @@
  * @file
  * @ingroup         boards_weact-bluepill-ch32v203c8t6
  * @brief           Board configuration for the WeAct BluePill+ CH32V203C8T6
- * 
+ *
  * @author          Klim Evdokimov <klimevdokimov@mail.ru>
  */
 

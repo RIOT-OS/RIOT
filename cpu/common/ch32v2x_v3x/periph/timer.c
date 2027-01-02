@@ -8,7 +8,7 @@
  * @ingroup         cpu_common_ch32v2x_v3x
  * @ingroup         drivers_periph_timer
  * @brief           CH32V20x and CH32V30x general-purpose timers
- * 
+ *
  * @author          Klim Evdokimov <klimevdokimov@mail.ru>
  */
 

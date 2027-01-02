@@ -8,7 +8,7 @@
  * @ingroup         cpu_common_ch32v2x_v3x
  * @ingroup         drivers_periph_i2c
  * @brief           Polling I2C master for CH32V20x and CH32V30x
- * 
+ *
  * @author          Klim Evdokimov <klimevdokimov@mail.ru>
  */
 
