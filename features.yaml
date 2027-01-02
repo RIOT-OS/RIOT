@@ -391,6 +391,11 @@ groups:
       - name: cpu_msp430_f2xx_g2xx
         help: The MCU is member of the MSP430 F2xx/G2xx family.
 
+    - title: WCH RISC-V MCU Grouping
+      features:
+      - name: cpu_ch32v30x
+        help: The MCU is part of the WCH CH32V30x family
+
 - title: Arduino Features
   help: These features indicate that an Arduino style I/O mapping is available,
         in which common descriptors refer to a GPIO pin / I²C bus / SPI bus /

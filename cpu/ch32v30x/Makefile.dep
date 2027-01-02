@@ -1,0 +1,5 @@
+USEMODULE += cpu_common_ch32fv2x_v3x
+USEMODULE += cpu_common_qingke
+USEMODULE += periph_pfic
+
+include $(RIOTCPU)/riscv_common/Makefile.dep

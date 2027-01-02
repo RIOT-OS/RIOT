@@ -1,0 +1,11 @@
+ifeq (,$(filter ch32v307rc% ch32v307wc% ch32v307vc% ch32v303rc% ch32v303vc% ch32v305cc%,$(CPU_MODEL)))
+  RAM_LEN ?= 64K
+  ROM_LEN ?= 256K
+else ifeq (,$(filter ch32v303cb% ch32v303rb% ch32v305fb% ch32v305gb% ch32v305rb%,$(CPU_MODEL)))
+  RAM_LEN ?= 32K
+  ROM_LEN ?= 128K
+else
+  $(error CPU model $(CPU_MODEL) not supported)
+endif
+
+include $(RIOTCPU)/riscv_common/Makefile.include
