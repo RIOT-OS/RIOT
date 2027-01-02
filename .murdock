@@ -396,6 +396,10 @@ compile() {
     # set build directory. CI ensures only one build at a time in $(pwd).
     export BINDIR="$(pwd)/build"
 
+    # keep the packages between the jobs of this checkout, they are not
+    # removed by the pre-build cleanup below
+    export PKGDIRBASE="$(pwd)/.pkg"
+
     # pre-build cleanup: this is effectively a superset of "make clean" that
     # will not cost a full parse of the build system as well as one sub-make
     # per package.
